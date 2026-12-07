@@ -1,0 +1,587 @@
+{
+  "study": "libero_vla",
+  "key": "smolvla_spatial_ode2",
+  "completed_utc": "2026-12-03T11:43:34+00:00",
+  "group_dir": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932",
+  "aggregate": {
+    "experiment_name": "smolvla_spatial_ode2",
+    "tier": "tier2",
+    "policy_family": "smolvla",
+    "policy_source": "lerobot/smolvla_libero",
+    "env_type": "libero",
+    "env_task": "libero_spatial",
+    "mode": "benchmark",
+    "data_fraction": 1.0,
+    "n_seeds": 3,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_seed": 10,
+    "success_rate": {
+      "mean": 0.8666666666666667,
+      "std": 0.04714045207910316,
+      "min": 0.8,
+      "max": 0.9
+    },
+    "mean_max_reward": {
+      "mean": 0.8666666666666667,
+      "std": 0.04714045207910316,
+      "min": 0.8,
+      "max": 0.9
+    },
+    "mean_sum_reward": {
+      "mean": 0.8666666666666667,
+      "std": 0.04714045207910316,
+      "min": 0.8,
+      "max": 0.9
+    },
+    "latency_p50_ms": {
+      "mean": 4.050236503341391,
+      "std": 0.03991042711741849,
+      "min": 3.9940865026437677,
+      "max": 4.083276013261639
+    },
+    "latency_p95_ms": {
+      "mean": 150.2885812168339,
+      "std": 1.2752986595832734,
+      "min": 148.90077774543897,
+      "max": 151.9800204958301
+    },
+    "control_hz": {
+      "mean": 51.94998449807588,
+      "std": 0.9797833778616479,
+      "min": 50.64764121803931,
+      "max": 53.01089957856475
+    },
+    "peak_vram_mb": {
+      "mean": 936.46240234375,
+      "std": 0.0,
+      "min": 936.46240234375,
+      "max": 936.46240234375
+    }
+  },
+  "seeds": [
+    {
+      "run_id": "smolvla_spatial_ode2_benchmark_s42_20261203_112932",
+      "experiment_name": "smolvla_spatial_ode2",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_spatial",
+      "mode": "benchmark",
+      "seed": 42,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.8,
+      "mean_max_reward": 0.8,
+      "std_max_reward": 0.4,
+      "mean_sum_reward": 0.8,
+      "mean_episode_steps": 139.6,
+      "latency_mean_ms": 19.160240129800762,
+      "latency_p50_ms": 3.9940865026437677,
+      "latency_p95_ms": 148.90077774543897,
+      "control_hz": 52.19141269762356,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 323.2731771270046,
+      "timestamp_utc": "2026-12-03T11:43:34+00:00",
+      "failure_episodes": [
+        8,
+        9
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 78,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_42/videos/success/libero_spatial_t0_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 81,
+          "video_path": null
+        },
+        {
+          "episode_idx": 2,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 106,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 203,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 101,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 96,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 85,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 86,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 42,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_42/videos/failures/libero_spatial_t4_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 9,
+          "seed": 43,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_42/videos/failures/libero_spatial_t4_ep001_s43.mp4"
+        }
+      ],
+      "per_task_metrics": {
+        "libero_spatial_0": {
+          "task_group": "libero_spatial",
+          "task_id": 0,
+          "description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 79.5
+        },
+        "libero_spatial_1": {
+          "task_group": "libero_spatial",
+          "task_id": 1,
+          "description": "pick up the black bowl next to the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 154.5
+        },
+        "libero_spatial_2": {
+          "task_group": "libero_spatial",
+          "task_id": 2,
+          "description": "pick up the black bowl from table center and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 98.5
+        },
+        "libero_spatial_3": {
+          "task_group": "libero_spatial",
+          "task_id": 3,
+          "description": "pick up the black bowl on the cookie box and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 85.5
+        },
+        "libero_spatial_4": {
+          "task_group": "libero_spatial",
+          "task_id": 4,
+          "description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 0.0,
+          "mean_max_reward": 0.0,
+          "mean_steps": 280.0
+        }
+      },
+      "policy_overrides": {
+        "num_steps": 2
+      }
+    },
+    {
+      "run_id": "smolvla_spatial_ode2_benchmark_s100_20261203_112932",
+      "experiment_name": "smolvla_spatial_ode2",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_spatial",
+      "mode": "benchmark",
+      "seed": 100,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.9,
+      "mean_max_reward": 0.9,
+      "std_max_reward": 0.3,
+      "mean_sum_reward": 0.9,
+      "mean_episode_steps": 112.9,
+      "latency_mean_ms": 19.744256118364447,
+      "latency_p50_ms": 4.083276013261639,
+      "latency_p95_ms": 149.98494540923264,
+      "control_hz": 50.64764121803931,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 255.33207403200504,
+      "timestamp_utc": "2026-12-03T11:43:34+00:00",
+      "failure_episodes": [
+        9
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 79,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_100/videos/success/libero_spatial_t0_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 78,
+          "video_path": null
+        },
+        {
+          "episode_idx": 2,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 111,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 105,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 91,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 90,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 79,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 85,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 131,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 101,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_100/videos/failures/libero_spatial_t4_ep001_s101.mp4"
+        }
+      ],
+      "per_task_metrics": {
+        "libero_spatial_0": {
+          "task_group": "libero_spatial",
+          "task_id": 0,
+          "description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 78.5
+        },
+        "libero_spatial_1": {
+          "task_group": "libero_spatial",
+          "task_id": 1,
+          "description": "pick up the black bowl next to the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 108.0
+        },
+        "libero_spatial_2": {
+          "task_group": "libero_spatial",
+          "task_id": 2,
+          "description": "pick up the black bowl from table center and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 90.5
+        },
+        "libero_spatial_3": {
+          "task_group": "libero_spatial",
+          "task_id": 3,
+          "description": "pick up the black bowl on the cookie box and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 82.0
+        },
+        "libero_spatial_4": {
+          "task_group": "libero_spatial",
+          "task_id": 4,
+          "description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 205.5
+        }
+      },
+      "policy_overrides": {
+        "num_steps": 2
+      }
+    },
+    {
+      "run_id": "smolvla_spatial_ode2_benchmark_s2026_20261203_112932",
+      "experiment_name": "smolvla_spatial_ode2",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_spatial",
+      "mode": "benchmark",
+      "seed": 2026,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.9,
+      "mean_max_reward": 0.9,
+      "std_max_reward": 0.30000000000000004,
+      "mean_sum_reward": 0.9,
+      "mean_episode_steps": 119.2,
+      "latency_mean_ms": 18.86404509166933,
+      "latency_p50_ms": 4.073346994118765,
+      "latency_p95_ms": 151.9800204958301,
+      "control_hz": 53.01089957856475,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 261.9733246330143,
+      "timestamp_utc": "2026-12-03T11:43:34+00:00",
+      "failure_episodes": [
+        2
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 76,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_2026/videos/success/libero_spatial_t0_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 78,
+          "video_path": null
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_spatial_ode2_benchmark_20261203_112932/seed_2026/videos/failures/libero_spatial_t1_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 113,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 116,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 105,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 84,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 85,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 125,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 130,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "libero_spatial_0": {
+          "task_group": "libero_spatial",
+          "task_id": 0,
+          "description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 77.0
+        },
+        "libero_spatial_1": {
+          "task_group": "libero_spatial",
+          "task_id": 1,
+          "description": "pick up the black bowl next to the ramekin and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 196.5
+        },
+        "libero_spatial_2": {
+          "task_group": "libero_spatial",
+          "task_id": 2,
+          "description": "pick up the black bowl from table center and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 110.5
+        },
+        "libero_spatial_3": {
+          "task_group": "libero_spatial",
+          "task_id": 3,
+          "description": "pick up the black bowl on the cookie box and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 84.5
+        },
+        "libero_spatial_4": {
+          "task_group": "libero_spatial",
+          "task_id": 4,
+          "description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 127.5
+        }
+      },
+      "policy_overrides": {
+        "num_steps": 2
+      }
+    }
+  ],
+  "meta": {
+    "ablation": "smolvla_ode_steps",
+    "overrides": {
+      "num_steps": 2
+    }
+  }
+}

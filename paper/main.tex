@@ -1,0 +1,302 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[margin=0.68in,columnsep=0.24in]{geometry}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{4pt plus 1pt minus 1pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt minus 1pt}{3pt plus 1pt minus 1pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,topsep=3pt}
+
+\title{\Large\bfseries Visuomotor Manipulation on Consumer GPUs: A Multi-Seed Empirical Study of Data Efficiency, Action-Chunking Latency, and Compact VLA Generalization}
+
+\author{
+  Robot Intelligence Research Suite (\texttt{robot-intel})\\
+  \small Reproducible Local Benchmark Report --- Single NVIDIA RTX 5070 Laptop GPU (8\,GB VRAM)\\
+  \small \texttt{LeRobot 0.7.0} $\cdot$ \texttt{PyTorch 2.15} $\cdot$ \texttt{PushT} $\cdot$ \texttt{ALOHA-Sim} $\cdot$ \texttt{LIBERO}
+}
+
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{\large Abstract}\\[3pt]
+{\small Open-source visuomotor imitation learning and Vision-Language-Action (VLA) models have rapidly advanced robotic manipulation, yet empirical benchmarks are overwhelmingly reported on multi-GPU data-center hardware and frequently omit tail latency, memory budgets, and multi-seed variance. In this study, we conduct a fully local, reproducible, multi-seed empirical evaluation of three canonical open policy families---\textbf{ACT} (52M), \textbf{Diffusion Policy} (263M), and \textbf{SmolVLA} (450M)---across three closed-loop simulation suites (\textbf{PushT}, bimanual \textbf{ALOHA-Sim}, and all 40 multi-task language-conditioned \textbf{LIBERO} tasks) strictly within an \textbf{8\,GB consumer laptop GPU} envelope (NVIDIA GeForce RTX 5070 Laptop). Across \textbf{1,860 closed-loop evaluation episodes} and \textbf{18 from-scratch trained policies} (three seeds per condition), we establish five quantitative findings: (1)~under a compute-matched 16-minute local training budget on PushT, Diffusion Policy achieves superior low-data overlap at 10\%--25\% demonstrations ($3\times$ higher binary success at 25\%), whereas ACT's $3.3\times$ smaller training memory footprint (1.48 vs.\ 4.95\,GB) enables larger batches that close the full-data gap; (2)~replacing default 100-step DDPM with zero-retraining \textbf{DDIM-25} improves PushT success from $70.0\pm8.2\%$ to $\mathbf{75.0\pm4.1\%}$ while accelerating control $3.9\times$ ($5.0\to 19.5$\,Hz), and \textbf{DDIM-10} reaches $68.3\pm8.5\%$ at $45.6$\,Hz ($9.1\times$ faster); (3)~reducing SmolVLA's rectified flow-matching ODE steps from $K=10$ to $\mathbf{K=2}$ preserves identical $\mathbf{86.7\pm4.7\%}$ LIBERO-Spatial accuracy while doubling control frequency ($25.1\to 51.9$\,Hz) and cutting p95 tail latency $2.27\times$ ($341.4\to 150.3$\,ms); (4)~optimal action-chunk execution horizons exhibit a task-dependent trade-off, yielding a $+13.4$\,pp boost at $h=50$ on coarse bimanual cube transfer ($73.3\%\to 86.7\%$) but degrading tight-tolerance peg insertion ($16.7\%\to 6.7\%$); and (5)~in \texttt{bfloat16}, 450M-parameter SmolVLA attains $\mathbf{80.4\%}$ macro-average success across all 40 LIBERO tasks while consuming only $\mathbf{936.5\,\text{MB}}$ peak VRAM---14\% less memory and $4.6\times$ lower tail latency than 263M-parameter \texttt{fp32} DDPM-100 Diffusion Policy.\par}
+\vspace{4pt}
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+General-purpose robotic manipulation has transitioned from hand-engineered motion planners toward end-to-end visuomotor policies trained on open demonstration datasets~\cite{oxe2024,cadene2024lerobot}. Three modeling paradigms now anchor open robotics research: (i)~variational action-chunking transformers such as \textbf{ACT}~\cite{zhao2023act}, which predict multi-step joint trajectories in a single forward pass; (ii)~denoising generative policies such as \textbf{Diffusion Policy}~\cite{chi2023diffusionpolicy}, which capture multimodal human action distributions via iterative reverse diffusion; and (iii)~pretrained \textbf{Vision-Language-Action (VLA)} models~\cite{kim2024openvla,black2024pi0,octo2024,shukor2025smolvla}, which couple vision-language backbones with flow-matching or autoregressive action heads to generalize across natural-language instructions.
+
+Despite rapid progress, a practical gap persists between headline leaderboard scores and reproducible consumer-hardware experimentation. Large VLAs such as OpenVLA (7B)~\cite{kim2024openvla} and $\pi_0$ (3B)~\cite{black2024pi0} typically assume 24--80\,GB server GPUs, while published imitation-learning evaluations often report single-seed success rates without decomposing \emph{median vs.\ tail inference latency} (critical for action-chunked policies whose planning steps stall the control loop), \emph{peak VRAM}, or \emph{data-efficiency scaling under fixed wall-clock budgets}.
+
+In this paper, we present a systematic, fully self-contained empirical study executed exclusively on a single \textbf{8\,GB consumer laptop GPU} (NVIDIA GeForce RTX 5070 Laptop, 7.93\,GB usable VRAM) using the open-source Hugging Face LeRobot~\cite{cadene2024lerobot} ecosystem. We design a two-tier evaluation ladder spanning fast single-task visuomotor control (\textbf{PushT}~\cite{florence2022ibc,chi2023diffusionpolicy} and bimanual \textbf{ALOHA-Sim}~\cite{zhao2023act}) and multi-task language-conditioned generalization across all 40 tasks of \textbf{LIBERO}~\cite{liu2023libero}. Our contributions are fourfold:
+\begin{itemize}
+  \item \textbf{Reproducible Consumer-GPU Harness:} We build an offline, git-versioned evaluation and training framework logging deterministic data subsets, synchronized CUDA p50/p95 latencies, peak VRAM, multi-seed aggregates, and failure-episode rollout videos.
+  \item \textbf{Compute-Matched Data-Efficiency Scaling (Study~1):} Across 18 from-scratch models (ACT and Diffusion Policy trained over 10\%, 25\%, and 100\% PushT demos $\times$ 3 seeds), we expose both Diffusion's low-data advantage and the ``precision-threshold compute gap'' between rapid coarse transport and converged binary success.
+  \item \textbf{Zero-Retraining Latency--Accuracy Pareto Frontiers (Studies~2 \& 4):} We map exact speed--accuracy frontiers for DDIM denoising steps, action-chunk execution horizons, temporal ensembling, and SmolVLA flow-matching ODE integration steps, showing $3.9\times$--$9.1\times$ diffusion speedups and $2.07\times$ VLA speedups without retraining.
+  \item \textbf{40-Task VLA Generalization \& Failure Taxonomy (Studies~3 \& 4):} We benchmark 450M \texttt{bfloat16} SmolVLA across all four LIBERO suites (240 episodes, $80.4\%$ macro-average at $<1$\,GB VRAM) and provide visual failure-mode diagnostics from real closed-loop rollouts.
+\end{itemize}
+
+% ============================================================================
+\section{Related Work}
+% ============================================================================
+\paragraph{Visuomotor Imitation Learning.}
+Early behavioral cloning struggled with compounding covariate shift and multimodal human demonstrations. Implicit Behavioral Cloning~\cite{florence2022ibc} introduced energy-based action modeling and popularized the 2D planar T-block pushing benchmark (\textbf{PushT}). \textbf{Diffusion Policy}~\cite{chi2023diffusionpolicy} reformulated visuomotor control as conditional denoising diffusion~\cite{ho2020ddpm} over action sequences, resolving multimodal action ambiguity at the cost of iterative inference. \textbf{ACT}~\cite{zhao2023act} instead adopted a conditional VAE Transformer predicting 100-step action chunks coupled with exponential temporal ensembling, demonstrating high-precision bimanual manipulation on low-cost ALOHA hardware.
+
+\paragraph{Compact VLAs and Flow Matching.}
+Scaling robotic policies across tasks and language instructions motivated generalist models trained on Open X-Embodiment~\cite{oxe2024}, including Octo~\cite{octo2024}, OpenVLA~\cite{kim2024openvla}, and flow-matching VLAs such as $\pi_0$~\cite{black2024pi0}. Flow matching~\cite{lipman2023flowmatching} learns straight continuous-time transport fields that typically require far fewer integration steps than score-based DDPM. \textbf{SmolVLA}~\cite{shukor2025smolvla} distills this design onto a compact 450M-parameter architecture built atop SmolVLM2~\cite{marafioti2025smolvlm} with a lightweight flow-matching action expert specifically engineered for consumer GPUs.
+
+\paragraph{Benchmarks and Efficiency Profiling.}
+\textbf{LIBERO}~\cite{liu2023libero} (built on MuJoCo~\cite{todorov2012mujoco} and robosuite~\cite{zhu2020robosuite}) standardizes multi-task language-conditioned evaluation across four knowledge-transfer axes: \emph{Spatial}, \emph{Object}, \emph{Goal}, and \emph{Long (10)}. While DDIM~\cite{song2021ddim} and ODE step reduction are widely known in image synthesis, their closed-loop interaction with action-chunk execution horizons, multimodal replanning stability, and consumer-GPU tail latencies has rarely been systematically quantified across policy families under identical hardware instrumentation.
+
+% ============================================================================
+\section{Experimental Setup and Methodology}
+% ============================================================================
+\subsection{Hardware and Local Execution Protocol}
+All training, inference, video encoding, and analysis workloads executed 100\% locally inside a single self-contained workspace on one \textbf{NVIDIA GeForce RTX 5070 Laptop GPU} (7.93\,GB VRAM, CUDA 13.2) paired with 59\,GiB host RAM, running Python~3.12.16, PyTorch~2.15.0+cu132, LeRobot~0.7.0, MuJoCo~3.8.1, \texttt{gym-pusht}, \texttt{gym-aloha}, and \texttt{hf-libero}~0.1.5. Headless simulation rendering used EGL (\texttt{MUJOCO\_GL=egl}). After a single one-time asset prefetch into workspace-local caches, all experiments ran strictly offline (\texttt{HF\_HUB\_OFFLINE=1}) with git version checkpoints after every study.
+
+\subsection{Two-Tier Benchmark Ladder and Models}
+\begin{itemize}
+  \item \textbf{Tier~1 (Single-Task Visuomotor \& Bimanual):} \texttt{PushT-v0} (206 demonstrations, 25,650 frames, 96$\times$96 RGB + 2D agent pose, 300 max steps, binary success at $\ge 0.95$ target overlap) and bimanual \texttt{ALOHA-Sim} (\texttt{AlohaTransferCube-v0} and \texttt{AlohaInsertion-v0}, 480$\times$640 overhead RGB + 14-DoF joint state, 400 max steps, discrete staged reward in $\{0,1,2,3,4\}$ with success at $4$).
+  \item \textbf{Tier~2 (Multi-Task Language-Conditioned VLA):} All four \textbf{LIBERO} suites (\texttt{libero\_spatial}, \texttt{libero\_object}, \texttt{libero\_goal}, \texttt{libero\_10}; 10 tasks each = 40 distinct language-conditioned tasks, dual 360$\times$360 agentview and wrist RGB cameras + 8D proprioceptive state, 7D relative end-effector actions).
+  \item \textbf{Policy Matrix:} (1)~\textbf{ACT} (51.6M params, ResNet-18 vision encoder, CVAE Transformer); (2)~\textbf{Diffusion Policy} (263M params, ResNet-18 + SpatialSoftmax, 1D temporal UNet with FiLM conditioning, $H=16, n_{\text{obs}}=2$); and (3)~\textbf{SmolVLA} ($\sim$450M params, 16-layer SmolVLM2-500M backbone + flow-matching action expert evaluated in \texttt{bfloat16} with camera key remapping).
+\end{itemize}
+
+\subsection{Multi-Seed Protocol and Instrumentation}
+Every operating point is evaluated across \textbf{three independent random seeds} ($\mathcal{S}=\{42, 100, 2026\}$), reporting mean $\pm$ population standard deviation across seeds. We evaluate rollouts sequentially at batch size $B=1$ to mirror real single-robot deployment. Around the complete GPU inference path (observation preprocessing $\to$ \texttt{policy.select\_action} $\to$ action postprocessing), we synchronize CUDA streams (\texttt{torch.cuda.synchronize()}) before and after every control step to measure:
+\begin{itemize}
+  \item \textbf{Median latency ($p_{50}$, ms):} Reflects fast queue-pop steps when executing cached actions from an action chunk.
+  \item \textbf{Tail latency ($p_{95}$, ms):} Captures worst-case chunk replanning stalls that dictate real-time control jitter.
+  \item \textbf{Effective control frequency ($\text{Hz} = 1000 / \bar{t}_{\text{step}}$):} Amortized closed-loop throughput across full episodes.
+  \item \textbf{Peak VRAM (MB):} Measured via \texttt{torch.cuda.max\_memory\_allocated()} after per-seed peak reset.
+\end{itemize}
+For Study~1 data-efficiency subsets (10\% = 21 eps, 25\% = 52 eps, 100\% = 206 eps), episode indices are selected deterministically (\texttt{subset\_seed=42}). Every run automatically archives failed-episode MP4 rollouts for qualitative failure analysis.
+
+% ============================================================================
+\section{Experimental Results}
+% ============================================================================
+
+% --- FIGURE 1 ---
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_data_efficiency.pdf}
+  \caption{\textbf{Study~1: Compute-matched data-efficiency scaling on PushT (18 from-scratch models across 3 seeds $\times$ 30 eval episodes each).} (a)~Mean maximum block-overlap reward scales monotonically with demonstration count for both ACT (8k steps, \texttt{bs=64}, 1.48\,GB train VRAM) and Diffusion Policy (6k steps, \texttt{bs=32}, 4.95\,GB train VRAM), with Diffusion leading in the low-data 10\%--25\% regime while a large precision-threshold gap remains relative to the fully converged pretrained reference (dashed line, 66.0\% SR). (b)~Multi-seed training loss curves confirm clean convergence and stronger memorization on 10\% subsets.}
+  \label{fig:data_efficiency}
+\end{figure*}
+
+\subsection{Study 1: Compute-Matched Data Efficiency on PushT}
+To quantify how classic visuomotor architectures scale with demonstration budget on a single consumer laptop GPU, we train 18 policies from scratch across $\{10\%, 25\%, 100\%\}$ of \texttt{lerobot/pusht} and 3 seeds, calibrating wall-clock compute to a matched $\approx$15.5--16.6 minutes per model (ACT: 8,000 steps at \texttt{bs=64}, 512K samples seen; Diffusion Policy: 6,000 steps at \texttt{bs=32}, 192K samples seen to stay safely within 8\,GB VRAM). Each trained checkpoint is evaluated closed-loop for 30 episodes (90 episodes per condition), alongside a 150-episode (3 seeds $\times$ 50 eps) evaluation of the official pretrained \texttt{lerobot/diffusion\_pusht} checkpoint.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Study~1: PushT multi-seed data-efficiency scaling (3 seeds $\times$ 30 eps/model; pretrained ref: 3 $\times$ 50 eps).} Both policies train for $\approx$16\,min/seed locally on an RTX~5070 Laptop GPU.}
+\label{tab:data_efficiency}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Policy / Data} & \textbf{SR (\%)} & \textbf{MaxRew} & \textbf{Tr.\,Time} & \textbf{Tr.\,Mem} & \textbf{Hz} & \textbf{Loss} \\
+\midrule
+ACT (10\%, 21 eps)       & $0.0\pm0.0$  & $0.234\pm.033$ & 15.3m & 1.48\,GB & 708 & .083 \\
+ACT (25\%, 52 eps)       & $2.2\pm1.6$  & $0.367\pm.067$ & 15.6m & 1.48\,GB & 724 & .101 \\
+ACT (100\%, 206 eps)     & $8.9\pm4.2$  & $0.658\pm.034$ & 15.5m & 1.48\,GB & 714 & .146 \\
+\midrule
+Diff. (10\%, 21 eps)     & $2.2\pm3.1$  & $0.288\pm.079$ & 16.6m & 4.95\,GB & 19.5 & .014 \\
+Diff. (25\%, 52 eps)     & $6.7\pm0.0$  & $0.489\pm.053$ & 16.4m & 4.95\,GB & 19.6 & .021 \\
+Diff. (100\%, 206 eps)   & $5.6\pm4.2$  & $0.616\pm.082$ & 16.4m & 4.95\,GB & 19.5 & .029 \\
+\midrule
+Pretrained Diff. (ref)   & \textbf{66.0$\pm$4.3} & \textbf{0.952$\pm$.017} & --- & --- & 19.5 & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:data_efficiency} and Figure~\ref{fig:data_efficiency} reveal three key phenomena:
+\begin{enumerate}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Low-Data Generative Advantage:} At 10\% and 25\% demonstrations, Diffusion Policy consistently outperforms ACT in continuous block-overlap reward ($0.288$ vs.\ $0.234$ at 10\%; $0.489$ vs.\ $0.367$ at 25\%) and achieves $3\times$ higher binary success at 25\% ($6.7\%$ vs.\ $2.2\%$), reflecting better preservation of multimodal pushing modes when data are scarce.
+  \item \textbf{Memory-Constrained Throughput Crossover:} On 100\% data under an equal 16-minute laptop-GPU budget, ACT's $3.3\times$ smaller training VRAM footprint (1.48 vs.\ 4.95\,GB) permits double the batch size (\texttt{bs=64} vs.\ \texttt{bs=32}) and $2.67\times$ more sample passes (20 vs.\ 7.5 epochs). Consequently, ACT catches and slightly surpasses Diffusion in continuous overlap ($0.658$ vs.\ $0.616$) and binary success ($8.9\%$ vs.\ $5.6\%$) while running $36\times$ faster at inference ($714$\,Hz vs.\ $19.5$\,Hz).
+  \item \textbf{The Precision-Threshold Compute Gap:} Both architectures rapidly acquire coarse T-block transport within 16 minutes (reaching $0.62$--$0.66$ mean overlap, with individual episodes reaching $0.97$--$0.99$), yet remain far below the fully converged pretrained reference ($66.0\pm4.3\%$ SR, $0.952$ overlap). As Figure~\ref{fig:data_efficiency}(b) confirms, 10\% subsets drive training loss lower ($0.014$ vs.\ $0.029$ for Diffusion; $0.083$ vs.\ $0.146$ for ACT) through memorization rather than generalization, while crossing PushT's strict $0.95$ overlap threshold demands substantially longer training horizons on 100\% data.
+\end{enumerate}
+
+% --- FIGURE 2 ---
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_latency_pareto.pdf}
+  \caption{\textbf{Study~2: Closed-loop latency--accuracy Pareto frontiers on RTX 5070 Laptop (3 seeds per point).} (a)~Zero-retraining DDIM step reduction on pretrained \texttt{lerobot/diffusion\_pusht} ($h=8$, 60 eps/point): \textbf{DDIM-25} surpasses default DDPM-100 in success rate ($75.0\%$ vs.\ $70.0\%$) while running $3.9\times$ faster ($19.5$\,Hz), and \textbf{DDIM-10} runs $9.1\times$ faster ($45.6$\,Hz) with virtually no drop ($68.3\%$). (b)~Action execution horizon exhibits a sharp inverted-U across both PushT Diffusion (peak at $h=8$) and ALOHA TransferCube ACT (peak at $h=50$, $86.7\%$), outperforming single-step temporal ensembling (\texttt{h=1+TE}, $76.7\%$).}
+  \label{fig:latency_pareto}
+\end{figure*}
+
+\subsection{Study 2: Inference Latency \& Action-Chunking Pareto Frontiers}
+A central practical obstacle on consumer GPUs is that action-chunked generative policies exhibit bimodal latency: cached queue-pop steps take $\approx 1$\,ms ($p_{50}$), whereas chunk-replanning steps cause severe tail latency ($p_{95}$). Default 100-step DDPM on PushT suffers a \textbf{1,571.5\,ms} $p_{95}$ stall, limiting amortized control to just \textbf{5.0\,Hz}. We systematically sweep inference schedules, denoising step counts, execution horizons, and temporal ensembling without any model retraining (Table~\ref{tab:pareto}, Figure~\ref{fig:latency_pareto}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Study~2: Zero-retraining inference speed--accuracy Pareto sweep (3 seeds per point; PushT: 60 eps/pt, ALOHA: 30 eps/pt).}}
+\label{tab:pareto}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Operating Point} & \textbf{SR (\%)} & \textbf{MaxRew} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Hz} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{PushT Diffusion (\texttt{lerobot/diffusion\_pusht}, $h=8$, 1,093\,MB VRAM)}} \\
+DDPM-100 (default) & $70.0\pm8.2$ & $0.958$ & 1.21 & 1571.5 & 5.0 \\
+DDIM-100           & $61.7\pm2.4$ & $0.947$ & 1.04 & 1562.0 & 5.0 \\
+DDIM-50            & $56.7\pm8.5$ & $0.956$ & 1.28 &  794.4 & 9.9 \\
+\textbf{DDIM-25}   & \textbf{75.0$\pm$4.1} & \textbf{0.963} & 1.24 & \textbf{400.0} & \textbf{19.5} \\
+\textbf{DDIM-10}   & $68.3\pm8.5$ & $0.960$ & 1.21 & \textbf{164.8} & \textbf{45.6} \\
+DDIM-5             & $65.0\pm7.1$ & $0.966$ & 1.36 &   84.6 & 84.1 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{PushT Diffusion Action Horizon Sweep (DDIM-10)}} \\
+$h=1$ (replan every step) & $33.3\pm8.5$ & $0.923$ & 163.5 & 181.3 &  6.0 \\
+$h=2$                     & $13.3\pm4.7$ & $0.891$ & 150.9 & 177.9 & 11.9 \\
+$h=4$                     & $23.3\pm6.2$ & $0.918$ &   1.65 & 173.9 & 23.6 \\
+\textbf{$h=8$ (optimal)}  & \textbf{68.3$\pm$8.5} & \textbf{0.960} & 1.21 & 164.8 & \textbf{45.6} \\
+$h=16$ (full horizon)     & $46.7\pm6.2$ & $0.905$ &   1.19 & 155.0 & 82.9 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{ALOHA TransferCube ACT (259\,MB VRAM, chunk size $C=100$)}} \\
+$h=100$ (default)         & $73.3\pm17.0$ & $3.40$ & 4.00 &  7.95 & 194.2 \\
+\textbf{$h=50$}           & \textbf{86.7$\pm$12.5} & $3.57$ & 3.82 & \textbf{7.76} & \textbf{183.0} \\
+\textbf{$h=25$}           & $83.3\pm4.7$  & \textbf{3.63} & 3.97 &  9.77 & 152.3 \\
+$h=10$                    & $10.0\pm14.1$ & $0.73$ & 3.89 & 54.73 & 108.6 \\
+$h=1 + \text{TE}(0.01)$   & $76.7\pm12.5$ & $3.30$ & 13.41 & 20.70 &  70.8 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Zero-Retraining DDIM Acceleration.}
+Switching the reverse-diffusion sampler from DDPM-100 to \textbf{DDIM-25} strictly dominates the default configuration: success rises by $+5.0$\,pp ($70.0\%\to 75.0\%$), seed standard deviation halves ($8.2\%\to 4.1\%$), tail latency drops $3.9\times$ ($1571.5\to 400.0$\,ms), and control frequency climbs to $19.5$\,Hz. Pushing further to \textbf{DDIM-10} achieves $45.6$\,Hz ($9.1\times$ speedup) at $68.3\%$ SR, while \textbf{DDIM-5} still maintains $65.0\%$ SR at $84.1$\,Hz ($16.8\times$ faster, $84.6$\,ms $p_{95}$). Notably, DDIM-100 and DDIM-50 dip slightly ($61.7\%$, $56.7\%$) because deterministic fine-grained trajectories can stall near PushT's boundary without DDPM's stochastic perturbation or coarser DDIM step smoothing.
+
+\paragraph{Inverted-U Action-Chunk Horizon Dynamics.}
+Across PushT Diffusion (DDIM-10), varying the executed chunk horizon $h\in\{1,2,4,8,16\}$ produces a pronounced inverted-U peaking at $h=8$ ($68.3\%$). Replanning too frequently ($h=1,2,4$) both slashes throughput ($6.0$--$23.6$\,Hz) and collapses success to $13.3\%$--$33.3\%$ due to multimodal mode-switching chatter between left- and right-handed T-block pushes. Conversely, executing the entire 16-step prediction open-loop ($h=16$) incurs visual drift and drops success to $46.7\%$.
+
+\subsection{Study 3: Task-Dependent Horizon Sensitivity in Bimanual ALOHA-Sim}
+On \texttt{AlohaTransferCube-v0} (Table~\ref{tab:pareto}), shortening ACT's execution horizon from default $h=100$ ($73.3\pm17.0\%$) to intermediate chunks $h=50$ ($\mathbf{86.7\pm12.5\%}$, $183.0$\,Hz) and $h=25$ ($83.3\pm4.7\%$, $152.3$\,Hz) yields $+10.0$ to $+13.4$\,pp higher success with $3.6\times$ lower variance at $h=25$. By contrast, $h=10$ collapses to $10.0\pm14.1\%$, while exponential temporal ensembling ($h=1, \text{TE}=0.01$) rescues per-step replanning to $76.7\pm12.5\%$ at $2.6\times$ lower control frequency ($70.8$\,Hz vs.\ $183.0$\,Hz).
+
+To test whether intermediate chunking universally helps bimanual control, Study~3 evaluates pretrained ACT on the tighter-tolerance peg-in-socket task \texttt{AlohaInsertion-v0} across 3 seeds $\times$ 10 episodes (Table~\ref{tab:aloha_insertion}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Study~3: Bimanual \texttt{AlohaInsertion-v0} ACT horizon sensitivity (3 seeds $\times$ 10 eps = 30 eps/config, 257\,MB VRAM).}}
+\label{tab:aloha_insertion}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{ALOHA Insertion Config} & \textbf{SR (\%)} & \textbf{MaxRew / 4} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Hz} \\
+\midrule
+\textbf{ACT $h=100$ (default)} & \textbf{16.7$\pm$12.5} & \textbf{2.30$\pm$0.43} & 4.49 & \textbf{8.07} & \textbf{171.5} \\
+ACT $h=50$                     & $6.7\pm4.7$  & $1.90\pm0.08$ & 4.42 & 8.40 & 171.3 \\
+ACT $h=1 + \text{TE}(0.01)$    & $10.0\pm0.0$ & $2.03\pm0.17$ & 13.88 & 23.44 & 67.1 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Crucially, \texttt{AlohaInsertion-v0} exhibits the \emph{opposite} preference: full-chunk commitment ($h=100$) achieves the highest success ($16.7\pm12.5\%$, mean max reward $2.30/4.0$), whereas $h=50$ drops to $6.7\pm4.7\%$ and $h=1+\text{TE}$ reaches $10.0\pm0.0\%$. Many failed rollouts achieve reward $3.0/4.0$ (both arms grasp peg and socket and make contact) before stalling at millimeter clearance; replanning mid-contact perturbs the coupled bimanual insertion trajectory. Thus, \textbf{optimal action-chunk horizon is governed by contact-tolerance regime rather than being an architecture-wide constant}.
+
+% --- FIGURE 3 ---
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_libero_generalization.pdf}
+  \caption{\textbf{Study~4: Tier-2 multi-task language-conditioned SmolVLA (450M, \texttt{bfloat16}, 936.5\,MB VRAM) on LIBERO.} (a)~Multi-seed success rates across all four LIBERO generalization suites (10 tasks/suite $\times$ 3 seeds $\times$ 2 eps = 240 episodes total), achieving an $80.4\%$ macro-average with individual seed markers overlaid. (b)~Flow-matching ODE integration step ablation on \texttt{libero\_spatial} (tasks 0--4, 30 eps/point): reducing $K=10\to 2$ preserves identical $86.7\pm4.7\%$ success while cutting $p_{95}$ tail latency $2.27\times$ ($341.4\to 150.3$\,ms) and boosting throughput to $51.9$\,Hz.}
+  \label{fig:libero}
+\end{figure*}
+
+\subsection{Study 4: Tier-2 LIBERO Generalization and Flow-Matching ODE Ablation}
+We next benchmark pretrained \texttt{lerobot/smolvla\_libero} (450M parameters, \texttt{bfloat16}, $n_{\text{action\_steps}}=10$) across all \textbf{40 tasks} spanning the four LIBERO suites (3 seeds $\times$ 2 episodes/task = 60 episodes/suite; 240 total episodes), followed by an ablation over flow-matching ODE integration steps $K\in\{2,5,10\}$ on \texttt{libero\_spatial} tasks 0--4 (30 episodes/point).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Study~4: SmolVLA (\texttt{bfloat16}, 936.5\,MB VRAM) across all 40 LIBERO tasks (240 eps) and ODE step ablation (90 eps).}}
+\label{tab:libero}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{LIBERO Suite / Setting} & \textbf{SR (\%)} & \textbf{100\% / 0\%} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Hz} \\
+\midrule
+LIBERO-Spatial (10 tasks) & $78.3\pm4.7$  & 5 / 1 & 4.11 & 338.7 & 24.8 \\
+LIBERO-Object (10 tasks)  & $80.0\pm10.8$ & 3 / 0 & 3.92 & 317.0 & 27.4 \\
+LIBERO-Goal (10 tasks)    & \textbf{88.3$\pm$2.4}  & 8 / 1 & 3.97 & 331.0 & 26.1 \\
+LIBERO-Long / 10 (10 tasks)& $75.0\pm7.1$ & 5 / 0 & 3.84 & 314.3 & 27.7 \\
+\midrule
+\textbf{4-Suite Macro-Avg} & \textbf{80.4} & \textbf{21 / 2} & \textbf{3.96} & \textbf{325.3} & \textbf{26.5} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Flow-Matching ODE Step Ablation (\texttt{libero\_spatial} tasks 0--4, 30 eps/pt)}} \\
+$K=10$ (default)          & $86.7\pm4.7$ & --- & 4.00 & 341.4 & 25.1 \\
+$K=5$                     & $80.0\pm8.2$ & --- & 3.98 & 226.4 & 37.4 \\
+\textbf{$K=2$ (2-step Euler)} & \textbf{86.7$\pm$4.7} & --- & 4.05 & \textbf{150.3} & \textbf{51.9} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:libero} and Figure~\ref{fig:libero} highlight two major takeaways:
+\begin{itemize}
+  \item \textbf{Strong 40-Task Multi-Task Generalization Under 1\,GB VRAM:} SmolVLA achieves $\mathbf{80.4\%}$ macro-average success across all 40 tasks, peaking on \texttt{libero\_goal} ($88.3\pm2.4\%$, 8/10 tasks solved at 100\%) and sustaining $75.0\pm7.1\%$ on multi-stage \texttt{libero\_10} long-horizon tasks. Only 2 of 40 tasks fail completely (0\%): \texttt{libero\_spatial\_5} (\emph{``pick up the black bowl on the ramekin and place it on the plate''}, requiring an elevated grasp off a stacked surface) and \texttt{libero\_goal\_6} (\emph{``put the cream cheese in the bowl''}, requiring tight container clearance).
+  \item \textbf{2-Step Flow Matching Doubles Real-Time VLA Speed:} Because conditional flow matching learns nearly straight velocity fields~\cite{lipman2023flowmatching}, reducing Euler integration from $K=10$ to $\mathbf{K=2}$ reproduces the \textbf{exact same $86.7\pm4.7\%$ success rate} while cutting $p_{95}$ replanning latency by $2.27\times$ ($341.4\to 150.3$\,ms) and lifting effective control frequency from $25.1$\,Hz to $\mathbf{51.9\,\text{Hz}}$---bringing a 450M language-conditioned VLA comfortably into 50\,Hz real-time robot control on an 8\,GB laptop GPU.
+\end{itemize}
+
+% --- FIGURE 4 ---
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_hardware_profile.pdf}
+  \caption{\textbf{Consumer 8\,GB GPU hardware resource envelope (NVIDIA RTX 5070 Laptop, 7.93\,GB VRAM).} (a)~All evaluated policy families fit under 1.1\,GB inference VRAM ($<14\%$ of GPU capacity); in \texttt{bfloat16}, 450M SmolVLA (936\,MB) uses \emph{less} VRAM than 263M \texttt{fp32} Diffusion Policy (1,093\,MB). (b)~Log-scale comparison of median cached-step latency ($p_{50}$) versus chunk-replanning tail latency ($p_{95}$), exposing how DDIM-10 and $K=2$ flow matching eliminate multi-hundred-millisecond control stalls.}
+  \label{fig:hardware}
+\end{figure*}
+
+\subsection{Consumer Hardware Envelope Comparison}
+Figure~\ref{fig:hardware} synthesizes memory and latency across all three policy families. A counterintuitive finding emerges for practitioners selecting models for consumer GPUs: \textbf{parameter count alone is a poor proxy for deployment cost}. At inference, 450M-parameter \texttt{bfloat16} SmolVLA consumes \textbf{936.5\,MB} VRAM (11.8\% of our 8\,GB GPU)---14\% less memory than 263M-parameter \texttt{fp32} Diffusion Policy (1,093.2\,MB)---while achieving $4.6\times$ lower $p_{95}$ tail latency than DDPM-100 at default $K=10$ ($338.7$ vs.\ $1571.5$\,ms) and $10.5\times$ lower tail latency at $K=2$ ($150.3$\,ms). Meanwhile, ACT remains unmatched for ultra-high-frequency single-task control ($171$--$724$\,Hz, $6.5$--$8.1$\,ms $p_{95}$, $231$--$259$\,MB VRAM).
+
+% --- FIGURE 5 ---
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig5_failure_filmstrips.pdf}
+  \caption{\textbf{Qualitative failure-mode taxonomy extracted directly from archived closed-loop failure MP4 rollouts.} \emph{Row~1 (PushT Diffusion):} Coarse transport succeeds rapidly ($t=33\%$), but the policy stalls in a near-miss rotational configuration ($\approx 0.98$ overlap) until the 300-step timeout. \emph{Row~2 (ALOHA-Sim Insertion ACT):} Both arms cleanly grasp the blue socket and red peg ($t=33\%$--$66\%$) and make contact ($t=100\%$, reward $3/4$), yet miss sub-millimeter insertion alignment. \emph{Row~3 (LIBERO SmolVLA):} In cluttered multi-object tabletop scenes (\texttt{libero\_10}), small initial reach offsets accumulate into missed grasps on secondary subgoals.}
+  \label{fig:failures}
+\end{figure*}
+
+\subsection{Qualitative Failure-Mode Taxonomy}
+Inspecting archived failure videos across all three tiers (Figure~\ref{fig:failures}) reveals three recurring structural failure regimes that aggregate success rates obscure:
+\begin{enumerate}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Fine-Alignment Boundary Stalls (PushT):} Over half of pretrained Diffusion Policy failures reach $>0.95$ transient overlap yet oscillate 1--2\,mm shy of PushT's terminal completion condition until step 300, explaining why binary success rates lag continuous overlap ($66\%$--$75\%$ vs.\ $0.95$--$0.97$).
+  \item \textbf{Contact-Rich Clearance Failures (ALOHA Insertion):} ACT reliably solves dual-arm pickup and alignment ($3/4$ staged reward), but single-camera RGB lacks depth/tactile feedback for millimeter-scale socket entry; mid-contact replanning ($h=50$) exacerbates lateral slip.
+  \item \textbf{Geometric Affordance \& Horizon Compounding (LIBERO):} SmolVLA rarely misinterprets language instructions (achieving $88.3\%$ on \texttt{libero\_goal}), but fails disproportionately on elevated/stacked grasps (\texttt{libero\_spatial\_5}), narrow-tolerance placements (\texttt{libero\_goal\_6}), and multi-object chaining (\texttt{libero\_10\_0}: $33.3\%$).
+\end{enumerate}
+
+% ============================================================================
+\section{Discussion and Limitations}
+% ============================================================================
+\paragraph{Practical Guidelines for 8\,GB Consumer GPUs.}
+Our results yield concrete, immediately actionable recipes for researchers working on single 8\,GB GPUs: (i)~never deploy default 100-step DDPM checkpoints in closed-loop control without testing zero-retraining DDIM-10/25 first ($3.9\times$--$9.1\times$ speedup, equal or higher accuracy); (ii)~for flow-matching VLAs like SmolVLA, evaluate $K=2$ Euler integration steps to unlock $>50$\,Hz control under 1\,GB VRAM; (iii)~tune execution horizon $h$ per contact regime (intermediate $h\approx C/2$ for coarse transport/transfer, longer $h$ for tight-tolerance insertion); and (iv)~when training from scratch under tight local wall-clock budgets, weigh ACT's $3.3\times$ lower VRAM and high batch throughput against Diffusion's low-data multimodal expressivity.
+
+\paragraph{Limitations and Future Work.}
+First, our study focuses on closed-loop physics simulators (\texttt{PushT}, \texttt{ALOHA-Sim}, \texttt{LIBERO}); validating whether DDIM-10 and $K=2$ flow-matching speedups preserve robustness under real-world sensor noise, latency jitter, and sim-to-real visual shifts on physical hardware (e.g., SO-101 arms) is an important next step. Second, Study~1 intentionally fixed local training time to $\approx$16 minutes per model to expose compute-matched consumer-GPU dynamics; extending from-scratch runs to 50k--100k steps and benchmarking LoRA/PEFT fine-tuning of SmolVLA on 10\%--25\% LIBERO subsets remain natural extensions of our open harness. Third, LIBERO evaluations used 2 episodes per task across 3 seeds (60 episodes/suite = 240 total) to cover all 40 tasks locally; scaling to 20 episodes/task per suite would further tighten per-task confidence intervals.
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+We presented a fully local, reproducible, multi-seed empirical study of visuomotor manipulation and compact VLA control strictly within an 8\,GB consumer laptop GPU budget, spanning 1,860 closed-loop episodes, 18 trained policies, and 40 language-conditioned LIBERO tasks. Our experiments demonstrate that modern open robotics research is highly viable on consumer hardware---and that simple, zero-retraining inference choices (DDIM-25/10 for Diffusion Policy, $K=2$ ODE steps for SmolVLA, and contact-aware action-chunk horizons for ACT) deliver $2\times$--$9\times$ real-time control speedups while matching or surpassing default baselines. All configs, scripts, multi-seed logs, and figure-generation pipelines are version-managed locally in this repository for full reproducibility.
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

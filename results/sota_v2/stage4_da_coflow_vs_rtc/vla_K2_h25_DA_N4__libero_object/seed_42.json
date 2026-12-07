@@ -1,0 +1,318 @@
+{
+  "run_id": "vla_K2_h25_DA_N4__libero_object_s42_20261205_152418",
+  "experiment_name": "vla_K2_h25_DA_N4__libero_object",
+  "tier": "tier2",
+  "policy_family": "smolvla+coflow_infer",
+  "policy_source": "lerobot/smolvla_libero",
+  "env_type": "libero",
+  "env_task": "libero_object",
+  "mode": "benchmark",
+  "seed": 42,
+  "data_fraction": 1.0,
+  "n_episodes": 20,
+  "success_rate": 0.85,
+  "mean_max_reward": 0.85,
+  "std_max_reward": 0.3570714214271425,
+  "mean_sum_reward": 0.85,
+  "mean_episode_steps": 152.65,
+  "latency_mean_ms": 10.17040195025301,
+  "latency_p50_ms": 2.9853279993403703,
+  "latency_p95_ms": 8.50060519878753,
+  "control_hz": 98.3245308190718,
+  "peak_vram_mb": 962.1318359375,
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "eval_wall_seconds": 372.27597599397996,
+  "timestamp_utc": "2026-12-05T15:44:57+00:00",
+  "failure_episodes": [
+    5,
+    7,
+    18
+  ],
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 125,
+      "video_path": null
+    },
+    {
+      "episode_idx": 1,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 136,
+      "video_path": null
+    },
+    {
+      "episode_idx": 2,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 120,
+      "video_path": null
+    },
+    {
+      "episode_idx": 3,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 122,
+      "video_path": null
+    },
+    {
+      "episode_idx": 4,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 117,
+      "video_path": null
+    },
+    {
+      "episode_idx": 5,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 6,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 128,
+      "video_path": null
+    },
+    {
+      "episode_idx": 7,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 8,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 136,
+      "video_path": null
+    },
+    {
+      "episode_idx": 9,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 134,
+      "video_path": null
+    },
+    {
+      "episode_idx": 10,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 119,
+      "video_path": null
+    },
+    {
+      "episode_idx": 11,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 135,
+      "video_path": null
+    },
+    {
+      "episode_idx": 12,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 144,
+      "video_path": null
+    },
+    {
+      "episode_idx": 13,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 143,
+      "video_path": null
+    },
+    {
+      "episode_idx": 14,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 125,
+      "video_path": null
+    },
+    {
+      "episode_idx": 15,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 124,
+      "video_path": null
+    },
+    {
+      "episode_idx": 16,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 143,
+      "video_path": null
+    },
+    {
+      "episode_idx": 17,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 148,
+      "video_path": null
+    },
+    {
+      "episode_idx": 18,
+      "seed": 42,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 19,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 114,
+      "video_path": null
+    }
+  ],
+  "per_task_metrics": {
+    "libero_object_0": {
+      "task_group": "libero_object",
+      "task_id": 0,
+      "description": "pick up the alphabet soup and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 130.5
+    },
+    "libero_object_1": {
+      "task_group": "libero_object",
+      "task_id": 1,
+      "description": "pick up the cream cheese and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 121.0
+    },
+    "libero_object_2": {
+      "task_group": "libero_object",
+      "task_id": 2,
+      "description": "pick up the salad dressing and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 198.5
+    },
+    "libero_object_3": {
+      "task_group": "libero_object",
+      "task_id": 3,
+      "description": "pick up the bbq sauce and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 204.0
+    },
+    "libero_object_4": {
+      "task_group": "libero_object",
+      "task_id": 4,
+      "description": "pick up the ketchup and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 135.0
+    },
+    "libero_object_5": {
+      "task_group": "libero_object",
+      "task_id": 5,
+      "description": "pick up the tomato sauce and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 127.0
+    },
+    "libero_object_6": {
+      "task_group": "libero_object",
+      "task_id": 6,
+      "description": "pick up the butter and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 143.5
+    },
+    "libero_object_7": {
+      "task_group": "libero_object",
+      "task_id": 7,
+      "description": "pick up the milk and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 124.5
+    },
+    "libero_object_8": {
+      "task_group": "libero_object",
+      "task_id": 8,
+      "description": "pick up the chocolate pudding and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 145.5
+    },
+    "libero_object_9": {
+      "task_group": "libero_object",
+      "task_id": 9,
+      "description": "pick up the orange juice and place it in the basket",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 197.0
+    }
+  },
+  "policy_overrides": {
+    "num_steps": 2,
+    "coflow_num_candidates": 4,
+    "coflow_h_nom": 25,
+    "coflow_h_min": 25,
+    "coflow_h_max": 25,
+    "coflow_blend_steps": 0,
+    "coflow_adaptive_horizon": false,
+    "mean_overlap_rms": 0.1807701421218614,
+    "mean_jerk_rms": 0.09645554935249191,
+    "mean_dispersion": 0.02455905998280893,
+    "mean_exec_horizon": 25.0
+  }
+}

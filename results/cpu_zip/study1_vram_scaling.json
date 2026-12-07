@@ -1,0 +1,226 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "gpu_total_gb": 8.15,
+  "rows": [
+    {
+      "label": "96p_bs128_T2_1cam",
+      "hw": [
+        96,
+        96
+      ],
+      "batch_size": 128,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 2.376,
+      "bare_gpu_step_ms": 5109.11,
+      "bare_gpu_status": "ok",
+      "zip_base_vram_gb": 1.078,
+      "zip_base_step_ms": 38.77,
+      "zip_reinvest_vram_gb": 2.239,
+      "zip_reinvest_step_ms": 82.11,
+      "vram_reduction_base_x": 2.2,
+      "raw_pcie_mb_per_batch": 7.08,
+      "zip_pcie_mb_per_batch": 0.3441
+    },
+    {
+      "label": "120p_bs64_T2_1cam",
+      "hw": [
+        120,
+        160
+      ],
+      "batch_size": 64,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 1.869,
+      "bare_gpu_step_ms": 105.01,
+      "bare_gpu_status": "ok",
+      "zip_base_vram_gb": 0.636,
+      "zip_base_step_ms": 32.74,
+      "zip_reinvest_vram_gb": 1.386,
+      "zip_reinvest_step_ms": 49.32,
+      "vram_reduction_base_x": 2.94,
+      "raw_pcie_mb_per_batch": 7.37,
+      "zip_pcie_mb_per_batch": 0.172
+    },
+    {
+      "label": "240p_bs32_T2_1cam",
+      "hw": [
+        240,
+        320
+      ],
+      "batch_size": 32,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 2.697,
+      "bare_gpu_step_ms": 168.54,
+      "bare_gpu_status": "ok",
+      "zip_base_vram_gb": 0.418,
+      "zip_base_step_ms": 33.66,
+      "zip_reinvest_vram_gb": 0.946,
+      "zip_reinvest_step_ms": 45.7,
+      "vram_reduction_base_x": 6.45,
+      "raw_pcie_mb_per_batch": 14.75,
+      "zip_pcie_mb_per_batch": 0.086
+    },
+    {
+      "label": "240p_bs64_T2_1cam",
+      "hw": [
+        240,
+        320
+      ],
+      "batch_size": 64,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 5.017,
+      "bare_gpu_step_ms": 275.81,
+      "bare_gpu_status": "ok",
+      "zip_base_vram_gb": 0.636,
+      "zip_base_step_ms": 34.06,
+      "zip_reinvest_vram_gb": 1.386,
+      "zip_reinvest_step_ms": 48.6,
+      "vram_reduction_base_x": 7.89,
+      "raw_pcie_mb_per_batch": 29.49,
+      "zip_pcie_mb_per_batch": 0.172
+    },
+    {
+      "label": "480p_bs16_T2_1cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 16,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 4.711,
+      "bare_gpu_step_ms": 253.36,
+      "bare_gpu_status": "ok",
+      "zip_base_vram_gb": 0.299,
+      "zip_base_step_ms": 33.17,
+      "zip_reinvest_vram_gb": 0.721,
+      "zip_reinvest_step_ms": 43.16,
+      "vram_reduction_base_x": 15.76,
+      "raw_pcie_mb_per_batch": 29.49,
+      "zip_pcie_mb_per_batch": 0.043
+    },
+    {
+      "label": "480p_bs32_T2_1cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 32,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 9.084,
+      "bare_gpu_step_ms": 6971.91,
+      "bare_gpu_status": "spills_8gb_vram",
+      "zip_base_vram_gb": 0.418,
+      "zip_base_step_ms": 34.62,
+      "zip_reinvest_vram_gb": 0.946,
+      "zip_reinvest_step_ms": 44.95,
+      "vram_reduction_base_x": 21.73,
+      "raw_pcie_mb_per_batch": 58.98,
+      "zip_pcie_mb_per_batch": 0.086
+    },
+    {
+      "label": "480p_bs64_T2_1cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 64,
+      "n_obs_steps": 2,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 17.834,
+      "bare_gpu_step_ms": 32387.99,
+      "bare_gpu_status": "spills_8gb_vram",
+      "zip_base_vram_gb": 0.636,
+      "zip_base_step_ms": 28.6,
+      "zip_reinvest_vram_gb": 1.386,
+      "zip_reinvest_step_ms": 50.38,
+      "vram_reduction_base_x": 28.04,
+      "raw_pcie_mb_per_batch": 117.96,
+      "zip_pcie_mb_per_batch": 0.172
+    },
+    {
+      "label": "480p_bs32_T4_1cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 32,
+      "n_obs_steps": 4,
+      "n_cams": 1,
+      "bare_gpu_vram_gb": 17.838,
+      "bare_gpu_step_ms": 30998.74,
+      "bare_gpu_status": "spills_8gb_vram",
+      "zip_base_vram_gb": 0.425,
+      "zip_base_step_ms": 27.38,
+      "zip_reinvest_vram_gb": 0.972,
+      "zip_reinvest_step_ms": 42.29,
+      "vram_reduction_base_x": 41.97,
+      "raw_pcie_mb_per_batch": 117.96,
+      "zip_pcie_mb_per_batch": 0.172
+    },
+    {
+      "label": "480p_bs32_T2_2cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 32,
+      "n_obs_steps": 2,
+      "n_cams": 2,
+      "bare_gpu_vram_gb": 17.838,
+      "bare_gpu_step_ms": 30930.86,
+      "bare_gpu_status": "spills_8gb_vram",
+      "zip_base_vram_gb": 0.425,
+      "zip_base_step_ms": 37.79,
+      "zip_reinvest_vram_gb": 0.972,
+      "zip_reinvest_step_ms": 46.41,
+      "vram_reduction_base_x": 41.97,
+      "raw_pcie_mb_per_batch": 117.96,
+      "zip_pcie_mb_per_batch": 0.172
+    },
+    {
+      "label": "480p_bs32_T2_4cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 32,
+      "n_obs_steps": 2,
+      "n_cams": 4,
+      "bare_gpu_vram_gb": 34.29,
+      "bare_gpu_step_ms": null,
+      "bare_gpu_status": "oom_exceeds_8gb",
+      "zip_base_vram_gb": 0.454,
+      "zip_base_step_ms": 33.16,
+      "zip_reinvest_vram_gb": 0.992,
+      "zip_reinvest_step_ms": 46.49,
+      "vram_reduction_base_x": 75.53,
+      "raw_pcie_mb_per_batch": 235.93,
+      "zip_pcie_mb_per_batch": 0.3441
+    },
+    {
+      "label": "480p_bs128_T4_4cam",
+      "hw": [
+        480,
+        640
+      ],
+      "batch_size": 128,
+      "n_obs_steps": 4,
+      "n_cams": 4,
+      "bare_gpu_vram_gb": 271.17,
+      "bare_gpu_step_ms": null,
+      "bare_gpu_status": "oom_exceeds_8gb",
+      "zip_base_vram_gb": 1.337,
+      "zip_base_step_ms": 64.04,
+      "zip_reinvest_vram_gb": 2.73,
+      "zip_reinvest_step_ms": 143.66,
+      "vram_reduction_base_x": 202.82,
+      "raw_pcie_mb_per_batch": 1887.44,
+      "zip_pcie_mb_per_batch": 2.7525
+    }
+  ]
+}

@@ -1,0 +1,505 @@
+{
+  "study": "tier1_bimanual",
+  "key": "aloha_insertion_act_h1_te001",
+  "completed_utc": "2026-12-03T09:10:14+00:00",
+  "group_dir": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503",
+  "aggregate": {
+    "experiment_name": "aloha_insertion_act_h1_te001",
+    "tier": "tier1",
+    "policy_family": "act",
+    "policy_source": "lerobot/act_aloha_sim_insertion_human",
+    "env_type": "aloha",
+    "env_task": "AlohaInsertion-v0",
+    "mode": "benchmark",
+    "data_fraction": 1.0,
+    "n_seeds": 3,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_seed": 10,
+    "success_rate": {
+      "mean": 0.10000000000000002,
+      "std": 1.3877787807814457e-17,
+      "min": 0.1,
+      "max": 0.1
+    },
+    "mean_max_reward": {
+      "mean": 2.033333333333333,
+      "std": 0.16996731711975954,
+      "min": 1.8,
+      "max": 2.2
+    },
+    "mean_sum_reward": {
+      "mean": 203.79999999999998,
+      "std": 36.07335119817213,
+      "min": 160.6,
+      "max": 248.9
+    },
+    "latency_p50_ms": {
+      "mean": 13.883787833037786,
+      "std": 0.09360795705718135,
+      "min": 13.759425994066987,
+      "max": 13.985266006784514
+    },
+    "latency_p95_ms": {
+      "mean": 23.443912500321556,
+      "std": 1.0097679254483007,
+      "min": 22.03257550354465,
+      "max": 24.338108996744268
+    },
+    "control_hz": {
+      "mean": 67.13986749522444,
+      "std": 0.896839700247467,
+      "min": 66.34873059305482,
+      "max": 68.39395733417855
+    },
+    "peak_vram_mb": {
+      "mean": 257.078125,
+      "std": 0.0,
+      "min": 257.078125,
+      "max": 257.078125
+    }
+  },
+  "seeds": [
+    {
+      "run_id": "aloha_insertion_act_h1_te001_benchmark_s42_20261203_084503",
+      "experiment_name": "aloha_insertion_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_insertion_human",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "mode": "benchmark",
+      "seed": 42,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.1,
+      "mean_max_reward": 2.2,
+      "std_max_reward": 1.3266499161421599,
+      "mean_sum_reward": 248.9,
+      "mean_episode_steps": 390.6,
+      "latency_mean_ms": 14.621174720361875,
+      "latency_p50_ms": 13.759425994066987,
+      "latency_p95_ms": 22.03257550354465,
+      "control_hz": 68.39395733417855,
+      "peak_vram_mb": 257.078125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 496.3011375400092,
+      "timestamp_utc": "2026-12-03T09:10:14+00:00",
+      "failure_episodes": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": false,
+          "sum_reward": 461.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_42/videos/failures/AlohaInsertion-v0_t0_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": false,
+          "sum_reward": 387.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_42/videos/failures/AlohaInsertion-v0_t0_ep001_s43.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 44,
+          "success": true,
+          "sum_reward": 178.0,
+          "max_reward": 4.0,
+          "steps": 306,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_42/videos/success/AlohaInsertion-v0_t0_ep002_s44.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 45,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_42/videos/failures/AlohaInsertion-v0_t0_ep003_s45.mp4"
+        },
+        {
+          "episode_idx": 4,
+          "seed": 46,
+          "success": false,
+          "sum_reward": 413.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_42/videos/failures/AlohaInsertion-v0_t0_ep004_s46.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 47,
+          "success": false,
+          "sum_reward": 327.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 48,
+          "success": false,
+          "sum_reward": 292.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 49,
+          "success": false,
+          "sum_reward": 375.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 50,
+          "success": false,
+          "sum_reward": 56.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 51,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaInsertion-v0_0": {
+          "task_group": "AlohaInsertion-v0",
+          "task_id": 0,
+          "description": "AlohaInsertion-v0",
+          "n_episodes": 10,
+          "success_rate": 0.1,
+          "mean_max_reward": 2.2,
+          "mean_steps": 390.6
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    },
+    {
+      "run_id": "aloha_insertion_act_h1_te001_benchmark_s100_20261203_084503",
+      "experiment_name": "aloha_insertion_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_insertion_human",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "mode": "benchmark",
+      "seed": 100,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.1,
+      "mean_max_reward": 1.8,
+      "std_max_reward": 1.4000000000000001,
+      "mean_sum_reward": 160.6,
+      "mean_episode_steps": 389.6,
+      "latency_mean_ms": 14.997694578736631,
+      "latency_p50_ms": 13.906671498261858,
+      "latency_p95_ms": 23.961053000675747,
+      "control_hz": 66.67691455843992,
+      "peak_vram_mb": 257.078125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 501.3675941190013,
+      "timestamp_utc": "2026-12-03T09:10:14+00:00",
+      "failure_episodes": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_100/videos/failures/AlohaInsertion-v0_t0_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": false,
+          "sum_reward": 306.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_100/videos/failures/AlohaInsertion-v0_t0_ep001_s101.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 102,
+          "success": false,
+          "sum_reward": 328.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_100/videos/failures/AlohaInsertion-v0_t0_ep002_s102.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 103,
+          "success": false,
+          "sum_reward": 75.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_100/videos/failures/AlohaInsertion-v0_t0_ep003_s103.mp4"
+        },
+        {
+          "episode_idx": 4,
+          "seed": 104,
+          "success": true,
+          "sum_reward": 146.0,
+          "max_reward": 4.0,
+          "steps": 296,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_100/videos/success/AlohaInsertion-v0_t0_ep004_s104.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 105,
+          "success": false,
+          "sum_reward": 64.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 106,
+          "success": false,
+          "sum_reward": 388.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 107,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 108,
+          "success": false,
+          "sum_reward": 299.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 109,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaInsertion-v0_0": {
+          "task_group": "AlohaInsertion-v0",
+          "task_id": 0,
+          "description": "AlohaInsertion-v0",
+          "n_episodes": 10,
+          "success_rate": 0.1,
+          "mean_max_reward": 1.8,
+          "mean_steps": 389.6
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    },
+    {
+      "run_id": "aloha_insertion_act_h1_te001_benchmark_s2026_20261203_084503",
+      "experiment_name": "aloha_insertion_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_insertion_human",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "mode": "benchmark",
+      "seed": 2026,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.1,
+      "mean_max_reward": 2.1,
+      "std_max_reward": 1.2206555615733703,
+      "mean_sum_reward": 201.9,
+      "mean_episode_steps": 398.1,
+      "latency_mean_ms": 15.071878407643219,
+      "latency_p50_ms": 13.985266006784514,
+      "latency_p95_ms": 24.338108996744268,
+      "control_hz": 66.34873059305482,
+      "peak_vram_mb": 257.078125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 513.6254927610134,
+      "timestamp_utc": "2026-12-03T09:10:14+00:00",
+      "failure_episodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 3.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_2026/videos/failures/AlohaInsertion-v0_t0_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 322.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_2026/videos/failures/AlohaInsertion-v0_t0_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2028,
+          "success": false,
+          "sum_reward": 23.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_2026/videos/failures/AlohaInsertion-v0_t0_ep002_s2028.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2029,
+          "success": false,
+          "sum_reward": 65.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_2026/videos/failures/AlohaInsertion-v0_t0_ep003_s2029.mp4"
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2030,
+          "success": false,
+          "sum_reward": 338.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2031,
+          "success": true,
+          "sum_reward": 277.0,
+          "max_reward": 4.0,
+          "steps": 381,
+          "video_path": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h1_te001_benchmark_20261203_084503/seed_2026/videos/success/AlohaInsertion-v0_t0_ep005_s2031.mp4"
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2032,
+          "success": false,
+          "sum_reward": 279.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2033,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2034,
+          "success": false,
+          "sum_reward": 327.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2035,
+          "success": false,
+          "sum_reward": 385.0,
+          "max_reward": 3.0,
+          "steps": 400,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaInsertion-v0_0": {
+          "task_group": "AlohaInsertion-v0",
+          "task_id": 0,
+          "description": "AlohaInsertion-v0",
+          "n_episodes": 10,
+          "success_rate": 0.1,
+          "mean_max_reward": 2.1,
+          "mean_steps": 398.1
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    }
+  ],
+  "meta": {
+    "overrides": {
+      "n_action_steps": 1,
+      "temporal_ensemble_coeff": 0.01
+    }
+  }
+}

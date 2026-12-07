@@ -1,0 +1,991 @@
+{
+  "study": "libero_vla",
+  "key": "smolvla_libero_object",
+  "completed_utc": "2026-12-03T10:10:49+00:00",
+  "group_dir": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413",
+  "aggregate": {
+    "experiment_name": "smolvla_libero_object",
+    "tier": "tier2",
+    "policy_family": "smolvla",
+    "policy_source": "lerobot/smolvla_libero",
+    "env_type": "libero",
+    "env_task": "libero_object",
+    "mode": "benchmark",
+    "data_fraction": 1.0,
+    "n_seeds": 3,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_seed": 20,
+    "success_rate": {
+      "mean": 0.7999999999999999,
+      "std": 0.10801234497346433,
+      "min": 0.7,
+      "max": 0.95
+    },
+    "mean_max_reward": {
+      "mean": 0.7999999999999999,
+      "std": 0.10801234497346433,
+      "min": 0.7,
+      "max": 0.95
+    },
+    "mean_sum_reward": {
+      "mean": 0.7999999999999999,
+      "std": 0.10801234497346433,
+      "min": 0.7,
+      "max": 0.95
+    },
+    "latency_p50_ms": {
+      "mean": 3.924784997555738,
+      "std": 0.026359965070035993,
+      "min": 3.888410996296443,
+      "max": 3.950040991185233
+    },
+    "latency_p95_ms": {
+      "mean": 316.9849177051219,
+      "std": 4.3263027684003434,
+      "min": 311.3839804020244,
+      "max": 321.9178660074249
+    },
+    "control_hz": {
+      "mean": 27.409206848580947,
+      "std": 0.4277291568182899,
+      "min": 26.862055696658306,
+      "max": 27.906160042268446
+    },
+    "peak_vram_mb": {
+      "mean": 936.46240234375,
+      "std": 0.0,
+      "min": 936.46240234375,
+      "max": 936.46240234375
+    }
+  },
+  "seeds": [
+    {
+      "run_id": "smolvla_libero_object_benchmark_s42_20261203_094413",
+      "experiment_name": "smolvla_libero_object",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_object",
+      "mode": "benchmark",
+      "seed": 42,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.95,
+      "mean_max_reward": 0.95,
+      "std_max_reward": 0.21794494717703372,
+      "mean_sum_reward": 0.95,
+      "mean_episode_steps": 139.05,
+      "latency_mean_ms": 37.22723276626971,
+      "latency_p50_ms": 3.935903005185537,
+      "latency_p95_ms": 321.9178660074249,
+      "control_hz": 26.862055696658306,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 479.53298563200224,
+      "timestamp_utc": "2026-12-03T10:10:49+00:00",
+      "failure_episodes": [
+        7
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 140,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_42/videos/success/libero_object_t0_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 128,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_42/videos/success/libero_object_t0_ep001_s43.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 125,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 118,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 114,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 110,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 125,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 43,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_42/videos/failures/libero_object_t3_ep001_s43.mp4"
+        },
+        {
+          "episode_idx": 8,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 178,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 134,
+          "video_path": null
+        },
+        {
+          "episode_idx": 10,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 118,
+          "video_path": null
+        },
+        {
+          "episode_idx": 11,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 131,
+          "video_path": null
+        },
+        {
+          "episode_idx": 12,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 144,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 143,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 132,
+          "video_path": null
+        },
+        {
+          "episode_idx": 15,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 124,
+          "video_path": null
+        },
+        {
+          "episode_idx": 16,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 144,
+          "video_path": null
+        },
+        {
+          "episode_idx": 17,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 152,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 124,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 117,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "libero_object_0": {
+          "task_group": "libero_object",
+          "task_id": 0,
+          "description": "pick up the alphabet soup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 134.0
+        },
+        "libero_object_1": {
+          "task_group": "libero_object",
+          "task_id": 1,
+          "description": "pick up the cream cheese and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 121.5
+        },
+        "libero_object_2": {
+          "task_group": "libero_object",
+          "task_id": 2,
+          "description": "pick up the salad dressing and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 112.0
+        },
+        "libero_object_3": {
+          "task_group": "libero_object",
+          "task_id": 3,
+          "description": "pick up the bbq sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 202.5
+        },
+        "libero_object_4": {
+          "task_group": "libero_object",
+          "task_id": 4,
+          "description": "pick up the ketchup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 156.0
+        },
+        "libero_object_5": {
+          "task_group": "libero_object",
+          "task_id": 5,
+          "description": "pick up the tomato sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 124.5
+        },
+        "libero_object_6": {
+          "task_group": "libero_object",
+          "task_id": 6,
+          "description": "pick up the butter and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 143.5
+        },
+        "libero_object_7": {
+          "task_group": "libero_object",
+          "task_id": 7,
+          "description": "pick up the milk and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 128.0
+        },
+        "libero_object_8": {
+          "task_group": "libero_object",
+          "task_id": 8,
+          "description": "pick up the chocolate pudding and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 148.0
+        },
+        "libero_object_9": {
+          "task_group": "libero_object",
+          "task_id": 9,
+          "description": "pick up the orange juice and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 120.5
+        }
+      },
+      "policy_overrides": {}
+    },
+    {
+      "run_id": "smolvla_libero_object_benchmark_s100_20261203_094413",
+      "experiment_name": "smolvla_libero_object",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_object",
+      "mode": "benchmark",
+      "seed": 100,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.75,
+      "mean_max_reward": 0.75,
+      "std_max_reward": 0.4330127018922193,
+      "mean_sum_reward": 0.75,
+      "mean_episode_steps": 172.2,
+      "latency_mean_ms": 36.41739531629526,
+      "latency_p50_ms": 3.888410996296443,
+      "latency_p95_ms": 317.6529067059164,
+      "control_hz": 27.459404806816092,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 550.0171701020008,
+      "timestamp_utc": "2026-12-03T10:10:49+00:00",
+      "failure_episodes": [
+        4,
+        11,
+        14,
+        15,
+        16
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 128,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/success/libero_object_t0_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 137,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/success/libero_object_t0_ep001_s101.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 131,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 133,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/failures/libero_object_t2_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 111,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 175,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 127,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 138,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 136,
+          "video_path": null
+        },
+        {
+          "episode_idx": 10,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 131,
+          "video_path": null
+        },
+        {
+          "episode_idx": 11,
+          "seed": 101,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/failures/libero_object_t5_ep001_s101.mp4"
+        },
+        {
+          "episode_idx": 12,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 140,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 146,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/failures/libero_object_t7_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 15,
+          "seed": 101,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/failures/libero_object_t7_ep001_s101.mp4"
+        },
+        {
+          "episode_idx": 16,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_100/videos/failures/libero_object_t8_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 17,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 146,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 119,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 146,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "libero_object_0": {
+          "task_group": "libero_object",
+          "task_id": 0,
+          "description": "pick up the alphabet soup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 132.5
+        },
+        "libero_object_1": {
+          "task_group": "libero_object",
+          "task_id": 1,
+          "description": "pick up the cream cheese and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 132.0
+        },
+        "libero_object_2": {
+          "task_group": "libero_object",
+          "task_id": 2,
+          "description": "pick up the salad dressing and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 195.5
+        },
+        "libero_object_3": {
+          "task_group": "libero_object",
+          "task_id": 3,
+          "description": "pick up the bbq sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 151.0
+        },
+        "libero_object_4": {
+          "task_group": "libero_object",
+          "task_id": 4,
+          "description": "pick up the ketchup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 137.0
+        },
+        "libero_object_5": {
+          "task_group": "libero_object",
+          "task_id": 5,
+          "description": "pick up the tomato sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 205.5
+        },
+        "libero_object_6": {
+          "task_group": "libero_object",
+          "task_id": 6,
+          "description": "pick up the butter and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 143.0
+        },
+        "libero_object_7": {
+          "task_group": "libero_object",
+          "task_id": 7,
+          "description": "pick up the milk and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.0,
+          "mean_max_reward": 0.0,
+          "mean_steps": 280.0
+        },
+        "libero_object_8": {
+          "task_group": "libero_object",
+          "task_id": 8,
+          "description": "pick up the chocolate pudding and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 213.0
+        },
+        "libero_object_9": {
+          "task_group": "libero_object",
+          "task_id": 9,
+          "description": "pick up the orange juice and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 132.5
+        }
+      },
+      "policy_overrides": {}
+    },
+    {
+      "run_id": "smolvla_libero_object_benchmark_s2026_20261203_094413",
+      "experiment_name": "smolvla_libero_object",
+      "tier": "tier2",
+      "policy_family": "smolvla",
+      "policy_source": "lerobot/smolvla_libero",
+      "env_type": "libero",
+      "env_task": "libero_object",
+      "mode": "benchmark",
+      "seed": 2026,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.7,
+      "mean_max_reward": 0.7,
+      "std_max_reward": 0.45825756949558394,
+      "mean_sum_reward": 0.7,
+      "mean_episode_steps": 179.35,
+      "latency_mean_ms": 35.83438203197202,
+      "latency_p50_ms": 3.950040991185233,
+      "latency_p95_ms": 311.3839804020244,
+      "control_hz": 27.906160042268446,
+      "peak_vram_mb": 936.46240234375,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 565.0315720079961,
+      "timestamp_utc": "2026-12-03T10:10:49+00:00",
+      "failure_episodes": [
+        1,
+        8,
+        9,
+        10,
+        11,
+        16
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 136,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/success/libero_object_t0_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/failures/libero_object_t0_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 125,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/success/libero_object_t1_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 122,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 106,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 114,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 168,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 220,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/failures/libero_object_t4_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/failures/libero_object_t4_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 10,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/failures/libero_object_t5_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 11,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": "outputs/overnight_sweep/libero_vla/smolvla_libero_object_benchmark_20261203_094413/seed_2026/videos/failures/libero_object_t5_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 12,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 137,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 144,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 122,
+          "video_path": null
+        },
+        {
+          "episode_idx": 15,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 127,
+          "video_path": null
+        },
+        {
+          "episode_idx": 16,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 280,
+          "video_path": null
+        },
+        {
+          "episode_idx": 17,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 154,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 2026,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 119,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 1.0,
+          "max_reward": 1.0,
+          "steps": 113,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "libero_object_0": {
+          "task_group": "libero_object",
+          "task_id": 0,
+          "description": "pick up the alphabet soup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 208.0
+        },
+        "libero_object_1": {
+          "task_group": "libero_object",
+          "task_id": 1,
+          "description": "pick up the cream cheese and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 123.5
+        },
+        "libero_object_2": {
+          "task_group": "libero_object",
+          "task_id": 2,
+          "description": "pick up the salad dressing and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 110.0
+        },
+        "libero_object_3": {
+          "task_group": "libero_object",
+          "task_id": 3,
+          "description": "pick up the bbq sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 194.0
+        },
+        "libero_object_4": {
+          "task_group": "libero_object",
+          "task_id": 4,
+          "description": "pick up the ketchup and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.0,
+          "mean_max_reward": 0.0,
+          "mean_steps": 280.0
+        },
+        "libero_object_5": {
+          "task_group": "libero_object",
+          "task_id": 5,
+          "description": "pick up the tomato sauce and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.0,
+          "mean_max_reward": 0.0,
+          "mean_steps": 280.0
+        },
+        "libero_object_6": {
+          "task_group": "libero_object",
+          "task_id": 6,
+          "description": "pick up the butter and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 140.5
+        },
+        "libero_object_7": {
+          "task_group": "libero_object",
+          "task_id": 7,
+          "description": "pick up the milk and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 124.5
+        },
+        "libero_object_8": {
+          "task_group": "libero_object",
+          "task_id": 8,
+          "description": "pick up the chocolate pudding and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 0.5,
+          "mean_max_reward": 0.5,
+          "mean_steps": 217.0
+        },
+        "libero_object_9": {
+          "task_group": "libero_object",
+          "task_id": 9,
+          "description": "pick up the orange juice and place it in the basket",
+          "n_episodes": 2,
+          "success_rate": 1.0,
+          "mean_max_reward": 1.0,
+          "mean_steps": 116.0
+        }
+      },
+      "policy_overrides": {}
+    }
+  ],
+  "meta": {
+    "suite": "libero_object"
+  }
+}

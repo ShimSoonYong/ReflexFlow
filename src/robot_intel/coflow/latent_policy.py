@@ -1,0 +1,778 @@
+"""LatentCoFlowPolicy: Zero-Vision-VRAM GPU Latent Rectified-Flow Action-Chunking Policy.
+
+Consumes ONLY compact structured LatentPackets z_t = (kp_xy, feat_tokens, global_vec)
+produced by a CPU visual compressor (training-free or asymmetric encoder-decoder),
+holding ZERO vision encoder weights or CNN activations in GPU VRAM.
+
+Freed GPU VRAM can be reinvested into:
+  - Native 480x640 high-resolution observations (via CPU compression)
+  - Longer temporal observation history (T_obs = 4 or 8) at negligible VRAM cost
+  - Larger GPU DiT-1D policy capacity (Base 10.9M -> Reinvested Large ~32M)
+  - Larger training batch sizes (bs = 128-256) and 10x faster Stage-2 Latent Reflow (2R)
+  - Higher-candidate DA-CoFlow-Infer test-time coherence (N = 8, 16)
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from robot_intel.coflow.cpu_compressor import (
+    CPUCompressorConfig,
+    CompressedLatentDataset,
+    LatentPacket,
+)
+from robot_intel.coflow.model import AdaLNZeroFlowBlock, SinusoidalTimeEmbed
+from robot_intel.data_subsets import select_episode_indices
+
+
+@dataclass
+class LatentCoFlowConfig:
+    # Compressor latent schema
+    num_kp: int = 48
+    num_tokens: int = 8
+    token_dim: int = 64
+    global_dim: int = 64
+    # Robot I/O & temporal window
+    state_dim: int = 2
+    action_dim: int = 2
+    n_obs_steps: int = 2
+    horizon: int = 16
+    n_action_steps: int = 8
+    # DiT-1D Policy backbone
+    d_model: int = 256
+    n_heads: int = 8
+    n_layers: int = 6
+    ffn_mult: int = 4
+    dropout: float = 0.0
+    use_motion_tokens: bool = True
+    # Latent data augmentation during GPU training (sub-pixel preserving!)
+    kp_noise_std: float = 0.003
+    kp_shift_std: float = 0.0
+    tok_noise_std: float = 0.01
+    state_noise_std: float = 0.003
+    # Flow-matching objective hyperparameters
+    use_logit_normal: bool = True
+    logit_normal_mean: float = 0.0
+    logit_normal_std: float = 1.0
+    logit_normal_uniform_mix: float = 0.2
+    vel_consistency_weight: float = 0.25
+    num_ode_steps: int = 4
+    ode_solver: str = "midpoint"
+    # Stored normalization stats
+    state_min: list[float] = field(default_factory=list)
+    state_max: list[float] = field(default_factory=list)
+    action_min: list[float] = field(default_factory=list)
+    action_max: list[float] = field(default_factory=list)
+    # Latent feature standardization (computed on training episodes)
+    tok_mean: list[float] = field(default_factory=list)
+    tok_std: list[float] = field(default_factory=list)
+    glob_mean: list[float] = field(default_factory=list)
+    glob_std: list[float] = field(default_factory=list)
+
+    @property
+    def flat_latent_dim(self) -> int:
+        return self.num_kp * 2 + self.num_tokens * self.token_dim + self.global_dim
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> LatentCoFlowConfig:
+        return cls(**dict(data))
+
+
+class FastAdaLNZeroFlowBlock(nn.Module):
+    """Mathematically identical AdaLN-Zero DiT block using Flash/SDPA (4x faster on Blackwell GPUs)."""
+
+    def __init__(self, d_model: int, n_heads: int, ffn_mult: int = 4, dropout: float = 0.0) -> None:
+        super().__init__()
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+        self.dropout = dropout
+
+        self.norm1 = nn.LayerNorm(d_model, elementwise_affine=False, eps=1e-6)
+        self.sa_qkv = nn.Linear(d_model, 3 * d_model)
+        self.sa_out = nn.Linear(d_model, d_model)
+
+        self.norm2 = nn.LayerNorm(d_model, elementwise_affine=False, eps=1e-6)
+        self.norm_cond = nn.LayerNorm(d_model, eps=1e-6)
+        self.ca_q = nn.Linear(d_model, d_model)
+        self.ca_kv = nn.Linear(d_model, 2 * d_model)
+        self.ca_out = nn.Linear(d_model, d_model)
+
+        self.norm3 = nn.LayerNorm(d_model, elementwise_affine=False, eps=1e-6)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_model * ffn_mult),
+            nn.GELU(approximate="tanh"),
+            nn.Dropout(dropout),
+            nn.Linear(d_model * ffn_mult, d_model),
+        )
+        self.ada_mod = nn.Sequential(nn.SiLU(), nn.Linear(d_model, 9 * d_model))
+        nn.init.zeros_(self.ada_mod[-1].weight)
+        nn.init.zeros_(self.ada_mod[-1].bias)
+
+    def forward(self, x: torch.Tensor, cond: torch.Tensor, t_emb: torch.Tensor) -> torch.Tensor:
+        b, l, d = x.shape
+        lc = cond.shape[1]
+        nh, hd = self.n_heads, self.head_dim
+        sh1, sc1, g1, sh2, sc2, g2, sh3, sc3, g3 = self.ada_mod(t_emb).unsqueeze(1).chunk(9, dim=-1)
+
+        # Self-attention via SDPA
+        h = self.norm1(x) * (1.0 + sc1) + sh1
+        q, k, v = self.sa_qkv(h).reshape(b, l, 3, nh, hd).permute(2, 0, 3, 1, 4).unbind(0)
+        sa = F.scaled_dot_product_attention(q, k, v, dropout_p=self.dropout if self.training else 0.0)
+        x = x + g1 * self.sa_out(sa.transpose(1, 2).reshape(b, l, d))
+
+        # Cross-attention via SDPA
+        h = self.norm2(x) * (1.0 + sc2) + sh2
+        c = self.norm_cond(cond)
+        q = self.ca_q(h).reshape(b, l, nh, hd).transpose(1, 2)
+        k, v = self.ca_kv(c).reshape(b, lc, 2, nh, hd).permute(2, 0, 3, 1, 4).unbind(0)
+        ca = F.scaled_dot_product_attention(q, k, v, dropout_p=self.dropout if self.training else 0.0)
+        x = x + g2 * self.ca_out(ca.transpose(1, 2).reshape(b, l, d))
+
+        # FFN
+        h = self.norm3(x) * (1.0 + sc3) + sh3
+        return x + g3 * self.ffn(h)
+
+
+class LatentCoFlowPolicy(nn.Module):
+    """Pure GPU Latent Rectified-Flow Action-Chunking Policy (ZERO GPU vision parameters)."""
+
+    def __init__(self, config: LatentCoFlowConfig) -> None:
+        super().__init__()
+        self.config = config
+        d = config.d_model
+        kp_dim = config.num_kp * 2
+
+        # Structured projections for compressed CPU latent packets
+        self.kp_proj = nn.Sequential(
+            nn.Linear(kp_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+        self.tok_proj = nn.Sequential(
+            nn.Linear(config.token_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+        self.tok_slot_embed = nn.Parameter(torch.randn(1, 1, config.num_tokens, d) * 0.02)
+        self.glob_proj = nn.Sequential(
+            nn.Linear(config.global_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+        self.state_proj = nn.Sequential(
+            nn.Linear(config.state_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+
+        # First-order latent velocity / motion tokens
+        self.kp_vel_proj = nn.Sequential(
+            nn.Linear(kp_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+        self.tok_vel_proj = nn.Sequential(
+            nn.Linear(config.token_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+        self.state_vel_proj = nn.Sequential(
+            nn.Linear(config.state_dim, d),
+            nn.LayerNorm(d),
+            nn.SiLU(),
+            nn.Linear(d, d),
+        )
+
+        self.obs_time_embed = nn.Parameter(torch.randn(1, config.n_obs_steps, 1, d) * 0.02)
+        # 3 summary slots (kp, global, state) + num_tokens appearance slots per timestep
+        self.modality_embed = nn.Parameter(torch.randn(1, 1, 3 + config.num_tokens, d) * 0.02)
+        self.motion_embed = nn.Parameter(torch.randn(1, 3, d) * 0.02)
+
+        # AdaLN-Zero DiT-1D Rectified-Flow Backbone
+        self.action_in = nn.Linear(config.action_dim, d)
+        self.action_pos = nn.Parameter(torch.randn(1, config.horizon, d) * 0.02)
+        self.time_embed = SinusoidalTimeEmbed(d)
+        self.blocks = nn.ModuleList(
+            [
+                FastAdaLNZeroFlowBlock(d, config.n_heads, config.ffn_mult, config.dropout)
+                for _ in range(config.n_layers)
+            ]
+        )
+        self.final_norm = nn.LayerNorm(d, elementwise_affine=False, eps=1e-6)
+        self.final_mod = nn.Sequential(nn.SiLU(), nn.Linear(d, 2 * d))
+        nn.init.zeros_(self.final_mod[-1].weight)
+        nn.init.zeros_(self.final_mod[-1].bias)
+        self.action_out = nn.Linear(d, config.action_dim)
+        nn.init.zeros_(self.action_out.weight)
+        nn.init.zeros_(self.action_out.bias)
+
+        # Normalization buffers
+        self.register_buffer("state_min", torch.tensor(config.state_min or [0.0] * config.state_dim, dtype=torch.float32))
+        self.register_buffer("state_max", torch.tensor(config.state_max or [1.0] * config.state_dim, dtype=torch.float32))
+        self.register_buffer("action_min", torch.tensor(config.action_min or [0.0] * config.action_dim, dtype=torch.float32))
+        self.register_buffer("action_max", torch.tensor(config.action_max or [1.0] * config.action_dim, dtype=torch.float32))
+        self.register_buffer("tok_mean", torch.tensor(config.tok_mean or [0.0] * config.token_dim, dtype=torch.float32))
+        self.register_buffer("tok_std", torch.tensor(config.tok_std or [1.0] * config.token_dim, dtype=torch.float32))
+        self.register_buffer("glob_mean", torch.tensor(config.glob_mean or [0.0] * config.global_dim, dtype=torch.float32))
+        self.register_buffer("glob_std", torch.tensor(config.glob_std or [1.0] * config.global_dim, dtype=torch.float32))
+
+    def set_norm_stats(
+        self,
+        state_min: torch.Tensor,
+        state_max: torch.Tensor,
+        action_min: torch.Tensor,
+        action_max: torch.Tensor,
+        tok_mean: torch.Tensor,
+        tok_std: torch.Tensor,
+        glob_mean: torch.Tensor,
+        glob_std: torch.Tensor,
+    ) -> None:
+        for attr, val, cfg_key in [
+            ("state_min", state_min, "state_min"),
+            ("state_max", state_max, "state_max"),
+            ("action_min", action_min, "action_min"),
+            ("action_max", action_max, "action_max"),
+            ("tok_mean", tok_mean, "tok_mean"),
+            ("tok_std", tok_std.clamp(min=1e-4), "tok_std"),
+            ("glob_mean", glob_mean, "glob_mean"),
+            ("glob_std", glob_std.clamp(min=1e-4), "glob_std"),
+        ]:
+            buf = getattr(self, attr)
+            buf.copy_(val.to(buf.device, dtype=torch.float32))
+            setattr(self.config, cfg_key, [float(x) for x in val.cpu().tolist()])
+
+    def normalize_state(self, state: torch.Tensor) -> torch.Tensor:
+        denom = (self.state_max - self.state_min).clamp(min=1e-6)
+        return 2.0 * (state - self.state_min) / denom - 1.0
+
+    def normalize_action(self, action: torch.Tensor) -> torch.Tensor:
+        denom = (self.action_max - self.action_min).clamp(min=1e-6)
+        return 2.0 * (action - self.action_min) / denom - 1.0
+
+    def unnormalize_action(self, action_norm: torch.Tensor) -> torch.Tensor:
+        denom = (self.action_max - self.action_min).clamp(min=1e-6)
+        return (action_norm.clamp(-1.05, 1.05) + 1.0) * 0.5 * denom + self.action_min
+
+    def unpack_flat_latents(
+        self, flat_latents: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Unpack (B, T_obs, flat_dim) -> (kp_xy [B,T,K,2], feat_tok [B,T,M,D_f], glob [B,T,D_g])."""
+        b, t_obs, _ = flat_latents.shape
+        k2 = self.config.num_kp * 2
+        md = self.config.num_tokens * self.config.token_dim
+        kp = flat_latents[:, :, :k2].reshape(b, t_obs, self.config.num_kp, 2)
+        tok = flat_latents[:, :, k2 : k2 + md].reshape(b, t_obs, self.config.num_tokens, self.config.token_dim)
+        glob = flat_latents[:, :, k2 + md : k2 + md + self.config.global_dim]
+        return kp, tok, glob
+
+    def encode_observations(
+        self,
+        flat_latents: torch.Tensor,
+        states: torch.Tensor,
+        *,
+        training: bool = False,
+    ) -> torch.Tensor:
+        """Encode compressed latent history + proprioception + 1st-order latent motion tokens."""
+        b, t_obs, _ = flat_latents.shape
+        kp, tok, glob = self.unpack_flat_latents(flat_latents)
+        tok_n = (tok - self.tok_mean) / self.tok_std
+        glob_n = (glob - self.glob_mean) / self.glob_std
+        s_n = self.normalize_state(states)
+
+        if training:
+            # Coherent spatial-shift augmentation in keypoint space (mimics random crop across T_obs!)
+            if self.config.kp_shift_std > 0.0:
+                shift = torch.randn((b, 1, 1, 2), device=kp.device, dtype=kp.dtype) * self.config.kp_shift_std
+                kp = (kp + shift).clamp(-1.1, 1.1)
+            if self.config.kp_noise_std > 0.0:
+                kp = kp + torch.randn_like(kp) * self.config.kp_noise_std
+            if self.config.tok_noise_std > 0.0:
+                tok_n = tok_n + torch.randn_like(tok_n) * self.config.tok_noise_std
+                glob_n = glob_n + torch.randn_like(glob_n) * self.config.tok_noise_std
+            if self.config.state_noise_std > 0.0:
+                s_n = s_n + torch.randn_like(s_n) * self.config.state_noise_std
+
+        kp_flat = kp.reshape(b, t_obs, -1)
+        kp_emb = self.kp_proj(kp_flat).unsqueeze(2)                 # (B, T, 1, D)
+        tok_emb = self.tok_proj(tok_n) + self.tok_slot_embed        # (B, T, M, D)
+        glob_emb = self.glob_proj(glob_n).unsqueeze(2)              # (B, T, 1, D)
+        s_emb = self.state_proj(s_n).unsqueeze(2)                   # (B, T, 1, D)
+
+        # Concatenate [kp, tok_1..M, global, state] per timestep -> (B, T, 3+M, D)
+        per_t = torch.cat([kp_emb, tok_emb, glob_emb, s_emb], dim=2)
+        per_t = per_t + self.obs_time_embed[:, :t_obs] + self.modality_embed
+        cond = per_t.reshape(b, t_obs * (3 + self.config.num_tokens), -1)
+
+        if self.config.use_motion_tokens and t_obs >= 2:
+            dkp = self.kp_vel_proj(kp_flat[:, -1] - kp_flat[:, -2]).unsqueeze(1)
+            dtok = self.tok_vel_proj((tok_n[:, -1] - tok_n[:, -2]).mean(dim=1)).unsqueeze(1)
+            ds = self.state_vel_proj(s_n[:, -1] - s_n[:, -2]).unsqueeze(1)
+            motion = torch.cat([dkp, dtok, ds], dim=1) + self.motion_embed
+            cond = torch.cat([cond, motion], dim=1)
+        return cond
+
+    def predict_velocity(
+        self, x_t: torch.Tensor, t: torch.Tensor, cond: torch.Tensor
+    ) -> torch.Tensor:
+        t_emb = self.time_embed(t)
+        h = self.action_in(x_t) + self.action_pos
+        for blk in self.blocks:
+            h = blk(h, cond, t_emb)
+        sh, sc = self.final_mod(t_emb).unsqueeze(1).chunk(2, dim=-1)
+        h = self.final_norm(h) * (1.0 + sc) + sh
+        return self.action_out(h)
+
+    def compute_loss(
+        self,
+        flat_latents: torch.Tensor,
+        states: torch.Tensor,
+        actions: torch.Tensor,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        b = actions.shape[0]
+        device = actions.device
+        a1 = self.normalize_action(actions)
+        x0 = torch.randn_like(a1)
+
+        if self.config.use_logit_normal:
+            u = torch.randn(b, device=device) * self.config.logit_normal_std + self.config.logit_normal_mean
+            t_ln = torch.sigmoid(u)
+            if self.config.logit_normal_uniform_mix > 0.0:
+                t_uni = torch.rand(b, device=device)
+                t = torch.where(torch.rand(b, device=device) < self.config.logit_normal_uniform_mix, t_uni, t_ln)
+            else:
+                t = t_ln
+            t = t.clamp(1e-4, 1.0 - 1e-4)
+        else:
+            t = torch.rand(b, device=device).clamp(1e-4, 1.0 - 1e-4)
+
+        t_view = t.view(b, 1, 1)
+        x_t = (1.0 - t_view) * x0 + t_view * a1
+        target_v = a1 - x0
+
+        cond = self.encode_observations(flat_latents, states, training=True)
+        pred_v = self.predict_velocity(x_t, t, cond)
+
+        flow_loss = F.mse_loss(pred_v, target_v)
+        vel_loss = torch.tensor(0.0, device=device, dtype=pred_v.dtype)
+        if self.config.vel_consistency_weight > 0.0 and self.config.horizon > 1:
+            vel_loss = F.mse_loss(pred_v[:, 1:] - pred_v[:, :-1], target_v[:, 1:] - target_v[:, :-1])
+
+        total = flow_loss + self.config.vel_consistency_weight * vel_loss
+        return total, {
+            "loss": float(total.item()),
+            "flow_loss": float(flow_loss.item()),
+            "vel_loss": float(vel_loss.item()),
+        }
+
+    @torch.inference_mode()
+    def sample_candidates(
+        self,
+        flat_latents: torch.Tensor,
+        states: torch.Tensor,
+        *,
+        num_candidates: int = 1,
+        num_steps: int | None = None,
+        solver: str | None = None,
+        generator: torch.Generator | None = None,
+    ) -> torch.Tensor:
+        """Generate N candidate action chunks (N, H, A) in ONE shared-conditioning GPU pass."""
+        device = flat_latents.device
+        steps = num_steps or self.config.num_ode_steps
+        ode_solver = solver or self.config.ode_solver
+
+        cond_single = self.encode_observations(flat_latents, states, training=False)
+        cond = cond_single.expand(num_candidates, -1, -1)
+
+        x = torch.randn(
+            (num_candidates, self.config.horizon, self.config.action_dim),
+            device=device,
+            dtype=cond.dtype,
+            generator=generator,
+        )
+        dt = 1.0 / float(steps)
+        for i in range(steps):
+            t_cur = torch.full((num_candidates,), i * dt, device=device, dtype=cond.dtype)
+            v1 = self.predict_velocity(x, t_cur, cond)
+            if ode_solver == "midpoint":
+                t_mid = torch.full((num_candidates,), (i + 0.5) * dt, device=device, dtype=cond.dtype)
+                v2 = self.predict_velocity(x + 0.5 * dt * v1, t_mid, cond)
+                x = x + dt * v2
+            else:
+                x = x + dt * v1
+        return self.unnormalize_action(x.to(torch.float32))
+
+    def save_pretrained(self, save_dir: str | Path) -> Path:
+        out = Path(save_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "config.json").write_text(json.dumps(self.config.to_dict(), indent=2), encoding="utf-8")
+        torch.save(self.state_dict(), out / "model.pt")
+        return out
+
+    @classmethod
+    def from_pretrained(cls, load_dir: str | Path, device: str = "cuda") -> LatentCoFlowPolicy:
+        src = Path(load_dir)
+        cfg = LatentCoFlowConfig.from_dict(json.loads((src / "config.json").read_text(encoding="utf-8")))
+        pol = cls(cfg)
+        sd = torch.load(src / "model.pt", map_location="cpu", weights_only=True)
+        pol.load_state_dict(sd)
+        pol.to(device)
+        pol.eval()
+        return pol
+
+
+# ---------------------------------------------------------------------------
+# Fast Stage-B Latent Policy Trainer & Stage-2 Latent 2-Rectification (2R)
+# ---------------------------------------------------------------------------
+@dataclass
+class TrainLatentCoFlowConfig:
+    seed: int = 42
+    data_fraction: float = 1.0
+    subset_seed: int = 42
+    steps: int = 20_000
+    batch_size: int = 128
+    lr: float = 3e-4
+    weight_decay: float = 1e-4
+    warmup_steps: int = 500
+    grad_clip: float = 1.0
+    ema_decay: float = 0.996
+    drop_n_last_frames: int = 7
+    use_bf16: bool = True
+    log_freq: int = 4000
+    device: str = "cuda"
+
+
+class _GPULatentSampler:
+    """Keeps the tiny (~34 MB) compressed latent dataset resident on GPU for zero-overhead sampling."""
+
+    def __init__(
+        self,
+        lds: CompressedLatentDataset,
+        valid_anchors: np.ndarray,
+        n_obs_steps: int,
+        horizon: int,
+        device: torch.device,
+    ) -> None:
+        self.device = device
+        self.n_anchors = len(valid_anchors)
+        self.anchors = torch.from_numpy(valid_anchors).to(device=device, dtype=torch.long)
+        ep_ids = lds.episode_indices[valid_anchors].numpy()
+        self.ep_starts = torch.tensor(
+            [lds.ep_starts[int(e)] for e in ep_ids], device=device, dtype=torch.long
+        )[:, None]
+        self.ep_ends = torch.tensor(
+            [lds.ep_ends[int(e)] for e in ep_ids], device=device, dtype=torch.long
+        )[:, None]
+        self.obs_off = torch.arange(-(n_obs_steps - 1), 1, device=device, dtype=torch.long)[None, :]
+        self.act_off = torch.arange(0, horizon, device=device, dtype=torch.long)[None, :]
+
+        # Entire 25k-frame compressed dataset is only ~17-34 MB — fits trivially on GPU!
+        self.lat_flat = lds.latents_flat.to(device=device)
+        self.lat_scale = lds.latents_scale.to(device=device) if lds.latents_scale is not None else None
+        self.states = lds.states.to(device=device)
+        self.actions = lds.actions.to(device=device)
+
+    def sample(self, batch_size: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        r = torch.randint(0, self.n_anchors, (batch_size,), device=self.device)
+        ch = self.anchors[r][:, None]
+        st = self.ep_starts[r]
+        en = self.ep_ends[r] - 1
+        oi = torch.clamp(ch + self.obs_off, st, en)
+        ai = torch.clamp(ch + self.act_off, st, en)
+        if self.lat_scale is not None:
+            lat = self.lat_flat[oi].to(torch.float32) * self.lat_scale[oi].to(torch.float32)
+        else:
+            lat = self.lat_flat[oi].to(torch.float32)
+        return lat, self.states[oi], self.actions[ai]
+
+
+def _sample_latent_batch(
+    lds: CompressedLatentDataset,
+    valid_anchors: np.ndarray,
+    batch_size: int,
+    n_obs_steps: int,
+    horizon: int,
+    rng: np.random.Generator,
+    device: torch.device,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    chosen = rng.choice(valid_anchors, size=batch_size, replace=True)
+    ep_ids = lds.episode_indices[chosen].numpy()
+    obs_offsets = np.arange(-(n_obs_steps - 1), 1, dtype=np.int64)[None, :]
+    act_offsets = np.arange(0, horizon, dtype=np.int64)[None, :]
+
+    starts = np.array([lds.ep_starts[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
+    ends = np.array([lds.ep_ends[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
+
+    obs_idx = np.clip(chosen[:, None] + obs_offsets, starts, ends - 1)
+    act_idx = np.clip(chosen[:, None] + act_offsets, starts, ends - 1)
+
+    obs_idx_t = torch.from_numpy(obs_idx)
+    act_idx_t = torch.from_numpy(act_idx)
+
+    latents = lds.fetch_latents(obs_idx_t, device=device)
+    states = lds.states[obs_idx_t].to(device=device, non_blocking=True)
+    actions = lds.actions[act_idx_t].to(device=device, non_blocking=True)
+    return latents, states, actions
+
+
+def train_latent_coflow(
+    model_cfg: LatentCoFlowConfig,
+    train_cfg: TrainLatentCoFlowConfig,
+    lds: CompressedLatentDataset,
+    output_dir: str | Path,
+) -> tuple[LatentCoFlowPolicy, dict[str, Any]]:
+    """Train GPU LatentCoFlowPolicy directly on CPU-compressed latent packets (0 vision VRAM!)."""
+    torch.manual_seed(train_cfg.seed)
+    np.random.seed(train_cfg.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(train_cfg.seed)
+
+    device = torch.device(train_cfg.device if torch.cuda.is_available() else "cpu")
+    selected_eps = select_episode_indices(
+        total_episodes=len(lds.ep_starts),
+        fraction=train_cfg.data_fraction,
+        seed=train_cfg.subset_seed,
+    )
+    drop_k = max(0, int(train_cfg.drop_n_last_frames))
+    valid_anchors = np.array(
+        [
+            idx
+            for ep in selected_eps
+            for idx in range(lds.ep_starts[ep], max(lds.ep_starts[ep] + 1, lds.ep_ends[ep] - drop_k))
+        ],
+        dtype=np.int64,
+    )
+    all_sel = np.array(
+        [idx for ep in selected_eps for idx in range(lds.ep_starts[ep], lds.ep_ends[ep])],
+        dtype=np.int64,
+    )
+
+    sel_states = lds.states[all_sel]
+    sel_actions = lds.actions[all_sel]
+    sel_lat = lds.fetch_latents(torch.from_numpy(all_sel), device=torch.device("cpu"))
+    k2 = model_cfg.num_kp * 2
+    md = model_cfg.num_tokens * model_cfg.token_dim
+    sel_tok = sel_lat[:, k2 : k2 + md].reshape(-1, model_cfg.token_dim)
+    sel_glob = sel_lat[:, k2 + md : k2 + md + model_cfg.global_dim]
+
+    policy = LatentCoFlowPolicy(model_cfg).to(device)
+    policy.set_norm_stats(
+        state_min=sel_states.min(dim=0).values,
+        state_max=sel_states.max(dim=0).values,
+        action_min=sel_actions.min(dim=0).values,
+        action_max=sel_actions.max(dim=0).values,
+        tok_mean=sel_tok.mean(dim=0),
+        tok_std=sel_tok.std(dim=0),
+        glob_mean=sel_glob.mean(dim=0),
+        glob_std=sel_glob.std(dim=0),
+    )
+
+    ema_policy = copy.deepcopy(policy).eval()
+    for p in ema_policy.parameters():
+        p.requires_grad_(False)
+
+    optimizer = torch.optim.AdamW(
+        policy.parameters(),
+        lr=train_cfg.lr,
+        weight_decay=train_cfg.weight_decay,
+        betas=(0.9, 0.95),
+        fused=(device.type == "cuda"),
+    )
+
+    def lr_lambda(step: int) -> float:
+        if step < train_cfg.warmup_steps:
+            return float(step + 1) / float(max(1, train_cfg.warmup_steps))
+        prog = float(step - train_cfg.warmup_steps) / float(max(1, train_cfg.steps - train_cfg.warmup_steps))
+        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+
+    sampler = _GPULatentSampler(lds, valid_anchors, model_cfg.n_obs_steps, model_cfg.horizon, device)
+    ema_params = list(ema_policy.parameters())
+    cur_params = list(policy.parameters())
+    t0 = time.perf_counter()
+    last_stats: dict[str, float] = {}
+
+    policy.train()
+    for step in range(1, train_cfg.steps + 1):
+        lat_b, st_b, act_b = sampler.sample(train_cfg.batch_size)
+        optimizer.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(train_cfg.use_bf16 and device.type == "cuda")):
+            loss, stats = policy.compute_loss(lat_b, st_b, act_b)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(cur_params, train_cfg.grad_clip)
+        optimizer.step()
+        scheduler.step()
+
+        # Vectorized fused EMA update
+        d_ema = min(train_cfg.ema_decay, (1.0 + step) / (10.0 + step))
+        with torch.no_grad():
+            torch._foreach_lerp_(ema_params, cur_params, 1.0 - d_ema)
+
+        last_stats = stats
+        if step == 1 or step % train_cfg.log_freq == 0 or step == train_cfg.steps:
+            dt_s = time.perf_counter() - t0
+            print(
+                f"  [LatentCoFlow step {step}/{train_cfg.steps} ({step/max(dt_s,1e-3):.0f} st/s)] "
+                f"loss={stats['loss']:.4f} flow={stats['flow_loss']:.4f} vel={stats['vel_loss']:.4f}",
+                flush=True,
+            )
+
+    wall = time.perf_counter() - t0
+    peak_gb = float(torch.cuda.max_memory_allocated() / 1e9) if device.type == "cuda" else 0.0
+
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ema_policy.save_pretrained(out / "ema_checkpoint")
+    meta = {
+        "n_params": sum(p.numel() for p in ema_policy.parameters()),
+        "vision_params_on_gpu": 0,
+        "train_wall_seconds": round(wall, 2),
+        "steps_per_second": round(train_cfg.steps / max(1e-6, wall), 1),
+        "peak_train_mem_gb": round(peak_gb, 4),
+        "final_loss": round(last_stats.get("loss", 0.0), 6),
+        "compressed_dataset_ram_mb": lds.compressed_ram_mb,
+        "stage": "stage1_latent_coflow",
+    }
+    (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return ema_policy, meta
+
+
+def train_latent_coflow_reflow(
+    teacher_policy: LatentCoFlowPolicy,
+    lds: CompressedLatentDataset,
+    output_dir: str | Path,
+    *,
+    seed: int = 42,
+    steps: int = 8_000,
+    batch_size: int = 128,
+    lr: float = 1.5e-4,
+    teacher_ode_steps: int = 4,
+    drop_n_last_frames: int = 7,
+    device: str = "cuda",
+) -> tuple[LatentCoFlowPolicy, dict[str, Any]]:
+    """Ultra-fast Stage-2 Latent 2-Rectification (CoFlow-Zip-2R) straightening 1-NFE ODE paths."""
+    torch.manual_seed(seed + 1000)
+    np.random.seed(seed + 1000)
+    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+
+    teacher = copy.deepcopy(teacher_policy).to(dev).eval()
+    for p in teacher.parameters():
+        p.requires_grad_(False)
+
+    student = copy.deepcopy(teacher_policy).to(dev).train()
+    for p in student.parameters():
+        p.requires_grad_(True)
+    ema_student = copy.deepcopy(student).eval()
+    for p in ema_student.parameters():
+        p.requires_grad_(False)
+
+    cfg = student.config
+    drop_k = max(0, int(drop_n_last_frames))
+    valid_anchors = np.array(
+        [
+            idx
+            for ep, st in lds.ep_starts.items()
+            for idx in range(st, max(st + 1, lds.ep_ends[ep] - drop_k))
+        ],
+        dtype=np.int64,
+    )
+
+    opt = torch.optim.AdamW(student.parameters(), lr=lr, weight_decay=1e-4, betas=(0.9, 0.95), fused=(dev.type == "cuda"))
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=lr * 0.05)
+
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+
+    sampler = _GPULatentSampler(lds, valid_anchors, cfg.n_obs_steps, cfg.horizon, dev)
+    ema_params = list(ema_student.parameters())
+    stu_params = list(student.parameters())
+    t0 = time.perf_counter()
+    dt = 1.0 / float(teacher_ode_steps)
+    last_loss = 0.0
+
+    for step in range(1, steps + 1):
+        lat_b, st_b, _ = sampler.sample(batch_size)
+        b = lat_b.shape[0]
+        x0 = torch.randn((b, cfg.horizon, cfg.action_dim), device=dev, dtype=torch.float32)
+
+        # Generate deterministic teacher coupling (x0, T(x0 | z)) strictly in latent space!
+        with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+            cond_t = teacher.encode_observations(lat_b, st_b, training=False)
+            x = x0.to(cond_t.dtype)
+            for i in range(teacher_ode_steps):
+                tc = torch.full((b,), i * dt, device=dev, dtype=cond_t.dtype)
+                v1 = teacher.predict_velocity(x, tc, cond_t)
+                tm = torch.full((b,), (i + 0.5) * dt, device=dev, dtype=cond_t.dtype)
+                v2 = teacher.predict_velocity(x + 0.5 * dt * v1, tm, cond_t)
+                x = x + dt * v2
+            a1_hat = x.to(torch.float32)
+
+        # Mix uniform t with t=0 emphasis for sharp 1-NFE straight trajectories
+        t = torch.rand(b, device=dev)
+        t = torch.where(torch.rand(b, device=dev) < 0.25, torch.zeros_like(t), t).clamp(0.0, 1.0 - 1e-4)
+        tv = t.view(b, 1, 1)
+        xt = (1.0 - tv) * x0 + tv * a1_hat
+        targ_v = a1_hat - x0
+
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+            cond_s = student.encode_observations(lat_b, st_b, training=True)
+            pred_v = student.predict_velocity(xt, t, cond_s)
+            loss = F.mse_loss(pred_v, targ_v)
+            if cfg.vel_consistency_weight > 0.0 and cfg.horizon > 1:
+                loss = loss + cfg.vel_consistency_weight * F.mse_loss(
+                    pred_v[:, 1:] - pred_v[:, :-1], targ_v[:, 1:] - targ_v[:, :-1]
+                )
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(student.parameters(), 1.0)
+        opt.step()
+        sched.step()
+
+        d_ema = min(0.996, (1.0 + step) / (10.0 + step))
+        with torch.no_grad():
+            torch._foreach_lerp_(ema_params, stu_params, 1.0 - d_ema)
+
+        last_loss = float(loss.item())
+        if step == 1 or step % 2000 == 0 or step == steps:
+            print(f"  [LatentReflow-2R step {step}/{steps}] loss={last_loss:.4f}", flush=True)
+
+    wall = time.perf_counter() - t0
+    peak_gb = float(torch.cuda.max_memory_allocated() / 1e9) if dev.type == "cuda" else 0.0
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ema_student.save_pretrained(out / "ema_checkpoint")
+    meta = {
+        "n_params": sum(p.numel() for p in ema_student.parameters()),
+        "vision_params_on_gpu": 0,
+        "train_wall_seconds": round(wall, 2),
+        "peak_train_mem_gb": round(peak_gb, 4),
+        "final_loss": round(last_loss, 6),
+        "stage": "stage2_latent_2r_reflow",
+    }
+    (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return ema_student, meta

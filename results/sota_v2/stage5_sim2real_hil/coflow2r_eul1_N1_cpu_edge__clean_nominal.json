@@ -1,0 +1,42 @@
+{
+  "stress": {
+    "name": "clean_nominal",
+    "obs_delay_steps": 0,
+    "img_noise_std": 0.0,
+    "brightness_jitter": 0.0,
+    "cam_jitter_px": 0,
+    "state_noise_px": 0.0,
+    "action_noise_px": 0.0
+  },
+  "device": "cpu",
+  "n_episodes_per_seed": 20,
+  "sr_mean": 65.0,
+  "sr_std": 0.0,
+  "maxr_mean": 0.9965646386146545,
+  "p95_ms_mean": 10.920950044237543,
+  "p99_ms_mean": 12.723461880523246,
+  "hz_mean": 719.466636892307,
+  "deadline_50hz_pct": 100.0,
+  "deadline_100hz_pct": 91.33083411433927,
+  "overlap_rms_mean": 0.0638483945412007,
+  "jerk_rms_mean": 0.015032915481109715,
+  "seeds": [
+    {
+      "seed": 42,
+      "sr": 65.0,
+      "maxr": 0.9965646386146545,
+      "p50_ms": 0.015106998034752905,
+      "p95_ms": 10.920950044237543,
+      "p99_ms": 12.723461880523246,
+      "hz": 719.466636892307,
+      "deadline_50hz_pct": 100.0,
+      "deadline_100hz_pct": 91.33083411433927,
+      "diag": {
+        "mean_overlap_rms": 0.0638483945412007,
+        "mean_jerk_rms": 0.015032915481109715,
+        "mean_dispersion": 9.999999974752427e-07,
+        "mean_exec_horizon": 8.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,486 @@
+{
+  "study": "latency_pareto",
+  "key": "aloha_transfer_act_h1_te001",
+  "completed_utc": "2026-12-03T07:56:39+00:00",
+  "group_dir": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813",
+  "aggregate": {
+    "experiment_name": "aloha_transfer_act_h1_te001",
+    "tier": "tier1",
+    "policy_family": "act",
+    "policy_source": "lerobot/act_aloha_sim_transfer_cube_human",
+    "env_type": "aloha",
+    "env_task": "AlohaTransferCube-v0",
+    "mode": "benchmark",
+    "data_fraction": 1.0,
+    "n_seeds": 3,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_seed": 10,
+    "success_rate": {
+      "mean": 0.7666666666666667,
+      "std": 0.12472191289246475,
+      "min": 0.6,
+      "max": 0.9
+    },
+    "mean_max_reward": {
+      "mean": 3.3000000000000003,
+      "std": 0.42426406871192845,
+      "min": 2.7,
+      "max": 3.6
+    },
+    "mean_sum_reward": {
+      "mean": 230.76666666666665,
+      "std": 21.024800170803584,
+      "min": 203.2,
+      "max": 254.2
+    },
+    "latency_p50_ms": {
+      "mean": 13.406128164206166,
+      "std": 0.04097745731118937,
+      "min": 13.356282986933365,
+      "max": 13.456650005537085
+    },
+    "latency_p95_ms": {
+      "mean": 20.69827076168924,
+      "std": 0.2249531725952783,
+      "min": 20.533335793879807,
+      "max": 21.01632949561462
+    },
+    "control_hz": {
+      "mean": 70.78562105996559,
+      "std": 0.3613402472479293,
+      "min": 70.43715257146441,
+      "max": 71.28354874840848
+    },
+    "peak_vram_mb": {
+      "mean": 259.421875,
+      "std": 0.0,
+      "min": 259.421875,
+      "max": 259.421875
+    }
+  },
+  "seeds": [
+    {
+      "run_id": "aloha_transfer_act_h1_te001_benchmark_s42_20261203_073813",
+      "experiment_name": "aloha_transfer_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_transfer_cube_human",
+      "env_type": "aloha",
+      "env_task": "AlohaTransferCube-v0",
+      "mode": "benchmark",
+      "seed": 42,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.8,
+      "mean_max_reward": 3.6,
+      "std_max_reward": 0.8,
+      "mean_sum_reward": 254.2,
+      "mean_episode_steps": 341.2,
+      "latency_mean_ms": 14.19705316715374,
+      "latency_p50_ms": 13.405451500148047,
+      "latency_p95_ms": 21.01632949561462,
+      "control_hz": 70.43715257146441,
+      "peak_vram_mb": 259.421875,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 371.19124179700157,
+      "timestamp_utc": "2026-12-03T07:56:39+00:00",
+      "failure_episodes": [
+        0,
+        4
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": false,
+          "sum_reward": 262.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_42/videos/failures/AlohaTransferCube-v0_t0_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 268.0,
+          "max_reward": 4.0,
+          "steps": 306,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_42/videos/success/AlohaTransferCube-v0_t0_ep001_s43.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 44,
+          "success": true,
+          "sum_reward": 273.0,
+          "max_reward": 4.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 45,
+          "success": true,
+          "sum_reward": 254.0,
+          "max_reward": 4.0,
+          "steps": 352,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 46,
+          "success": false,
+          "sum_reward": 286.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_42/videos/failures/AlohaTransferCube-v0_t0_ep004_s46.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 47,
+          "success": true,
+          "sum_reward": 250.0,
+          "max_reward": 4.0,
+          "steps": 311,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 48,
+          "success": true,
+          "sum_reward": 271.0,
+          "max_reward": 4.0,
+          "steps": 307,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 49,
+          "success": true,
+          "sum_reward": 186.0,
+          "max_reward": 4.0,
+          "steps": 322,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 50,
+          "success": true,
+          "sum_reward": 274.0,
+          "max_reward": 4.0,
+          "steps": 323,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 51,
+          "success": true,
+          "sum_reward": 218.0,
+          "max_reward": 4.0,
+          "steps": 291,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaTransferCube-v0_0": {
+          "task_group": "AlohaTransferCube-v0",
+          "task_id": 0,
+          "description": "AlohaTransferCube-v0",
+          "n_episodes": 10,
+          "success_rate": 0.8,
+          "mean_max_reward": 3.6,
+          "mean_steps": 341.2
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    },
+    {
+      "run_id": "aloha_transfer_act_h1_te001_benchmark_s100_20261203_073813",
+      "experiment_name": "aloha_transfer_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_transfer_cube_human",
+      "env_type": "aloha",
+      "env_task": "AlohaTransferCube-v0",
+      "mode": "benchmark",
+      "seed": 100,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.9,
+      "mean_max_reward": 3.6,
+      "std_max_reward": 1.2000000000000002,
+      "mean_sum_reward": 234.9,
+      "mean_episode_steps": 325.7,
+      "latency_mean_ms": 14.028482273370637,
+      "latency_p50_ms": 13.356282986933365,
+      "latency_p95_ms": 20.5451469955733,
+      "control_hz": 71.28354874840848,
+      "peak_vram_mb": 259.421875,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 348.13996825499635,
+      "timestamp_utc": "2026-12-03T07:56:39+00:00",
+      "failure_episodes": [
+        3
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": true,
+          "sum_reward": 271.0,
+          "max_reward": 4.0,
+          "steps": 305,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_100/videos/success/AlohaTransferCube-v0_t0_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 258.0,
+          "max_reward": 4.0,
+          "steps": 290,
+          "video_path": null
+        },
+        {
+          "episode_idx": 2,
+          "seed": 102,
+          "success": true,
+          "sum_reward": 248.0,
+          "max_reward": 4.0,
+          "steps": 304,
+          "video_path": null
+        },
+        {
+          "episode_idx": 3,
+          "seed": 103,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_100/videos/failures/AlohaTransferCube-v0_t0_ep003_s103.mp4"
+        },
+        {
+          "episode_idx": 4,
+          "seed": 104,
+          "success": true,
+          "sum_reward": 252.0,
+          "max_reward": 4.0,
+          "steps": 332,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 105,
+          "success": true,
+          "sum_reward": 266.0,
+          "max_reward": 4.0,
+          "steps": 322,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 106,
+          "success": true,
+          "sum_reward": 270.0,
+          "max_reward": 4.0,
+          "steps": 316,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 107,
+          "success": true,
+          "sum_reward": 273.0,
+          "max_reward": 4.0,
+          "steps": 355,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 108,
+          "success": true,
+          "sum_reward": 223.0,
+          "max_reward": 4.0,
+          "steps": 315,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 109,
+          "success": true,
+          "sum_reward": 288.0,
+          "max_reward": 4.0,
+          "steps": 318,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaTransferCube-v0_0": {
+          "task_group": "AlohaTransferCube-v0",
+          "task_id": 0,
+          "description": "AlohaTransferCube-v0",
+          "n_episodes": 10,
+          "success_rate": 0.9,
+          "mean_max_reward": 3.6,
+          "mean_steps": 325.7
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    },
+    {
+      "run_id": "aloha_transfer_act_h1_te001_benchmark_s2026_20261203_073813",
+      "experiment_name": "aloha_transfer_act_h1_te001",
+      "tier": "tier1",
+      "policy_family": "act",
+      "policy_source": "lerobot/act_aloha_sim_transfer_cube_human",
+      "env_type": "aloha",
+      "env_task": "AlohaTransferCube-v0",
+      "mode": "benchmark",
+      "seed": 2026,
+      "data_fraction": 1.0,
+      "n_episodes": 10,
+      "success_rate": 0.6,
+      "mean_max_reward": 2.7,
+      "std_max_reward": 1.676305461424021,
+      "mean_sum_reward": 203.2,
+      "mean_episode_steps": 354.9,
+      "latency_mean_ms": 14.157054597355518,
+      "latency_p50_ms": 13.456650005537085,
+      "latency_p95_ms": 20.533335793879807,
+      "control_hz": 70.6361618600239,
+      "peak_vram_mb": 259.421875,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 387.2815231860004,
+      "timestamp_utc": "2026-12-03T07:56:39+00:00",
+      "failure_episodes": [
+        0,
+        2,
+        3,
+        7
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 68.0,
+          "max_reward": 1.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_2026/videos/failures/AlohaTransferCube-v0_t0_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": true,
+          "sum_reward": 255.0,
+          "max_reward": 4.0,
+          "steps": 309,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_2026/videos/success/AlohaTransferCube-v0_t0_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2028,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_2026/videos/failures/AlohaTransferCube-v0_t0_ep002_s2028.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2029,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400,
+          "video_path": "outputs/overnight_sweep/latency_pareto/aloha_transfer_act_h1_te001_benchmark_20261203_073813/seed_2026/videos/failures/AlohaTransferCube-v0_t0_ep003_s2029.mp4"
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2030,
+          "success": true,
+          "sum_reward": 299.0,
+          "max_reward": 4.0,
+          "steps": 327,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2031,
+          "success": true,
+          "sum_reward": 302.0,
+          "max_reward": 4.0,
+          "steps": 336,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2032,
+          "success": true,
+          "sum_reward": 344.0,
+          "max_reward": 4.0,
+          "steps": 337,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2033,
+          "success": false,
+          "sum_reward": 241.0,
+          "max_reward": 2.0,
+          "steps": 400,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2034,
+          "success": true,
+          "sum_reward": 264.0,
+          "max_reward": 4.0,
+          "steps": 321,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2035,
+          "success": true,
+          "sum_reward": 259.0,
+          "max_reward": 4.0,
+          "steps": 319,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "AlohaTransferCube-v0_0": {
+          "task_group": "AlohaTransferCube-v0",
+          "task_id": 0,
+          "description": "AlohaTransferCube-v0",
+          "n_episodes": 10,
+          "success_rate": 0.6,
+          "mean_max_reward": 2.7,
+          "mean_steps": 354.9
+        }
+      },
+      "policy_overrides": {
+        "n_action_steps": 1,
+        "temporal_ensemble_coeff": 0.01
+      }
+    }
+  ],
+  "meta": {
+    "ablation": "act_horizon_te",
+    "overrides": {
+      "n_action_steps": 1,
+      "temporal_ensemble_coeff": 0.01
+    }
+  }
+}

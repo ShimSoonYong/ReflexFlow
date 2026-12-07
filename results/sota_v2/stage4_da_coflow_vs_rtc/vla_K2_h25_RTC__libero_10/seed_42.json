@@ -1,0 +1,323 @@
+{
+  "run_id": "vla_K2_h25_RTC__libero_10_s42_20261205_183402",
+  "experiment_name": "vla_K2_h25_RTC__libero_10",
+  "tier": "tier2",
+  "policy_family": "smolvla+coflow_infer",
+  "policy_source": "lerobot/smolvla_libero",
+  "env_type": "libero",
+  "env_task": "libero_10",
+  "mode": "benchmark",
+  "seed": 42,
+  "data_fraction": 1.0,
+  "n_episodes": 20,
+  "success_rate": 0.6,
+  "mean_max_reward": 0.6,
+  "std_max_reward": 0.48989794855663565,
+  "mean_sum_reward": 0.6,
+  "mean_episode_steps": 357.0,
+  "latency_mean_ms": 9.779075809487198,
+  "latency_p50_ms": 3.2669440042809583,
+  "latency_p95_ms": 8.222862655384178,
+  "control_hz": 102.2591520386668,
+  "peak_vram_mb": 936.45849609375,
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "eval_wall_seconds": 773.3841934849916,
+  "timestamp_utc": "2026-12-05T19:13:39+00:00",
+  "failure_episodes": [
+    9,
+    11,
+    12,
+    13,
+    15,
+    16,
+    17,
+    18
+  ],
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 262,
+      "video_path": null
+    },
+    {
+      "episode_idx": 1,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 266,
+      "video_path": null
+    },
+    {
+      "episode_idx": 2,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 235,
+      "video_path": null
+    },
+    {
+      "episode_idx": 3,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 371,
+      "video_path": null
+    },
+    {
+      "episode_idx": 4,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 251,
+      "video_path": null
+    },
+    {
+      "episode_idx": 5,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 242,
+      "video_path": null
+    },
+    {
+      "episode_idx": 6,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 238,
+      "video_path": null
+    },
+    {
+      "episode_idx": 7,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 217,
+      "video_path": null
+    },
+    {
+      "episode_idx": 8,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 229,
+      "video_path": null
+    },
+    {
+      "episode_idx": 9,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 10,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 159,
+      "video_path": null
+    },
+    {
+      "episode_idx": 11,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 12,
+      "seed": 42,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 13,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 14,
+      "seed": 42,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 254,
+      "video_path": null
+    },
+    {
+      "episode_idx": 15,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 16,
+      "seed": 42,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 17,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 18,
+      "seed": 42,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 520,
+      "video_path": null
+    },
+    {
+      "episode_idx": 19,
+      "seed": 43,
+      "success": true,
+      "sum_reward": 1.0,
+      "max_reward": 1.0,
+      "steps": 256,
+      "video_path": null
+    }
+  ],
+  "per_task_metrics": {
+    "libero_10_0": {
+      "task_group": "libero_10",
+      "task_id": 0,
+      "description": "put both the alphabet soup and the tomato sauce in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 264.0
+    },
+    "libero_10_1": {
+      "task_group": "libero_10",
+      "task_id": 1,
+      "description": "put both the cream cheese box and the butter in the basket",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 303.0
+    },
+    "libero_10_2": {
+      "task_group": "libero_10",
+      "task_id": 2,
+      "description": "turn on the stove and put the moka pot on it",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 246.5
+    },
+    "libero_10_3": {
+      "task_group": "libero_10",
+      "task_id": 3,
+      "description": "put the black bowl in the bottom drawer of the cabinet and close it",
+      "n_episodes": 2,
+      "success_rate": 1.0,
+      "mean_max_reward": 1.0,
+      "mean_steps": 227.5
+    },
+    "libero_10_4": {
+      "task_group": "libero_10",
+      "task_id": 4,
+      "description": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 374.5
+    },
+    "libero_10_5": {
+      "task_group": "libero_10",
+      "task_id": 5,
+      "description": "pick up the book and place it in the back compartment of the caddy",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 339.5
+    },
+    "libero_10_6": {
+      "task_group": "libero_10",
+      "task_id": 6,
+      "description": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+      "n_episodes": 2,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 520.0
+    },
+    "libero_10_7": {
+      "task_group": "libero_10",
+      "task_id": 7,
+      "description": "put both the alphabet soup and the cream cheese box in the basket",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 387.0
+    },
+    "libero_10_8": {
+      "task_group": "libero_10",
+      "task_id": 8,
+      "description": "put both moka pots on the stove",
+      "n_episodes": 2,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 520.0
+    },
+    "libero_10_9": {
+      "task_group": "libero_10",
+      "task_id": 9,
+      "description": "put the yellow and white mug in the microwave and close it",
+      "n_episodes": 2,
+      "success_rate": 0.5,
+      "mean_max_reward": 0.5,
+      "mean_steps": 388.0
+    }
+  },
+  "policy_overrides": {
+    "num_steps": 2,
+    "coflow_num_candidates": 1,
+    "coflow_h_nom": 25,
+    "coflow_h_min": 25,
+    "coflow_h_max": 25,
+    "coflow_blend_steps": 0,
+    "coflow_adaptive_horizon": false,
+    "mean_overlap_rms": 0.21089612669315497,
+    "mean_jerk_rms": 0.09222848473736292,
+    "mean_dispersion": 9.999999974752427e-07,
+    "mean_exec_horizon": 25.0
+  }
+}

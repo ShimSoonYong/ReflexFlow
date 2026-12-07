@@ -1,0 +1,2 @@
+timestamp_utc,run_id,experiment_name,tier,policy_family,policy_source,env_type,env_task,mode,seed,data_fraction,n_episodes,success_rate,mean_max_reward,std_max_reward,mean_sum_reward,mean_episode_steps,latency_mean_ms,latency_p50_ms,latency_p95_ms,control_hz,peak_vram_mb,device_name,eval_wall_seconds
+2026-12-03T02:09:18+00:00,pusht_diffusion_fast_s42_20261203_020152,pusht_diffusion,tier1,diffusion,lerobot/diffusion_pusht,pusht,PushT-v0,fast,42,1.0,10,0.8,0.9969,0.0093,116.5716,216.0,204.044,1.103,1578.732,4.9,1093.2,NVIDIA GeForce RTX 5070 Laptop GPU,445.86

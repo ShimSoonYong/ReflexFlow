@@ -1,0 +1,48 @@
+name: libero_smolvla
+tier: tier2
+policy_family: smolvla
+
+env:
+  type: libero
+  task: libero_spatial
+
+dataset:
+  repo_id: HuggingFaceVLA/libero
+  data_fraction: 1.0
+  subset_seed: 42
+
+policy:
+  type: smolvla
+  pretrained_path: lerobot/smolvla_libero
+  device: cuda
+  dtype: bfloat16
+  rename_map:
+    observation.images.image: observation.images.camera1
+    observation.images.image2: observation.images.camera2
+
+training:
+  steps: 20000
+  batch_size: 4
+  eval_freq: 5000
+  save_freq: 5000
+  num_workers: 4
+  amp: true
+  extra_args:
+    policy.freeze_vision_encoder: "true"
+    policy.train_expert_only: "true"
+
+protocol:
+  fast_episodes: 10
+  benchmark_episodes: 20
+  fast_seeds: [42]
+  benchmark_seeds: [42, 100, 2026]
+  save_failure_videos: true
+  save_success_videos: 2
+  max_failure_videos: 10
+
+tracking:
+  output_root: outputs/runs
+  summary_csv: results/benchmark_summary.csv
+  tensorboard: true
+  wandb_enabled: false
+  wandb_project: robot-intel

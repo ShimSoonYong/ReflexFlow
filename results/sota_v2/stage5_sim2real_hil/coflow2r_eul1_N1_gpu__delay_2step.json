@@ -1,0 +1,76 @@
+{
+  "stress": {
+    "name": "delay_2step",
+    "obs_delay_steps": 2,
+    "img_noise_std": 0.0,
+    "brightness_jitter": 0.0,
+    "cam_jitter_px": 0,
+    "state_noise_px": 0.0,
+    "action_noise_px": 0.0
+  },
+  "device": "cuda:0",
+  "n_episodes_per_seed": 30,
+  "sr_mean": 43.333333333333336,
+  "sr_std": 4.714045207910317,
+  "maxr_mean": 0.9339601975762183,
+  "p95_ms_mean": 15.546177345095202,
+  "p99_ms_mean": 17.355888163438056,
+  "hz_mean": 525.5885913250963,
+  "deadline_50hz_pct": 99.39778387950328,
+  "deadline_100hz_pct": 88.703985916678,
+  "overlap_rms_mean": 0.08244034064311635,
+  "jerk_rms_mean": 0.016133351512813737,
+  "seeds": [
+    {
+      "seed": 42,
+      "sr": 50.0,
+      "maxr": 0.935237338145574,
+      "p50_ms": 0.028868496883660555,
+      "p95_ms": 15.44819372065831,
+      "p99_ms": 17.09290201077236,
+      "hz": 527.63741280051,
+      "deadline_50hz_pct": 99.40460081190798,
+      "deadline_100hz_pct": 88.68741542625169,
+      "diag": {
+        "mean_overlap_rms": 0.07898206812535336,
+        "mean_jerk_rms": 0.015428104949270235,
+        "mean_dispersion": 9.999999974752427e-07,
+        "mean_exec_horizon": 8.0
+      }
+    },
+    {
+      "seed": 100,
+      "sr": 40.0,
+      "maxr": 0.9652799566586813,
+      "p50_ms": 0.02853601472452283,
+      "p95_ms": 15.51285850291606,
+      "p99_ms": 17.058024904690676,
+      "hz": 535.1298725918055,
+      "deadline_50hz_pct": 99.51474907419231,
+      "deadline_100hz_pct": 88.89030775124506,
+      "diag": {
+        "mean_overlap_rms": 0.08442539873489764,
+        "mean_jerk_rms": 0.01628046392978567,
+        "mean_dispersion": 9.999999974752427e-07,
+        "mean_exec_horizon": 8.0
+      }
+    },
+    {
+      "seed": 2026,
+      "sr": 40.0,
+      "maxr": 0.9013632979243994,
+      "p50_ms": 0.028722017304971814,
+      "p95_ms": 15.677479811711235,
+      "p99_ms": 17.916737574851137,
+      "hz": 513.9984885829737,
+      "deadline_50hz_pct": 99.27400175240957,
+      "deadline_100hz_pct": 88.53423457253724,
+      "diag": {
+        "mean_overlap_rms": 0.08391355506909809,
+        "mean_jerk_rms": 0.016691485659385302,
+        "mean_dispersion": 9.999999974752427e-07,
+        "mean_exec_horizon": 8.0
+      }
+    }
+  ]
+}

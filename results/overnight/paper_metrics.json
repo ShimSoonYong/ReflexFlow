@@ -1,0 +1,870 @@
+{
+  "fig1_data_efficiency": {
+    "act": {
+      "10": {
+        "experiment_name": "pusht_act_d10pct",
+        "tier": "tier1",
+        "policy_family": "act",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_act_d10pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 0.1,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "mean_max_reward": {
+          "mean": 0.23449986995611752,
+          "std": 0.03329865942709173,
+          "min": 0.19777560010552406,
+          "max": 0.2783903632778674
+        },
+        "mean_sum_reward": {
+          "mean": 26.874090786889635,
+          "std": 5.094313946233325,
+          "min": 20.521464584642626,
+          "max": 32.99338827891204
+        },
+        "latency_p50_ms": {
+          "mean": 0.7005005027167499,
+          "std": 0.015957007013588247,
+          "min": 0.6859435015940107,
+          "max": 0.7227125024655834
+        },
+        "latency_p95_ms": {
+          "mean": 6.552660665571821,
+          "std": 0.29593839670455924,
+          "min": 6.331365898222381,
+          "max": 6.970945451757867
+        },
+        "control_hz": {
+          "mean": 708.3598182339911,
+          "std": 24.902702295566616,
+          "min": 673.1442645887099,
+          "max": 726.3073869409911
+        },
+        "peak_vram_mb": {
+          "mean": 231.51904296875,
+          "std": 0.0,
+          "min": 231.51904296875,
+          "max": 231.51904296875
+        }
+      },
+      "25": {
+        "experiment_name": "pusht_act_d25pct",
+        "tier": "tier1",
+        "policy_family": "act",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_act_d25pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 0.25,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.022222222222222223,
+          "std": 0.015713484026367724,
+          "min": 0.0,
+          "max": 0.03333333333333333
+        },
+        "mean_max_reward": {
+          "mean": 0.3670556249633794,
+          "std": 0.06712691365428851,
+          "min": 0.2791550241779381,
+          "max": 0.4420566434040666
+        },
+        "mean_sum_reward": {
+          "mean": 46.01104749779984,
+          "std": 9.697241611359921,
+          "min": 33.23666113419964,
+          "max": 56.71866103863152
+        },
+        "latency_p50_ms": {
+          "mean": 0.6933621674155196,
+          "std": 0.0027860005369754566,
+          "min": 0.6894625039421953,
+          "max": 0.695798997185193
+        },
+        "latency_p95_ms": {
+          "mean": 6.444818500312967,
+          "std": 0.11748841309505871,
+          "min": 6.283819249802033,
+          "max": 6.560881053155753
+        },
+        "control_hz": {
+          "mean": 723.6380959248563,
+          "std": 12.27701343984092,
+          "min": 706.3873480275543,
+          "max": 733.9653397982808
+        },
+        "peak_vram_mb": {
+          "mean": 231.51904296875,
+          "std": 0.0,
+          "min": 231.51904296875,
+          "max": 231.51904296875
+        }
+      },
+      "100": {
+        "experiment_name": "pusht_act_d100pct",
+        "tier": "tier1",
+        "policy_family": "act",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_act_d100pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.08888888888888889,
+          "std": 0.041573970964154904,
+          "min": 0.03333333333333333,
+          "max": 0.13333333333333333
+        },
+        "mean_max_reward": {
+          "mean": 0.6578560105162777,
+          "std": 0.03366474435164443,
+          "min": 0.6191718018303315,
+          "max": 0.7012318727249901
+        },
+        "mean_sum_reward": {
+          "mean": 75.79750325928995,
+          "std": 7.642508134112882,
+          "min": 68.77087135324602,
+          "max": 86.42290251558505
+        },
+        "latency_p50_ms": {
+          "mean": 0.7108848294592462,
+          "std": 0.02186645200937363,
+          "min": 0.6897379935253412,
+          "max": 0.7409984900732525
+        },
+        "latency_p95_ms": {
+          "mean": 6.6421200792926065,
+          "std": 0.36098061051456154,
+          "min": 6.230162992142145,
+          "max": 7.10920974961482
+        },
+        "control_hz": {
+          "mean": 714.4435823590569,
+          "std": 31.761164911989184,
+          "min": 672.4092956776544,
+          "max": 749.1719055264219
+        },
+        "peak_vram_mb": {
+          "mean": 231.51904296875,
+          "std": 0.0,
+          "min": 231.51904296875,
+          "max": 231.51904296875
+        }
+      }
+    },
+    "diffusion": {
+      "10": {
+        "experiment_name": "pusht_diffusion_d10pct",
+        "tier": "tier1",
+        "policy_family": "diffusion",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_diffusion_d10pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 0.1,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.022222222222222223,
+          "std": 0.03142696805273544,
+          "min": 0.0,
+          "max": 0.06666666666666667
+        },
+        "mean_max_reward": {
+          "mean": 0.28787485788731526,
+          "std": 0.07889380657304437,
+          "min": 0.21174671383729826,
+          "max": 0.39657693905755875
+        },
+        "mean_sum_reward": {
+          "mean": 32.0787931350445,
+          "std": 8.91177973533003,
+          "min": 23.00571724094967,
+          "max": 44.19089689868641
+        },
+        "latency_p50_ms": {
+          "mean": 1.1026730038186845,
+          "std": 0.004807840603173152,
+          "min": 1.0973430034937337,
+          "max": 1.1089940016972832
+        },
+        "latency_p95_ms": {
+          "mean": 400.40254139651853,
+          "std": 0.659021752008377,
+          "min": 399.5255321977311,
+          "max": 401.11418635060545
+        },
+        "control_hz": {
+          "mean": 19.53389522450491,
+          "std": 0.01459734088084235,
+          "min": 19.513283661124966,
+          "max": 19.54519907055313
+        },
+        "peak_vram_mb": {
+          "mean": 1093.28076171875,
+          "std": 0.0,
+          "min": 1093.28076171875,
+          "max": 1093.28076171875
+        }
+      },
+      "25": {
+        "experiment_name": "pusht_diffusion_d25pct",
+        "tier": "tier1",
+        "policy_family": "diffusion",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_diffusion_d25pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 0.25,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.06666666666666667,
+          "std": 0.0,
+          "min": 0.06666666666666667,
+          "max": 0.06666666666666667
+        },
+        "mean_max_reward": {
+          "mean": 0.48864764031022795,
+          "std": 0.05310951697387721,
+          "min": 0.4332719013094902,
+          "max": 0.5602795291692019
+        },
+        "mean_sum_reward": {
+          "mean": 48.37453859477419,
+          "std": 9.548745465867478,
+          "min": 41.59738795447402,
+          "max": 61.87847262615624
+        },
+        "latency_p50_ms": {
+          "mean": 1.1022833326326993,
+          "std": 0.007415887493885919,
+          "min": 1.0921724970103242,
+          "max": 1.1097514943685383
+        },
+        "latency_p95_ms": {
+          "mean": 399.5849839996178,
+          "std": 0.9682215814982952,
+          "min": 398.2226829029969,
+          "max": 400.38563909984066
+        },
+        "control_hz": {
+          "mean": 19.567058514134047,
+          "std": 0.028526664151076086,
+          "min": 19.537110932156164,
+          "max": 19.60544197410059
+        },
+        "peak_vram_mb": {
+          "mean": 1093.28076171875,
+          "std": 0.0,
+          "min": 1093.28076171875,
+          "max": 1093.28076171875
+        }
+      },
+      "100": {
+        "experiment_name": "pusht_diffusion_d100pct",
+        "tier": "tier1",
+        "policy_family": "diffusion",
+        "policy_source": "outputs/overnight_sweep/data_efficiency/pusht_diffusion_d100pct/train_s42/checkpoints/last/pretrained_model",
+        "env_type": "pusht",
+        "env_task": "PushT-v0",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 30,
+        "success_rate": {
+          "mean": 0.05555555555555556,
+          "std": 0.041573970964154904,
+          "min": 0.0,
+          "max": 0.1
+        },
+        "mean_max_reward": {
+          "mean": 0.6158670648622017,
+          "std": 0.081555437939585,
+          "min": 0.5263809295681615,
+          "max": 0.7236268594861031
+        },
+        "mean_sum_reward": {
+          "mean": 68.16095624026647,
+          "std": 12.925849160334703,
+          "min": 51.97325240140314,
+          "max": 83.60906190107292
+        },
+        "latency_p50_ms": {
+          "mean": 1.0931113332238358,
+          "std": 0.011693290177357266,
+          "min": 1.0777589995996095,
+          "max": 1.1061099939979613
+        },
+        "latency_p95_ms": {
+          "mean": 401.09135539920925,
+          "std": 1.7637974302925201,
+          "min": 399.29431299970014,
+          "max": 403.4880257982876
+        },
+        "control_hz": {
+          "mean": 19.507960483897197,
+          "std": 0.06862220161357649,
+          "min": 19.413793236529933,
+          "max": 19.57536422012717
+        },
+        "peak_vram_mb": {
+          "mean": 1093.28076171875,
+          "std": 0.0,
+          "min": 1093.28076171875,
+          "max": 1093.28076171875
+        }
+      }
+    },
+    "pretrained_ref": {
+      "experiment_name": "pusht_diffusion_pretrained_ref",
+      "tier": "tier1",
+      "policy_family": "diffusion",
+      "policy_source": "lerobot/diffusion_pusht",
+      "env_type": "pusht",
+      "env_task": "PushT-v0",
+      "mode": "benchmark",
+      "data_fraction": 1.0,
+      "n_seeds": 3,
+      "seeds": [
+        42,
+        100,
+        2026
+      ],
+      "episodes_per_seed": 50,
+      "success_rate": {
+        "mean": 0.66,
+        "std": 0.04320493798938574,
+        "min": 0.6,
+        "max": 0.7
+      },
+      "mean_max_reward": {
+        "mean": 0.951503629386425,
+        "std": 0.01676255713644449,
+        "min": 0.9279409596323966,
+        "max": 0.9655378353595734
+      },
+      "mean_sum_reward": {
+        "mean": 104.97601366909588,
+        "std": 4.455920108418216,
+        "min": 101.8015580915699,
+        "max": 111.27757702701857
+      },
+      "latency_p50_ms": {
+        "mean": 1.1052091649617068,
+        "std": 0.020419215195492415,
+        "min": 1.0763430036604404,
+        "max": 1.1203315007151105
+      },
+      "latency_p95_ms": {
+        "mean": 399.75210826523835,
+        "std": 2.1995847239936577,
+        "min": 398.16598180113937,
+        "max": 402.8625863429624
+      },
+      "control_hz": {
+        "mean": 19.47316838715589,
+        "std": 0.15839651422619674,
+        "min": 19.24947589620302,
+        "max": 19.595282821225698
+      },
+      "peak_vram_mb": {
+        "mean": 1093.18408203125,
+        "std": 0.0,
+        "min": 1093.18408203125,
+        "max": 1093.18408203125
+      }
+    }
+  },
+  "fig2_latency_pareto": {
+    "diffusion_steps": [
+      {
+        "key": "pusht_diff_ddpm100_h8",
+        "label": "DDPM-100",
+        "hz": 4.9978906140461765,
+        "p95_ms": 1571.500540567043,
+        "sr_mean": 69.99999999999999,
+        "sr_std": 8.164965809277264
+      },
+      {
+        "key": "pusht_diff_ddim100_h8",
+        "label": "DDIM-100",
+        "hz": 5.024339054442326,
+        "p95_ms": 1562.0420533023814,
+        "sr_mean": 61.66666666666667,
+        "sr_std": 2.3570226039551603
+      },
+      {
+        "key": "pusht_diff_ddim50_h8",
+        "label": "DDIM-50",
+        "hz": 9.895505192575468,
+        "p95_ms": 794.3938864186445,
+        "sr_mean": 56.66666666666668,
+        "sr_std": 8.498365855987975
+      },
+      {
+        "key": "pusht_diff_ddim25_h8",
+        "label": "DDIM-25",
+        "hz": 19.455405394716742,
+        "p95_ms": 400.0132734145154,
+        "sr_mean": 75.0,
+        "sr_std": 4.082482904638634
+      },
+      {
+        "key": "pusht_diff_ddim10_h8",
+        "label": "DDIM-10",
+        "hz": 45.5857999776589,
+        "p95_ms": 164.76137132898052,
+        "sr_mean": 68.33333333333333,
+        "sr_std": 8.498365855987977
+      },
+      {
+        "key": "pusht_diff_ddim5_h8",
+        "label": "DDIM-5",
+        "hz": 84.12324595758405,
+        "p95_ms": 84.54953627224313,
+        "sr_mean": 65.0,
+        "sr_std": 7.071067811865476
+      }
+    ],
+    "diffusion_horizon": [
+      {
+        "horizon": 1,
+        "sr_mean": 33.33333333333333,
+        "sr_std": 8.498365855987975,
+        "hz": 6.02303525372995,
+        "p95_ms": 181.29352533384613
+      },
+      {
+        "horizon": 2,
+        "sr_mean": 13.333333333333334,
+        "sr_std": 4.714045207910317,
+        "hz": 11.944410251290526,
+        "p95_ms": 177.9211192156557
+      },
+      {
+        "horizon": 4,
+        "sr_mean": 23.333333333333336,
+        "sr_std": 6.236095644623235,
+        "hz": 23.56091748502429,
+        "p95_ms": 173.885811305081
+      },
+      {
+        "horizon": 8,
+        "sr_mean": 68.33333333333333,
+        "sr_std": 8.498365855987977,
+        "hz": 45.5857999776589,
+        "p95_ms": 164.76137132898052
+      },
+      {
+        "horizon": 16,
+        "sr_mean": 46.66666666666667,
+        "sr_std": 6.236095644623236,
+        "hz": 82.86216114250264,
+        "p95_ms": 155.03193124895915
+      }
+    ],
+    "act_horizon": [
+      {
+        "key": "aloha_transfer_act_h100",
+        "label": "h=100",
+        "sr_mean": 73.33333333333334,
+        "sr_std": 16.99673171197595,
+        "hz": 194.1784617900951,
+        "p95_ms": 7.953942882159022
+      },
+      {
+        "key": "aloha_transfer_act_h50",
+        "label": "h=50",
+        "sr_mean": 86.66666666666667,
+        "sr_std": 12.472191289246474,
+        "hz": 183.0058306058958,
+        "p95_ms": 7.763514166920989
+      },
+      {
+        "key": "aloha_transfer_act_h25",
+        "label": "h=25",
+        "sr_mean": 83.33333333333334,
+        "sr_std": 4.714045207910316,
+        "hz": 152.3212111312723,
+        "p95_ms": 9.774916251626557
+      },
+      {
+        "key": "aloha_transfer_act_h10",
+        "label": "h=10",
+        "sr_mean": 10.0,
+        "sr_std": 14.142135623730951,
+        "hz": 108.60836280072152,
+        "p95_ms": 54.73298958968371
+      },
+      {
+        "key": "aloha_transfer_act_h1_te001",
+        "label": "h=1+TE",
+        "sr_mean": 76.66666666666667,
+        "sr_std": 12.472191289246474,
+        "hz": 70.78562105996559,
+        "p95_ms": 20.69827076168924
+      }
+    ]
+  },
+  "fig3_libero_generalization": {
+    "suites": {
+      "libero_spatial": {
+        "experiment_name": "smolvla_libero_spatial",
+        "tier": "tier2",
+        "policy_family": "smolvla",
+        "policy_source": "lerobot/smolvla_libero",
+        "env_type": "libero",
+        "env_task": "libero_spatial",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 20,
+        "success_rate": {
+          "mean": 0.7833333333333333,
+          "std": 0.04714045207910316,
+          "min": 0.75,
+          "max": 0.85
+        },
+        "mean_max_reward": {
+          "mean": 0.7833333333333333,
+          "std": 0.04714045207910316,
+          "min": 0.75,
+          "max": 0.85
+        },
+        "mean_sum_reward": {
+          "mean": 0.7833333333333333,
+          "std": 0.04714045207910316,
+          "min": 0.75,
+          "max": 0.85
+        },
+        "latency_p50_ms": {
+          "mean": 4.109825829800684,
+          "std": 0.08648171942846462,
+          "min": 3.9971829974092543,
+          "max": 4.207406498608179
+        },
+        "latency_p95_ms": {
+          "mean": 338.7378853687551,
+          "std": 1.2860635199012758,
+          "min": 337.2407459974056,
+          "max": 340.3808092029067
+        },
+        "control_hz": {
+          "mean": 24.755446179304197,
+          "std": 1.1036047347264326,
+          "min": 23.203295140950026,
+          "max": 25.673068444710044
+        },
+        "peak_vram_mb": {
+          "mean": 936.46240234375,
+          "std": 0.0,
+          "min": 936.46240234375,
+          "max": 936.46240234375
+        }
+      },
+      "libero_object": {
+        "experiment_name": "smolvla_libero_object",
+        "tier": "tier2",
+        "policy_family": "smolvla",
+        "policy_source": "lerobot/smolvla_libero",
+        "env_type": "libero",
+        "env_task": "libero_object",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 20,
+        "success_rate": {
+          "mean": 0.7999999999999999,
+          "std": 0.10801234497346433,
+          "min": 0.7,
+          "max": 0.95
+        },
+        "mean_max_reward": {
+          "mean": 0.7999999999999999,
+          "std": 0.10801234497346433,
+          "min": 0.7,
+          "max": 0.95
+        },
+        "mean_sum_reward": {
+          "mean": 0.7999999999999999,
+          "std": 0.10801234497346433,
+          "min": 0.7,
+          "max": 0.95
+        },
+        "latency_p50_ms": {
+          "mean": 3.924784997555738,
+          "std": 0.026359965070035993,
+          "min": 3.888410996296443,
+          "max": 3.950040991185233
+        },
+        "latency_p95_ms": {
+          "mean": 316.9849177051219,
+          "std": 4.3263027684003434,
+          "min": 311.3839804020244,
+          "max": 321.9178660074249
+        },
+        "control_hz": {
+          "mean": 27.409206848580947,
+          "std": 0.4277291568182899,
+          "min": 26.862055696658306,
+          "max": 27.906160042268446
+        },
+        "peak_vram_mb": {
+          "mean": 936.46240234375,
+          "std": 0.0,
+          "min": 936.46240234375,
+          "max": 936.46240234375
+        }
+      },
+      "libero_goal": {
+        "experiment_name": "smolvla_libero_goal",
+        "tier": "tier2",
+        "policy_family": "smolvla",
+        "policy_source": "lerobot/smolvla_libero",
+        "env_type": "libero",
+        "env_task": "libero_goal",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 20,
+        "success_rate": {
+          "mean": 0.8833333333333333,
+          "std": 0.023570226039551608,
+          "min": 0.85,
+          "max": 0.9
+        },
+        "mean_max_reward": {
+          "mean": 0.8833333333333333,
+          "std": 0.023570226039551608,
+          "min": 0.85,
+          "max": 0.9
+        },
+        "mean_sum_reward": {
+          "mean": 0.8833333333333333,
+          "std": 0.023570226039551608,
+          "min": 0.85,
+          "max": 0.9
+        },
+        "latency_p50_ms": {
+          "mean": 3.9698668333585374,
+          "std": 0.014407111381538882,
+          "min": 3.952241997467354,
+          "max": 3.9875319998827763
+        },
+        "latency_p95_ms": {
+          "mean": 330.9968499122381,
+          "std": 7.157923794171086,
+          "min": 321.2274543489911,
+          "max": 338.1778473936718
+        },
+        "control_hz": {
+          "mean": 26.129838273923806,
+          "std": 0.21408623691923168,
+          "min": 25.86298875904153,
+          "max": 26.387129401145756
+        },
+        "peak_vram_mb": {
+          "mean": 936.46240234375,
+          "std": 0.0,
+          "min": 936.46240234375,
+          "max": 936.46240234375
+        }
+      },
+      "libero_10": {
+        "experiment_name": "smolvla_libero_10",
+        "tier": "tier2",
+        "policy_family": "smolvla",
+        "policy_source": "lerobot/smolvla_libero",
+        "env_type": "libero",
+        "env_task": "libero_10",
+        "mode": "benchmark",
+        "data_fraction": 1.0,
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          100,
+          2026
+        ],
+        "episodes_per_seed": 20,
+        "success_rate": {
+          "mean": 0.75,
+          "std": 0.07071067811865477,
+          "min": 0.65,
+          "max": 0.8
+        },
+        "mean_max_reward": {
+          "mean": 0.75,
+          "std": 0.07071067811865477,
+          "min": 0.65,
+          "max": 0.8
+        },
+        "mean_sum_reward": {
+          "mean": 0.75,
+          "std": 0.07071067811865477,
+          "min": 0.65,
+          "max": 0.8
+        },
+        "latency_p50_ms": {
+          "mean": 3.844465665072979,
+          "std": 0.014344216232217771,
+          "min": 3.8242690061451867,
+          "max": 3.8562089976039715
+        },
+        "latency_p95_ms": {
+          "mean": 314.3106817025303,
+          "std": 1.4559476852261701,
+          "min": 312.2724775021197,
+          "max": 315.58270319947036
+        },
+        "control_hz": {
+          "mean": 27.692575121904593,
+          "std": 0.14465422246128368,
+          "min": 27.5042304444211,
+          "max": 27.855899307776745
+        },
+        "peak_vram_mb": {
+          "mean": 936.46240234375,
+          "std": 0.0,
+          "min": 936.46240234375,
+          "max": 936.46240234375
+        }
+      }
+    },
+    "ode_ablation": [
+      {
+        "num_steps": 2,
+        "sr_mean": 86.66666666666667,
+        "sr_std": 4.714045207910316,
+        "p95_ms": 150.2885812168339,
+        "hz": 51.94998449807588
+      },
+      {
+        "num_steps": 5,
+        "sr_mean": 80.00000000000001,
+        "sr_std": 8.164965809277264,
+        "p95_ms": 226.34903861592952,
+        "hz": 37.403897705698114
+      },
+      {
+        "num_steps": 10,
+        "sr_mean": 86.66666666666667,
+        "sr_std": 4.714045207910316,
+        "p95_ms": 341.40522676631605,
+        "hz": 25.114062998082243
+      }
+    ]
+  },
+  "fig4_hardware_profile": {
+    "models": [
+      {
+        "label": "ACT (ALOHA, 52M)",
+        "vram_mb": 257.07080078125,
+        "p50_ms": 4.490408830558105,
+        "p95_ms": 8.070566200331086,
+        "hz": 171.4869471181431
+      },
+      {
+        "label": "Diffusion DDPM-100 (263M)",
+        "vram_mb": 1093.18408203125,
+        "p50_ms": 1.2073640015538938,
+        "p95_ms": 1571.500540567043,
+        "hz": 4.9978906140461765
+      },
+      {
+        "label": "Diffusion DDIM-10 (263M)",
+        "vram_mb": 1093.18408203125,
+        "p50_ms": 1.2070231678080745,
+        "p95_ms": 164.76137132898052,
+        "hz": 45.5857999776589
+      },
+      {
+        "label": "SmolVLA bf16 K=10 (450M)",
+        "vram_mb": 936.46240234375,
+        "p50_ms": 4.109825829800684,
+        "p95_ms": 338.7378853687551,
+        "hz": 24.755446179304197
+      },
+      {
+        "label": "SmolVLA bf16 K=2 (450M)",
+        "vram_mb": 936.46240234375,
+        "p50_ms": 4.050236503341391,
+        "p95_ms": 150.2885812168339,
+        "hz": 51.94998449807588
+      }
+    ]
+  },
+  "fig5_failure_filmstrips": {
+    "rows": [
+      {
+        "label": "Tier-1 PushT (Diffusion)",
+        "video": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/failures/PushT-v0_t0_ep000_s100.mp4"
+      },
+      {
+        "label": "Tier-1 ALOHA-Sim (ACT)",
+        "video": "outputs/overnight_sweep/tier1_bimanual/aloha_insertion_act_h100_benchmark_20261203_075752/seed_100/videos/failures/AlohaInsertion-v0_t0_ep000_s100.mp4"
+      },
+      {
+        "label": "Tier-2 LIBERO (SmolVLA)",
+        "video": "outputs/overnight_sweep/libero_vla/smolvla_libero_10_benchmark_20261203_104037/seed_100/videos/failures/libero_10_t0_ep000_s100.mp4"
+      }
+    ]
+  }
+}

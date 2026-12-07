@@ -1,0 +1,46 @@
+name: pusht_act
+tier: tier1
+policy_family: act
+
+env:
+  type: pusht
+  task: PushT-v0
+
+dataset:
+  repo_id: lerobot/pusht
+  data_fraction: 1.0
+  subset_seed: 42
+
+policy:
+  type: act
+  pretrained_path: null
+  device: cuda
+  dtype: float32
+
+training:
+  steps: 20000
+  batch_size: 32
+  eval_freq: 5000
+  save_freq: 5000
+  num_workers: 4
+  amp: true
+  extra_args:
+    policy.chunk_size: "32"
+    policy.n_action_steps: "16"
+    policy.push_to_hub: "false"
+
+protocol:
+  fast_episodes: 10
+  benchmark_episodes: 50
+  fast_seeds: [42]
+  benchmark_seeds: [42, 100, 2026]
+  save_failure_videos: true
+  save_success_videos: 2
+  max_failure_videos: 10
+
+tracking:
+  output_root: outputs/runs
+  summary_csv: results/benchmark_summary.csv
+  tensorboard: true
+  wandb_enabled: false
+  wandb_project: robot-intel

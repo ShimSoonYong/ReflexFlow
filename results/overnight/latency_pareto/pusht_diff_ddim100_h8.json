@@ -1,0 +1,776 @@
+{
+  "study": "latency_pareto",
+  "key": "pusht_diff_ddim100_h8",
+  "completed_utc": "2026-12-03T04:18:58+00:00",
+  "group_dir": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417",
+  "aggregate": {
+    "experiment_name": "pusht_diff_ddim100_h8",
+    "tier": "tier1",
+    "policy_family": "diffusion",
+    "policy_source": "lerobot/diffusion_pusht",
+    "env_type": "pusht",
+    "env_task": "PushT-v0",
+    "mode": "benchmark",
+    "data_fraction": 1.0,
+    "n_seeds": 3,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_seed": 20,
+    "success_rate": {
+      "mean": 0.6166666666666667,
+      "std": 0.023570226039551605,
+      "min": 0.6,
+      "max": 0.65
+    },
+    "mean_max_reward": {
+      "mean": 0.9472278714179992,
+      "std": 0.009478489022565106,
+      "min": 0.936144083738327,
+      "max": 0.959298537671566
+    },
+    "mean_sum_reward": {
+      "mean": 108.80469554136089,
+      "std": 3.2855610348650686,
+      "min": 106.41921969778767,
+      "max": 113.4506197773408
+    },
+    "latency_p50_ms": {
+      "mean": 1.0420180042274296,
+      "std": 0.035959819934053214,
+      "min": 1.0113879980053753,
+      "max": 1.0924900125246495
+    },
+    "latency_p95_ms": {
+      "mean": 1562.0420533023814,
+      "std": 3.7127007278806223,
+      "min": 1559.0221914972062,
+      "max": 1567.2717350098537
+    },
+    "control_hz": {
+      "mean": 5.024339054442326,
+      "std": 0.02054790653559901,
+      "min": 4.9958319242436104,
+      "max": 5.043474457348154
+    },
+    "peak_vram_mb": {
+      "mean": 1093.18408203125,
+      "std": 0.0,
+      "min": 1093.18408203125,
+      "max": 1093.18408203125
+    }
+  },
+  "seeds": [
+    {
+      "run_id": "pusht_diff_ddim100_h8_benchmark_s42_20261203_033417",
+      "experiment_name": "pusht_diff_ddim100_h8",
+      "tier": "tier1",
+      "policy_family": "diffusion",
+      "policy_source": "lerobot/diffusion_pusht",
+      "env_type": "pusht",
+      "env_task": "PushT-v0",
+      "mode": "benchmark",
+      "seed": 42,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.6,
+      "mean_max_reward": 0.936144083738327,
+      "std_max_reward": 0.1342611398369768,
+      "mean_sum_reward": 106.54424714895421,
+      "mean_episode_steps": 227.8,
+      "latency_mean_ms": 198.66059918032903,
+      "latency_p50_ms": 1.0113879980053753,
+      "latency_p95_ms": 1559.0221914972062,
+      "control_hz": 5.033710781735214,
+      "peak_vram_mb": 1093.18408203125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 914.7298921839974,
+      "timestamp_utc": "2026-12-03T04:18:58+00:00",
+      "failure_episodes": [
+        2,
+        4,
+        7,
+        9,
+        12,
+        13,
+        17,
+        18
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": true,
+          "sum_reward": 89.31018946692348,
+          "max_reward": 1.0,
+          "steps": 176,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_42/videos/success/PushT-v0_t0_ep000_s42.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": true,
+          "sum_reward": 42.92940087217572,
+          "max_reward": 1.0,
+          "steps": 217,
+          "video_path": null
+        },
+        {
+          "episode_idx": 2,
+          "seed": 44,
+          "success": false,
+          "sum_reward": 92.64339797413413,
+          "max_reward": 0.5436280965805054,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_42/videos/failures/PushT-v0_t0_ep002_s44.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 45,
+          "success": true,
+          "sum_reward": 67.65235182642937,
+          "max_reward": 1.0,
+          "steps": 121,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 46,
+          "success": false,
+          "sum_reward": 215.1150881908834,
+          "max_reward": 0.9704434871673584,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_42/videos/failures/PushT-v0_t0_ep004_s46.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 47,
+          "success": true,
+          "sum_reward": 112.4835106009773,
+          "max_reward": 1.0,
+          "steps": 201,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 48,
+          "success": true,
+          "sum_reward": 92.70019343495369,
+          "max_reward": 1.0,
+          "steps": 139,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 49,
+          "success": false,
+          "sum_reward": 124.61457204996623,
+          "max_reward": 0.9890132546424866,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_42/videos/failures/PushT-v0_t0_ep007_s49.mp4"
+        },
+        {
+          "episode_idx": 8,
+          "seed": 50,
+          "success": true,
+          "sum_reward": 134.1381404493004,
+          "max_reward": 1.0,
+          "steps": 205,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 51,
+          "success": false,
+          "sum_reward": 141.27183647081256,
+          "max_reward": 0.9777883887290955,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_42/videos/failures/PushT-v0_t0_ep009_s51.mp4"
+        },
+        {
+          "episode_idx": 10,
+          "seed": 52,
+          "success": true,
+          "sum_reward": 131.25186602771282,
+          "max_reward": 1.0,
+          "steps": 233,
+          "video_path": null
+        },
+        {
+          "episode_idx": 11,
+          "seed": 53,
+          "success": true,
+          "sum_reward": 35.15453916275874,
+          "max_reward": 1.0,
+          "steps": 114,
+          "video_path": null
+        },
+        {
+          "episode_idx": 12,
+          "seed": 54,
+          "success": false,
+          "sum_reward": 156.6670579314232,
+          "max_reward": 0.719440221786499,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 55,
+          "success": false,
+          "sum_reward": 199.70528687513433,
+          "max_reward": 0.9552596211433411,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 56,
+          "success": true,
+          "sum_reward": 68.22324711629699,
+          "max_reward": 1.0,
+          "steps": 288,
+          "video_path": null
+        },
+        {
+          "episode_idx": 15,
+          "seed": 57,
+          "success": true,
+          "sum_reward": 28.54836928806617,
+          "max_reward": 1.0,
+          "steps": 96,
+          "video_path": null
+        },
+        {
+          "episode_idx": 16,
+          "seed": 58,
+          "success": true,
+          "sum_reward": 145.48299294523895,
+          "max_reward": 1.0,
+          "steps": 245,
+          "video_path": null
+        },
+        {
+          "episode_idx": 17,
+          "seed": 59,
+          "success": false,
+          "sum_reward": 52.3952446350595,
+          "max_reward": 0.613385021686554,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 60,
+          "success": false,
+          "sum_reward": 142.39937631448265,
+          "max_reward": 0.9539235830307007,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 61,
+          "success": true,
+          "sum_reward": 58.198281346354634,
+          "max_reward": 1.0,
+          "steps": 121,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "PushT-v0_0": {
+          "task_group": "PushT-v0",
+          "task_id": 0,
+          "description": "PushT-v0",
+          "n_episodes": 20,
+          "success_rate": 0.6,
+          "mean_max_reward": 0.936144083738327,
+          "mean_steps": 227.8
+        }
+      },
+      "policy_overrides": {
+        "noise_scheduler_type": "DDIM",
+        "num_inference_steps": 100,
+        "n_action_steps": 8
+      }
+    },
+    {
+      "run_id": "pusht_diff_ddim100_h8_benchmark_s100_20261203_033417",
+      "experiment_name": "pusht_diff_ddim100_h8",
+      "tier": "tier1",
+      "policy_family": "diffusion",
+      "policy_source": "lerobot/diffusion_pusht",
+      "env_type": "pusht",
+      "env_task": "PushT-v0",
+      "mode": "benchmark",
+      "seed": 100,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.6,
+      "mean_max_reward": 0.9462409928441048,
+      "std_max_reward": 0.1487630296268424,
+      "mean_sum_reward": 113.4506197773408,
+      "mean_episode_steps": 225.25,
+      "latency_mean_ms": 198.27601159812306,
+      "latency_p50_ms": 1.0221760021522641,
+      "latency_p95_ms": 1559.832233400084,
+      "control_hz": 5.043474457348154,
+      "peak_vram_mb": 1093.18408203125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 902.9160974979895,
+      "timestamp_utc": "2026-12-03T04:18:58+00:00",
+      "failure_episodes": [
+        0,
+        2,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 208.5920399427414,
+          "max_reward": 0.9851475358009338,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/failures/PushT-v0_t0_ep000_s100.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": true,
+          "sum_reward": 71.54756803438067,
+          "max_reward": 1.0,
+          "steps": 115,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/success/PushT-v0_t0_ep001_s101.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 102,
+          "success": false,
+          "sum_reward": 126.30403856933117,
+          "max_reward": 0.5505289435386658,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/failures/PushT-v0_t0_ep002_s102.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 103,
+          "success": true,
+          "sum_reward": 135.8924439801749,
+          "max_reward": 1.0,
+          "steps": 256,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 104,
+          "success": true,
+          "sum_reward": 108.94851133227348,
+          "max_reward": 1.0,
+          "steps": 219,
+          "video_path": null
+        },
+        {
+          "episode_idx": 5,
+          "seed": 105,
+          "success": true,
+          "sum_reward": 93.3757602389669,
+          "max_reward": 1.0,
+          "steps": 245,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 106,
+          "success": true,
+          "sum_reward": 128.35521060894825,
+          "max_reward": 1.0,
+          "steps": 256,
+          "video_path": null
+        },
+        {
+          "episode_idx": 7,
+          "seed": 107,
+          "success": true,
+          "sum_reward": 25.035699597094208,
+          "max_reward": 1.0,
+          "steps": 145,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 108,
+          "success": false,
+          "sum_reward": 117.73059616639512,
+          "max_reward": 0.9933308362960815,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/failures/PushT-v0_t0_ep008_s108.mp4"
+        },
+        {
+          "episode_idx": 9,
+          "seed": 109,
+          "success": true,
+          "sum_reward": 52.197421128395945,
+          "max_reward": 1.0,
+          "steps": 133,
+          "video_path": null
+        },
+        {
+          "episode_idx": 10,
+          "seed": 110,
+          "success": false,
+          "sum_reward": 212.02161666750908,
+          "max_reward": 0.9934138059616089,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_100/videos/failures/PushT-v0_t0_ep010_s110.mp4"
+        },
+        {
+          "episode_idx": 11,
+          "seed": 111,
+          "success": true,
+          "sum_reward": 184.44694934703875,
+          "max_reward": 1.0,
+          "steps": 278,
+          "video_path": null
+        },
+        {
+          "episode_idx": 12,
+          "seed": 112,
+          "success": false,
+          "sum_reward": 96.96324709337205,
+          "max_reward": 0.4551243484020233,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 113,
+          "success": true,
+          "sum_reward": 63.52970331150573,
+          "max_reward": 1.0,
+          "steps": 128,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 114,
+          "success": false,
+          "sum_reward": 155.13409277806932,
+          "max_reward": 0.9877110123634338,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 15,
+          "seed": 115,
+          "success": true,
+          "sum_reward": 76.6227550804615,
+          "max_reward": 1.0,
+          "steps": 146,
+          "video_path": null
+        },
+        {
+          "episode_idx": 16,
+          "seed": 116,
+          "success": false,
+          "sum_reward": 163.725288560614,
+          "max_reward": 0.969325602054596,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 17,
+          "seed": 117,
+          "success": true,
+          "sum_reward": 30.091550406825263,
+          "max_reward": 1.0,
+          "steps": 105,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 118,
+          "success": false,
+          "sum_reward": 192.35474007204175,
+          "max_reward": 0.9902377724647522,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 119,
+          "success": true,
+          "sum_reward": 26.14316263067667,
+          "max_reward": 1.0,
+          "steps": 79,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "PushT-v0_0": {
+          "task_group": "PushT-v0",
+          "task_id": 0,
+          "description": "PushT-v0",
+          "n_episodes": 20,
+          "success_rate": 0.6,
+          "mean_max_reward": 0.9462409928441048,
+          "mean_steps": 225.25
+        }
+      },
+      "policy_overrides": {
+        "noise_scheduler_type": "DDIM",
+        "num_inference_steps": 100,
+        "n_action_steps": 8
+      }
+    },
+    {
+      "run_id": "pusht_diff_ddim100_h8_benchmark_s2026_20261203_033417",
+      "experiment_name": "pusht_diff_ddim100_h8",
+      "tier": "tier1",
+      "policy_family": "diffusion",
+      "policy_source": "lerobot/diffusion_pusht",
+      "env_type": "pusht",
+      "env_task": "PushT-v0",
+      "mode": "benchmark",
+      "seed": 2026,
+      "data_fraction": 1.0,
+      "n_episodes": 20,
+      "success_rate": 0.65,
+      "mean_max_reward": 0.959298537671566,
+      "std_max_reward": 0.1228979463873398,
+      "mean_sum_reward": 106.41921969778767,
+      "mean_episode_steps": 213.05,
+      "latency_mean_ms": 200.16686212905452,
+      "latency_p50_ms": 1.0924900125246495,
+      "latency_p95_ms": 1567.2717350098537,
+      "control_hz": 4.9958319242436104,
+      "peak_vram_mb": 1093.18408203125,
+      "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+      "eval_wall_seconds": 863.2248920640122,
+      "timestamp_utc": "2026-12-03T04:18:58+00:00",
+      "failure_episodes": [
+        0,
+        1,
+        4,
+        6,
+        11,
+        12,
+        13
+      ],
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 157.79357154713944,
+          "max_reward": 0.9932884573936462,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_2026/videos/failures/PushT-v0_t0_ep000_s2026.mp4"
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 126.42758310586214,
+          "max_reward": 0.492544561624527,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_2026/videos/failures/PushT-v0_t0_ep001_s2027.mp4"
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2028,
+          "success": true,
+          "sum_reward": 55.57080474495888,
+          "max_reward": 1.0,
+          "steps": 85,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_2026/videos/success/PushT-v0_t0_ep002_s2028.mp4"
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2029,
+          "success": true,
+          "sum_reward": 39.080626141279936,
+          "max_reward": 1.0,
+          "steps": 106,
+          "video_path": null
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2030,
+          "success": false,
+          "sum_reward": 123.84026655601338,
+          "max_reward": 0.7216480374336243,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_2026/videos/failures/PushT-v0_t0_ep004_s2030.mp4"
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2031,
+          "success": true,
+          "sum_reward": 69.21510502696037,
+          "max_reward": 1.0,
+          "steps": 151,
+          "video_path": null
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2032,
+          "success": false,
+          "sum_reward": 156.25200000760378,
+          "max_reward": 0.9974914789199829,
+          "steps": 300,
+          "video_path": "outputs/overnight_sweep/latency_pareto/pusht_diff_ddim100_h8_benchmark_20261203_033417/seed_2026/videos/failures/PushT-v0_t0_ep006_s2032.mp4"
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2033,
+          "success": true,
+          "sum_reward": 69.39764875173569,
+          "max_reward": 1.0,
+          "steps": 138,
+          "video_path": null
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2034,
+          "success": true,
+          "sum_reward": 149.81742191524245,
+          "max_reward": 1.0,
+          "steps": 259,
+          "video_path": null
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2035,
+          "success": true,
+          "sum_reward": 179.54303169250488,
+          "max_reward": 1.0,
+          "steps": 270,
+          "video_path": null
+        },
+        {
+          "episode_idx": 10,
+          "seed": 2036,
+          "success": true,
+          "sum_reward": 142.04956531524658,
+          "max_reward": 1.0,
+          "steps": 200,
+          "video_path": null
+        },
+        {
+          "episode_idx": 11,
+          "seed": 2037,
+          "success": false,
+          "sum_reward": 204.52934350876603,
+          "max_reward": 0.9944044947624207,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 12,
+          "seed": 2038,
+          "success": false,
+          "sum_reward": 147.38534888182767,
+          "max_reward": 0.9981412887573242,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 13,
+          "seed": 2039,
+          "success": false,
+          "sum_reward": 149.2820091494359,
+          "max_reward": 0.9884524345397949,
+          "steps": 300,
+          "video_path": null
+        },
+        {
+          "episode_idx": 14,
+          "seed": 2040,
+          "success": true,
+          "sum_reward": 34.93052693922073,
+          "max_reward": 1.0,
+          "steps": 162,
+          "video_path": null
+        },
+        {
+          "episode_idx": 15,
+          "seed": 2041,
+          "success": true,
+          "sum_reward": 63.88989322632551,
+          "max_reward": 1.0,
+          "steps": 213,
+          "video_path": null
+        },
+        {
+          "episode_idx": 16,
+          "seed": 2042,
+          "success": true,
+          "sum_reward": 32.327920012990944,
+          "max_reward": 1.0,
+          "steps": 111,
+          "video_path": null
+        },
+        {
+          "episode_idx": 17,
+          "seed": 2043,
+          "success": true,
+          "sum_reward": 115.85071653967272,
+          "max_reward": 1.0,
+          "steps": 177,
+          "video_path": null
+        },
+        {
+          "episode_idx": 18,
+          "seed": 2044,
+          "success": true,
+          "sum_reward": 23.922897080758048,
+          "max_reward": 1.0,
+          "steps": 153,
+          "video_path": null
+        },
+        {
+          "episode_idx": 19,
+          "seed": 2045,
+          "success": true,
+          "sum_reward": 87.27811381220818,
+          "max_reward": 1.0,
+          "steps": 136,
+          "video_path": null
+        }
+      ],
+      "per_task_metrics": {
+        "PushT-v0_0": {
+          "task_group": "PushT-v0",
+          "task_id": 0,
+          "description": "PushT-v0",
+          "n_episodes": 20,
+          "success_rate": 0.65,
+          "mean_max_reward": 0.959298537671566,
+          "mean_steps": 213.05
+        }
+      },
+      "policy_overrides": {
+        "noise_scheduler_type": "DDIM",
+        "num_inference_steps": 100,
+        "n_action_steps": 8
+      }
+    }
+  ],
+  "meta": {
+    "ablation": "diffusion_steps",
+    "overrides": {
+      "noise_scheduler_type": "DDIM",
+      "num_inference_steps": 100,
+      "n_action_steps": 8
+    }
+  }
+}

@@ -1,0 +1,42 @@
+name: aloha_act
+tier: tier1
+policy_family: act
+
+env:
+  type: aloha
+  task: AlohaInsertion-v0
+
+dataset:
+  repo_id: lerobot/aloha_sim_insertion_human
+  data_fraction: 1.0
+  subset_seed: 42
+
+policy:
+  type: act
+  pretrained_path: lerobot/act_aloha_sim_insertion_human
+  device: cuda
+  dtype: float32
+
+training:
+  steps: 40000
+  batch_size: 8
+  eval_freq: 10000
+  save_freq: 10000
+  num_workers: 4
+  amp: true
+
+protocol:
+  fast_episodes: 10
+  benchmark_episodes: 50
+  fast_seeds: [42]
+  benchmark_seeds: [42, 100, 2026]
+  save_failure_videos: true
+  save_success_videos: 2
+  max_failure_videos: 10
+
+tracking:
+  output_root: outputs/runs
+  summary_csv: results/benchmark_summary.csv
+  tensorboard: true
+  wandb_enabled: false
+  wandb_project: robot-intel

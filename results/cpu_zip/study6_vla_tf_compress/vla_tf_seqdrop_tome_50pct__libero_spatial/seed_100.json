@@ -1,0 +1,252 @@
+{
+  "run_id": "vla_tf_seqdrop_tome_50pct__libero_spatial_s100_20261207_071817",
+  "experiment_name": "vla_tf_seqdrop_tome_50pct__libero_spatial",
+  "tier": "tier2",
+  "policy_family": "smolvla+coflow_infer",
+  "policy_source": "lerobot/smolvla_libero",
+  "env_type": "libero",
+  "env_task": "libero_spatial",
+  "mode": "benchmark",
+  "seed": 100,
+  "data_fraction": 1.0,
+  "n_episodes": 10,
+  "success_rate": 0.0,
+  "mean_max_reward": 0.0,
+  "std_max_reward": 0.0,
+  "mean_sum_reward": 0.0,
+  "mean_episode_steps": 280.0,
+  "latency_mean_ms": 10.166082872986278,
+  "latency_p50_ms": 2.0294440037105232,
+  "latency_p95_ms": 7.139006751822292,
+  "control_hz": 98.36630416000641,
+  "peak_vram_mb": 1768.1728515625,
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "eval_wall_seconds": 456.3747828150226,
+  "timestamp_utc": "2026-12-07T07:41:25+00:00",
+  "failure_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 1,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 2,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 3,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 4,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 5,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 6,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 7,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 8,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    },
+    {
+      "episode_idx": 9,
+      "seed": 100,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 280,
+      "video_path": null
+    }
+  ],
+  "per_task_metrics": {
+    "libero_spatial_0": {
+      "task_group": "libero_spatial",
+      "task_id": 0,
+      "description": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_1": {
+      "task_group": "libero_spatial",
+      "task_id": 1,
+      "description": "pick up the black bowl next to the ramekin and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_2": {
+      "task_group": "libero_spatial",
+      "task_id": 2,
+      "description": "pick up the black bowl from table center and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_3": {
+      "task_group": "libero_spatial",
+      "task_id": 3,
+      "description": "pick up the black bowl on the cookie box and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_4": {
+      "task_group": "libero_spatial",
+      "task_id": 4,
+      "description": "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_5": {
+      "task_group": "libero_spatial",
+      "task_id": 5,
+      "description": "pick up the black bowl on the ramekin and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_6": {
+      "task_group": "libero_spatial",
+      "task_id": 6,
+      "description": "pick up the black bowl next to the cookie box and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_7": {
+      "task_group": "libero_spatial",
+      "task_id": 7,
+      "description": "pick up the black bowl on the stove and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_8": {
+      "task_group": "libero_spatial",
+      "task_id": 8,
+      "description": "pick up the black bowl next to the plate and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    },
+    "libero_spatial_9": {
+      "task_group": "libero_spatial",
+      "task_id": 9,
+      "description": "pick up the black bowl on the wooden cabinet and place it on the plate",
+      "n_episodes": 1,
+      "success_rate": 0.0,
+      "mean_max_reward": 0.0,
+      "mean_steps": 280.0
+    }
+  },
+  "policy_overrides": {
+    "num_steps": 2,
+    "coflow_num_candidates": 4,
+    "coflow_h_nom": 25,
+    "coflow_h_min": 25,
+    "coflow_h_max": 25,
+    "coflow_blend_steps": 0,
+    "coflow_adaptive_horizon": false,
+    "mean_overlap_rms": 0.7492687145868937,
+    "mean_jerk_rms": 0.11230337138598165,
+    "mean_dispersion": 0.05277721909806132,
+    "mean_exec_horizon": 25.0,
+    "vla_cpu_compress": {
+      "offload_vision_to_cpu": false,
+      "method": "tome",
+      "keep_ratio": 0.5,
+      "cpu_precision": "bf16",
+      "cpu_threads": 8,
+      "transport_dtype": "bf16",
+      "int8_transport": false,
+      "vision_mean_ms": 44.4,
+      "compress_mean_ms": 1.287,
+      "h2d_mean_ms": 0.081,
+      "tokens_in_per_cam": 64.0,
+      "tokens_out_per_cam": 32.0,
+      "token_compression_ratio": 2.0,
+      "payload_compression_ratio": 12.8,
+      "tx_bytes_per_cam": 61440
+    }
+  }
+}
