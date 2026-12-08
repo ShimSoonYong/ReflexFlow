@@ -1,0 +1,72 @@
+campaign_id: smoke_upgrade_v1
+description: Fast deterministic smoke campaign verifying CPU-compressor + GPU/CPU LatentCoFlow, fault isolation, statistical gating, and adaptive proposer.
+output_root: results/overnight
+champions_root: results/champions
+max_hours: 0.25
+
+gate:
+  min_sr_delta: 0.02
+  min_max_reward_delta: 0.01
+  allow_pareto_promotion: true
+  max_vram_mb: 7500.0
+  min_deadline_50hz_pct: 90.0
+  max_p95_ms: 100.0
+  n_permutations: 1000
+  n_bootstrap: 500
+  seed: 42
+
+trials:
+  - trial_id: smoke_base_fp16_sync
+    executor: synthetic_smoke
+    benchmark: pusht_cpu_zip_smoke
+    description: Baseline fp16 packed wire sync controller
+    params:
+      arch: coflow_zip
+      latent_dtype: fp16
+      num_steps: 4
+      num_candidates: 4
+      mode: sync_cpu_gpu
+      n_episodes: 20
+      seed: 42
+      simulated_sr: 0.50
+
+  - trial_id: smoke_fault_injection
+    executor: synthetic_smoke
+    benchmark: pusht_cpu_zip_smoke
+    description: Verify fault isolation logs error to dead-letter ledger without aborting campaign
+    params:
+      inject_failure: true
+
+  - trial_id: smoke_int8_async_1nfe
+    executor: synthetic_smoke
+    benchmark: pusht_cpu_zip_smoke
+    description: Upgraded int8 packed wire + async pipelined 1-NFE challenger
+    params:
+      arch: coflow_zip
+      latent_dtype: int8
+      num_steps: 1
+      num_candidates: 8
+      mode: async_pipelined
+      n_episodes: 20
+      seed: 42
+      simulated_sr: 0.75
+
+proposer:
+  enabled: true
+  max_rounds: 2
+  seed: 42
+  benchmark: pusht_cpu_zip_smoke
+  executor: synthetic_smoke
+  base_params:
+    arch: coflow_zip
+    latent_dtype: int8
+    num_steps: 1
+    num_candidates: 8
+    mode: async_pipelined
+    n_episodes: 20
+    seed: 42
+    simulated_sr: 0.80
+  search_space:
+    latent_dtype: ["fp16", "int8"]
+    num_steps: [1, 2]
+    num_candidates: [4, 8]

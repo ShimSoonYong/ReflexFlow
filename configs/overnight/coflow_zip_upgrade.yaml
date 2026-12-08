@@ -1,0 +1,159 @@
+campaign_id: coflow_zip_overnight_v1
+description: Overnight Champion-Challenger campaign for CPU-based visual compression + GPU LatentCoFlow (normalized DA-CoFlow, packed H2D, Stage-AB joint alignment, Study 4 ALOHA 480p, and adaptive proposer).
+output_root: results/overnight
+champions_root: results/champions
+max_hours: 8.0
+
+gate:
+  min_sr_delta: 0.02
+  min_max_reward_delta: 0.015
+  allow_pareto_promotion: true
+  alpha: 0.05
+  require_stat_sig: false
+  max_vram_mb: 7500.0
+  min_deadline_50hz_pct: 95.0
+  max_p95_ms: 80.0
+  n_permutations: 10000
+  n_bootstrap: 2000
+  seed: 42
+
+trials:
+  - trial_id: phase0_normda_coflow_zip_kd
+    executor: cpu_zip_eval
+    benchmark: pusht_cpu_zip
+    description: Re-evaluate existing Stage-A CoFlow-Zip-KD checkpoint with fixed normalized [-1,1] DA-CoFlow + lazy/packed async runtime
+    timeout_minutes: 30.0
+    params:
+      encoder_dir: outputs/cpu_zip/compressors/pusht_coflow_zip_kd/seed_42/cpu_encoder
+      policy_dir: outputs/cpu_zip/pusht_latent_coflow_zip_kd/seed_42/ema_checkpoint
+      env_type: pusht
+      env_task: PushT-v0
+      latent_dtype: fp16
+      mode: async_pipelined
+      seeds: [42, 100, 2026]
+      n_episodes: 50
+      num_candidates: 8
+      num_steps: 4
+      solver: midpoint
+      dispersion_adaptive: true
+      disp_gate_center: 0.025
+      cpu_threads: 8
+
+  - trial_id: phase0_normda_reinvest_32m_2r
+    executor: cpu_zip_eval
+    benchmark: pusht_cpu_zip
+    description: Re-evaluate existing 32M Reinvested 2R checkpoint (1-NFE, DA-N16) with fixed normalized DA-CoFlow + lazy/packed async runtime
+    timeout_minutes: 30.0
+    params:
+      encoder_dir: outputs/cpu_zip/compressors/pusht_coflow_zip_kd/seed_42/cpu_encoder
+      policy_dir: outputs/cpu_zip/pusht_latent_reinvest_32m_2r/seed_42/ema_checkpoint
+      env_type: pusht
+      env_task: PushT-v0
+      latent_dtype: fp16
+      mode: async_pipelined
+      seeds: [42, 100, 2026]
+      n_episodes: 50
+      num_candidates: 16
+      num_steps: 1
+      solver: euler
+      dispersion_adaptive: true
+      disp_gate_center: 0.025
+      cpu_threads: 8
+
+  - trial_id: phase1_joint_pusht_fp16_async
+    executor: cpu_zip_joint_upgrade
+    benchmark: pusht_cpu_zip
+    description: Stage-AB noise-augmented joint fine-tuning warm-started from CoFlow-Zip-KD (fp16 wire, normalized DA-CoFlow, async pipelined)
+    timeout_minutes: 90.0
+    params:
+      arch: coflow_zip
+      init_encoder_dir: outputs/cpu_zip/compressors/pusht_coflow_zip_kd/seed_42/cpu_encoder
+      init_policy_dir: outputs/cpu_zip/pusht_latent_coflow_zip_kd/seed_42/ema_checkpoint
+      repo_id: lerobot/pusht
+      image_key: observation.image
+      image_size: [96, 96]
+      state_dim: 2
+      action_dim: 2
+      num_kp: 48
+      num_tokens: 8
+      token_dim: 64
+      global_dim: 64
+      latent_dtype: fp16
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      d_model: 256
+      n_heads: 8
+      n_layers: 6
+      joint_steps: 12000
+      batch_size: 64
+      lr_encoder: 0.00015
+      lr_policy: 0.0003
+      aug_enabled: true
+      aug_noise_std: 0.025
+      aug_shift_px: 2
+      seeds: [42, 100, 2026]
+      n_episodes: 50
+      mode: async_pipelined
+      num_candidates: 8
+      num_steps: 4
+      solver: midpoint
+      stress_profile: clean_nominal
+      cpu_threads: 8
+
+  - trial_id: phase2_study4_aloha_480p
+    executor: cpu_zip_study
+    benchmark: aloha_480p_cpu_zip
+    description: Complete missing Study 4 (Native 480x640 bimanual 14-DoF ALOHA Insertion)
+    timeout_minutes: 210.0
+    params:
+      study: "4"
+
+proposer:
+  enabled: true
+  max_rounds: 6
+  seed: 42
+  benchmark: pusht_cpu_zip
+  executor: cpu_zip_joint_upgrade
+  base_params:
+    arch: coflow_zip
+    init_encoder_dir: outputs/cpu_zip/compressors/pusht_coflow_zip_kd/seed_42/cpu_encoder
+    init_policy_dir: outputs/cpu_zip/pusht_latent_coflow_zip_kd/seed_42/ema_checkpoint
+    repo_id: lerobot/pusht
+    image_key: observation.image
+    image_size: [96, 96]
+    state_dim: 2
+    action_dim: 2
+    num_kp: 48
+    num_tokens: 8
+    token_dim: 64
+    global_dim: 64
+    latent_dtype: int8
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    d_model: 256
+    n_heads: 8
+    n_layers: 6
+    joint_steps: 12000
+    batch_size: 64
+    lr_encoder: 0.00015
+    lr_policy: 0.0003
+    aug_enabled: true
+    aug_noise_std: 0.03
+    aug_shift_px: 2
+    seeds: [42, 100, 2026]
+    n_episodes: 50
+    mode: async_pipelined
+    num_candidates: 8
+    num_steps: 2
+    solver: midpoint
+    disp_gate_center: 0.025
+    cpu_threads: 8
+  search_space:
+    latent_dtype: ["fp16", "int8"]
+    num_steps: [1, 2, 4]
+    num_candidates: [4, 8, 16]
+    disp_gate_center: [0.015, 0.025, 0.04]
+    aug_noise_std: [0.02, 0.03, 0.04]
+    cpu_threads: [4, 6, 8]

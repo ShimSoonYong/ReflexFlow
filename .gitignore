@@ -4,25 +4,45 @@ __pycache__/
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
 
-# Virtual environments
-.venv
+# Virtual environments & caches
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# Experiment outputs, checkpoints, logs, and cached datasets
+# Experiment outputs, checkpoints, logs, locks, and cached datasets
 outputs/
 results/runs/
+results/overnight/*/trials/*/joint_*/
+results/overnight_state/*.lock
+*.pt
+*.pth
+*.safetensors
 *.mp4
 *.log
+*.tmp
 wandb/
 .cache/
 .local/
+
+# LaTeX intermediate build artifacts and rendered audit pages
 paper/*.aux
 paper/*.bbl
 paper/*.blg
 paper/*.fdb_latexmk
 paper/*.fls
+paper/*.lof
+paper/*.lot
+paper/*.nav
 paper/*.out
+paper/*.snm
+paper/*.synctex.gz
 paper/*.toc
+paper/*.vrb
+paper/missfont.log
 paper/page_*.png
-
+paper_ieee/

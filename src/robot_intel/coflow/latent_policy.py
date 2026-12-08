@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -28,11 +29,15 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from robot_intel.coflow.cpu_compressor import (
-    CPUCompressorConfig,
     CompressedLatentDataset,
-    LatentPacket,
+    CompressorAugConfig,
+    CPUCompressorConfig,
+    DeployedCPUEncoder,
+    DWConvCPUEncoder,
+    apply_stage_a_augmentation,
+    load_image_dataset,
 )
-from robot_intel.coflow.model import AdaLNZeroFlowBlock, SinusoidalTimeEmbed
+from robot_intel.coflow.model import SinusoidalTimeEmbed
 from robot_intel.data_subsets import select_episode_indices
 
 
@@ -47,6 +52,7 @@ class LatentCoFlowConfig:
     state_dim: int = 2
     action_dim: int = 2
     n_obs_steps: int = 2
+    n_cameras: int = 1
     horizon: int = 16
     n_action_steps: int = 8
     # DiT-1D Policy backbone
@@ -123,24 +129,24 @@ class FastAdaLNZeroFlowBlock(nn.Module):
         nn.init.zeros_(self.ada_mod[-1].bias)
 
     def forward(self, x: torch.Tensor, cond: torch.Tensor, t_emb: torch.Tensor) -> torch.Tensor:
-        b, l, d = x.shape
+        b, seq_len, d = x.shape
         lc = cond.shape[1]
         nh, hd = self.n_heads, self.head_dim
         sh1, sc1, g1, sh2, sc2, g2, sh3, sc3, g3 = self.ada_mod(t_emb).unsqueeze(1).chunk(9, dim=-1)
 
         # Self-attention via SDPA
         h = self.norm1(x) * (1.0 + sc1) + sh1
-        q, k, v = self.sa_qkv(h).reshape(b, l, 3, nh, hd).permute(2, 0, 3, 1, 4).unbind(0)
+        q, k, v = self.sa_qkv(h).reshape(b, seq_len, 3, nh, hd).permute(2, 0, 3, 1, 4).unbind(0)
         sa = F.scaled_dot_product_attention(q, k, v, dropout_p=self.dropout if self.training else 0.0)
-        x = x + g1 * self.sa_out(sa.transpose(1, 2).reshape(b, l, d))
+        x = x + g1 * self.sa_out(sa.transpose(1, 2).reshape(b, seq_len, d))
 
         # Cross-attention via SDPA
         h = self.norm2(x) * (1.0 + sc2) + sh2
         c = self.norm_cond(cond)
-        q = self.ca_q(h).reshape(b, l, nh, hd).transpose(1, 2)
+        q = self.ca_q(h).reshape(b, seq_len, nh, hd).transpose(1, 2)
         k, v = self.ca_kv(c).reshape(b, lc, 2, nh, hd).permute(2, 0, 3, 1, 4).unbind(0)
         ca = F.scaled_dot_product_attention(q, k, v, dropout_p=self.dropout if self.training else 0.0)
-        x = x + g2 * self.ca_out(ca.transpose(1, 2).reshape(b, l, d))
+        x = x + g2 * self.ca_out(ca.transpose(1, 2).reshape(b, seq_len, d))
 
         # FFN
         h = self.norm3(x) * (1.0 + sc3) + sh3
@@ -203,7 +209,9 @@ class LatentCoFlowPolicy(nn.Module):
             nn.Linear(d, d),
         )
 
-        self.obs_time_embed = nn.Parameter(torch.randn(1, config.n_obs_steps, 1, d) * 0.02)
+        self.obs_time_embed = nn.Parameter(
+            torch.randn(1, config.n_obs_steps * config.n_cameras, 1, d) * 0.02
+        )
         # 3 summary slots (kp, global, state) + num_tokens appearance slots per timestep
         self.modality_embed = nn.Parameter(torch.randn(1, 1, 3 + config.num_tokens, d) * 0.02)
         self.motion_embed = nn.Parameter(torch.randn(1, 3, d) * 0.02)
@@ -293,11 +301,18 @@ class LatentCoFlowPolicy(nn.Module):
         training: bool = False,
     ) -> torch.Tensor:
         """Encode compressed latent history + proprioception + 1st-order latent motion tokens."""
-        b, t_obs, _ = flat_latents.shape
+        b, t_slots, _ = flat_latents.shape
+        t_obs = states.shape[1]
         kp, tok, glob = self.unpack_flat_latents(flat_latents)
         tok_n = (tok - self.tok_mean) / self.tok_std
         glob_n = (glob - self.glob_mean) / self.glob_std
         s_n = self.normalize_state(states)
+        if t_slots != t_obs and t_slots % t_obs == 0:
+            # Broadcast proprioceptive state across multi-camera visual slots at each timestep
+            n_cams = t_slots // t_obs
+            s_n_slots = s_n.repeat_interleave(n_cams, dim=1)
+        else:
+            s_n_slots = s_n
 
         if training:
             # Coherent spatial-shift augmentation in keypoint space (mimics random crop across T_obs!)
@@ -311,21 +326,23 @@ class LatentCoFlowPolicy(nn.Module):
                 glob_n = glob_n + torch.randn_like(glob_n) * self.config.tok_noise_std
             if self.config.state_noise_std > 0.0:
                 s_n = s_n + torch.randn_like(s_n) * self.config.state_noise_std
+                s_n_slots = s_n_slots + torch.randn_like(s_n_slots) * self.config.state_noise_std
 
-        kp_flat = kp.reshape(b, t_obs, -1)
-        kp_emb = self.kp_proj(kp_flat).unsqueeze(2)                 # (B, T, 1, D)
-        tok_emb = self.tok_proj(tok_n) + self.tok_slot_embed        # (B, T, M, D)
-        glob_emb = self.glob_proj(glob_n).unsqueeze(2)              # (B, T, 1, D)
-        s_emb = self.state_proj(s_n).unsqueeze(2)                   # (B, T, 1, D)
+        kp_flat = kp.reshape(b, t_slots, -1)
+        kp_emb = self.kp_proj(kp_flat).unsqueeze(2)                 # (B, T*C, 1, D)
+        tok_emb = self.tok_proj(tok_n) + self.tok_slot_embed        # (B, T*C, M, D)
+        glob_emb = self.glob_proj(glob_n).unsqueeze(2)              # (B, T*C, 1, D)
+        s_emb = self.state_proj(s_n_slots).unsqueeze(2)             # (B, T*C, 1, D)
 
-        # Concatenate [kp, tok_1..M, global, state] per timestep -> (B, T, 3+M, D)
+        # Concatenate [kp, tok_1..M, global, state] per slot -> (B, T*C, 3+M, D)
         per_t = torch.cat([kp_emb, tok_emb, glob_emb, s_emb], dim=2)
-        per_t = per_t + self.obs_time_embed[:, :t_obs] + self.modality_embed
-        cond = per_t.reshape(b, t_obs * (3 + self.config.num_tokens), -1)
+        per_t = per_t + self.obs_time_embed[:, :t_slots] + self.modality_embed
+        cond = per_t.reshape(b, t_slots * (3 + self.config.num_tokens), -1)
 
         if self.config.use_motion_tokens and t_obs >= 2:
-            dkp = self.kp_vel_proj(kp_flat[:, -1] - kp_flat[:, -2]).unsqueeze(1)
-            dtok = self.tok_vel_proj((tok_n[:, -1] - tok_n[:, -2]).mean(dim=1)).unsqueeze(1)
+            stride = max(1, t_slots // t_obs)
+            dkp = self.kp_vel_proj(kp_flat[:, -1] - kp_flat[:, -1 - stride]).unsqueeze(1)
+            dtok = self.tok_vel_proj((tok_n[:, -1] - tok_n[:, -1 - stride]).mean(dim=1)).unsqueeze(1)
             ds = self.state_vel_proj(s_n[:, -1] - s_n[:, -2]).unsqueeze(1)
             motion = torch.cat([dkp, dtok, ds], dim=1) + self.motion_embed
             cond = torch.cat([cond, motion], dim=1)
@@ -459,6 +476,8 @@ class TrainLatentCoFlowConfig:
     use_bf16: bool = True
     log_freq: int = 4000
     device: str = "cuda"
+    checkpoint_every: int = 0
+    resume: bool = False
 
 
 class _GPULatentSampler:
@@ -503,35 +522,6 @@ class _GPULatentSampler:
         else:
             lat = self.lat_flat[oi].to(torch.float32)
         return lat, self.states[oi], self.actions[ai]
-
-
-def _sample_latent_batch(
-    lds: CompressedLatentDataset,
-    valid_anchors: np.ndarray,
-    batch_size: int,
-    n_obs_steps: int,
-    horizon: int,
-    rng: np.random.Generator,
-    device: torch.device,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    chosen = rng.choice(valid_anchors, size=batch_size, replace=True)
-    ep_ids = lds.episode_indices[chosen].numpy()
-    obs_offsets = np.arange(-(n_obs_steps - 1), 1, dtype=np.int64)[None, :]
-    act_offsets = np.arange(0, horizon, dtype=np.int64)[None, :]
-
-    starts = np.array([lds.ep_starts[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
-    ends = np.array([lds.ep_ends[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
-
-    obs_idx = np.clip(chosen[:, None] + obs_offsets, starts, ends - 1)
-    act_idx = np.clip(chosen[:, None] + act_offsets, starts, ends - 1)
-
-    obs_idx_t = torch.from_numpy(obs_idx)
-    act_idx_t = torch.from_numpy(act_idx)
-
-    latents = lds.fetch_latents(obs_idx_t, device=device)
-    states = lds.states[obs_idx_t].to(device=device, non_blocking=True)
-    actions = lds.actions[act_idx_t].to(device=device, non_blocking=True)
-    return latents, states, actions
 
 
 def train_latent_coflow(
@@ -613,11 +603,24 @@ def train_latent_coflow(
     sampler = _GPULatentSampler(lds, valid_anchors, model_cfg.n_obs_steps, model_cfg.horizon, device)
     ema_params = list(ema_policy.parameters())
     cur_params = list(policy.parameters())
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    state_ckpt = out / "latent_train_state.pt"
+    start_step = 1
+    if train_cfg.resume and state_ckpt.exists():
+        blob = torch.load(state_ckpt, map_location=device, weights_only=False)
+        policy.load_state_dict(blob["policy"])
+        ema_policy.load_state_dict(blob["ema_policy"])
+        optimizer.load_state_dict(blob["optimizer"])
+        scheduler.load_state_dict(blob["scheduler"])
+        start_step = int(blob["step"]) + 1
+        print(f"  [LatentCoFlow RESUME] Resuming from step {start_step}", flush=True)
+
     t0 = time.perf_counter()
     last_stats: dict[str, float] = {}
 
     policy.train()
-    for step in range(1, train_cfg.steps + 1):
+    for step in range(start_step, train_cfg.steps + 1):
         lat_b, st_b, act_b = sampler.sample(train_cfg.batch_size)
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(train_cfg.use_bf16 and device.type == "cuda")):
@@ -633,6 +636,19 @@ def train_latent_coflow(
             torch._foreach_lerp_(ema_params, cur_params, 1.0 - d_ema)
 
         last_stats = stats
+        if train_cfg.checkpoint_every > 0 and step % train_cfg.checkpoint_every == 0 and step < train_cfg.steps:
+            tmp_ckpt = state_ckpt.with_suffix(".pt.tmp")
+            torch.save(
+                {
+                    "step": step,
+                    "policy": policy.state_dict(),
+                    "ema_policy": ema_policy.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                },
+                tmp_ckpt,
+            )
+            os.replace(tmp_ckpt, state_ckpt)
         if step == 1 or step % train_cfg.log_freq == 0 or step == train_cfg.steps:
             dt_s = time.perf_counter() - t0
             print(
@@ -644,8 +660,6 @@ def train_latent_coflow(
     wall = time.perf_counter() - t0
     peak_gb = float(torch.cuda.max_memory_allocated() / 1e9) if device.type == "cuda" else 0.0
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
     ema_policy.save_pretrained(out / "ema_checkpoint")
     meta = {
         "n_params": sum(p.numel() for p in ema_policy.parameters()),
@@ -776,3 +790,187 @@ def train_latent_coflow_reflow(
     }
     (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return ema_student, meta
+
+
+def train_joint_coflow_zip(
+    comp_cfg: CPUCompressorConfig,
+    model_cfg: LatentCoFlowConfig,
+    output_dir: str | Path,
+    *,
+    repo_id: str,
+    image_key: str = "observation.image",
+    resize_hw: tuple[int, int] | None = None,
+    init_cpu_encoder: DeployedCPUEncoder | None = None,
+    init_policy: LatentCoFlowPolicy | None = None,
+    seed: int = 42,
+    steps: int = 12_000,
+    batch_size: int = 64,
+    lr_encoder: float = 1.5e-4,
+    lr_policy: float = 3e-4,
+    weight_decay: float = 1e-4,
+    ema_decay: float = 0.996,
+    drop_n_last_frames: int = 7,
+    use_bf16: bool = True,
+    aug: CompressorAugConfig | None = None,
+    device: str = "cuda",
+    log_freq: int = 2000,
+) -> tuple[DeployedCPUEncoder, LatentCoFlowPolicy, dict[str, Any]]:
+    """Stage-AB end-to-end joint alignment of DWConvCPUEncoder + LatentCoFlowPolicy.
+
+    Fine-tunes the lightweight (~350K param) DWConv visual compressor jointly with the GPU
+    rectified-flow policy under photometric + spatial-jitter augmentation, closing the frozen
+    Stage-A representation gap while exporting a 100% CPU-only `DeployedCPUEncoder` (0 GPU vision
+    VRAM at deployment).
+    """
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    ds = load_image_dataset(repo_id, image_key, resize_hw=resize_hw)
+
+    encoder = DWConvCPUEncoder(comp_cfg).to(dev)
+    if init_cpu_encoder is not None:
+        encoder.load_state_dict(init_cpu_encoder.encoder.state_dict(), strict=False)
+    for p in encoder.parameters():
+        p.requires_grad_(True)
+
+    policy = (
+        copy.deepcopy(init_policy).to(dev)
+        if init_policy is not None
+        else LatentCoFlowPolicy(model_cfg).to(dev)
+    )
+    for p in policy.parameters():
+        p.requires_grad_(True)
+
+    if init_policy is None:
+        # Compute normalization statistics from dataset & initial encoder pass on 512 frames
+        sample_idx = np.linspace(0, len(ds.states) - 1, num=min(512, len(ds.states)), dtype=np.int64)
+        with torch.no_grad():
+            imgs_s = ds.get_images(sample_idx).to(dev, dtype=torch.float32) / 255.0
+            pkt_s = encoder(imgs_s)
+            tok_s = pkt_s.feat_tokens.reshape(-1, comp_cfg.token_dim).cpu()
+            glob_s = pkt_s.global_vec.cpu()
+        policy.set_norm_stats(
+            state_min=ds.states.min(dim=0).values,
+            state_max=ds.states.max(dim=0).values,
+            action_min=ds.actions.min(dim=0).values,
+            action_max=ds.actions.max(dim=0).values,
+            tok_mean=tok_s.mean(dim=0),
+            tok_std=tok_s.std(dim=0),
+            glob_mean=glob_s.mean(dim=0),
+            glob_std=glob_s.std(dim=0),
+        )
+
+    ema_encoder = copy.deepcopy(encoder).eval()
+    ema_policy = copy.deepcopy(policy).eval()
+    for p in list(ema_encoder.parameters()) + list(ema_policy.parameters()):
+        p.requires_grad_(False)
+
+    drop_k = max(0, int(drop_n_last_frames))
+    valid_anchors = np.array(
+        [
+            idx
+            for ep, st in ds.ep_starts.items()
+            for idx in range(st, max(st + 1, ds.ep_ends[ep] - drop_k))
+        ],
+        dtype=np.int64,
+    )
+    obs_off = np.arange(-(model_cfg.n_obs_steps - 1), 1, dtype=np.int64)[None, :]
+    act_off = np.arange(0, model_cfg.horizon, dtype=np.int64)[None, :]
+
+    opt = torch.optim.AdamW(
+        [
+            {"params": encoder.parameters(), "lr": lr_encoder},
+            {"params": policy.parameters(), "lr": lr_policy},
+        ],
+        weight_decay=weight_decay,
+        betas=(0.9, 0.95),
+    )
+    warm = min(300, max(1, steps // 10))
+
+    def _lr_mult(s: int) -> float:
+        if s < warm:
+            return float(s + 1) / float(warm)
+        prog = float(s - warm) / float(max(1, steps - warm))
+        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_mult)
+    aug_cfg = aug or CompressorAugConfig()
+
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+
+    rng = np.random.default_rng(seed)
+    ema_enc_p = list(ema_encoder.parameters())
+    cur_enc_p = list(encoder.parameters())
+    ema_pol_p = list(ema_policy.parameters())
+    cur_pol_p = list(policy.parameters())
+    t0 = time.perf_counter()
+    last_stats: dict[str, float] = {}
+
+    encoder.train()
+    policy.train()
+    for step in range(1, steps + 1):
+        ch = rng.choice(valid_anchors, size=batch_size, replace=True)
+        ep_ids = ds.episode_indices[ch].numpy()
+        starts = np.array([ds.ep_starts[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
+        ends = np.array([ds.ep_ends[int(e)] for e in ep_ids], dtype=np.int64)[:, None]
+        oi = np.clip(ch[:, None] + obs_off, starts, ends - 1)
+        ai = np.clip(ch[:, None] + act_off, starts, ends - 1)
+
+        b_sz, t_obs = oi.shape
+        imgs_flat = ds.get_images(oi.reshape(-1)).to(dev, dtype=torch.float32, non_blocking=True) / 255.0
+        if aug_cfg.enabled:
+            imgs_flat, _ = apply_stage_a_augmentation(imgs_flat, imgs_flat, aug_cfg)
+        st_b = ds.states[torch.from_numpy(oi)].to(dev, non_blocking=True)
+        act_b = ds.actions[torch.from_numpy(ai)].to(dev, non_blocking=True)
+
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(use_bf16 and dev.type == "cuda")):
+            pkt = encoder(imgs_flat)
+            # Straight-through quantization noise if int8/fp16 transport is targeted
+            lat_flat = pkt.to_flat().reshape(b_sz, t_obs, -1)
+            loss, stats = policy.compute_loss(lat_flat, st_b, act_b)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(cur_enc_p + cur_pol_p, 1.0)
+        opt.step()
+        sched.step()
+
+        d_ema = min(ema_decay, (1.0 + step) / (10.0 + step))
+        with torch.no_grad():
+            torch._foreach_lerp_(ema_enc_p, cur_enc_p, 1.0 - d_ema)
+            torch._foreach_lerp_(ema_pol_p, cur_pol_p, 1.0 - d_ema)
+
+        last_stats = stats
+        if step == 1 or step % log_freq == 0 or step == steps:
+            dt_s = time.perf_counter() - t0
+            print(
+                f"  [JointCoFlowZip step {step}/{steps} ({step/max(dt_s,1e-3):.0f} st/s)] "
+                f"loss={stats['loss']:.4f} flow={stats['flow_loss']:.4f} vel={stats['vel_loss']:.4f}",
+                flush=True,
+            )
+
+    wall = time.perf_counter() - t0
+    peak_gb = float(torch.cuda.max_memory_allocated() / 1e9) if dev.type == "cuda" else 0.0
+
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    enc_cpu = copy.deepcopy(ema_encoder).to("cpu").eval().to(memory_format=torch.channels_last)
+    deployed = DeployedCPUEncoder(enc_cpu, comp_cfg, precision=comp_cfg.cpu_precision)
+    deployed.save_pretrained(out / "cpu_encoder")
+    ema_policy.save_pretrained(out / "ema_checkpoint")
+    meta = {
+        "stage": "stage_ab_joint_coflow_zip",
+        "cpu_encoder_params": sum(p.numel() for p in deployed.encoder.parameters()),
+        "gpu_policy_params": sum(p.numel() for p in ema_policy.parameters()),
+        "vision_params_on_gpu_at_inference": 0,
+        "train_wall_seconds": round(wall, 2),
+        "peak_train_mem_gb": round(peak_gb, 4),
+        "final_loss": round(last_stats.get("loss", 0.0), 6),
+        "steps": steps,
+    }
+    (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return deployed, ema_policy, meta

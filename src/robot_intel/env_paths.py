@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import sys
 from pathlib import Path
 
 
@@ -17,8 +19,7 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
     """Pin all ML/data/rendering caches inside `<repo_root>/.cache` for self-contained local runs."""
     base = (root or project_root()).resolve()
     cache_root = base / ".cache"
-    egl_device = "0" if os.access("/dev/dri/renderD128", os.R_OK | os.W_OK) else "1"
-    env_defaults = {
+    env_defaults: dict[str, str] = {
         "HF_HOME": str(cache_root / "huggingface"),
         "HF_HUB_CACHE": str(cache_root / "huggingface" / "hub"),
         "HF_DATASETS_CACHE": str(cache_root / "huggingface" / "datasets"),
@@ -26,10 +27,18 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
         "MPLCONFIGDIR": str(cache_root / "matplotlib"),
         "XDG_CACHE_HOME": str(cache_root / "xdg"),
         "LIBERO_CONFIG_PATH": str(cache_root / "libero"),
-        "MUJOCO_GL": "egl",
-        "PYOPENGL_PLATFORM": "egl",
-        "MUJOCO_EGL_DEVICE_ID": egl_device,
     }
+    # Headless EGL rendering is Linux-only; on Windows MuJoCo uses native WGL/glfw and
+    # setting MUJOCO_GL=egl raises RuntimeError on import.
+    if sys.platform.startswith("linux"):
+        egl_device = "0" if os.access("/dev/dri/renderD128", os.R_OK | os.W_OK) else "1"
+        env_defaults.update(
+            {
+                "MUJOCO_GL": "egl",
+                "PYOPENGL_PLATFORM": "egl",
+                "MUJOCO_EGL_DEVICE_ID": egl_device,
+            }
+        )
     for key, val in env_defaults.items():
         os.environ.setdefault(key, val)
         if key not in ("MUJOCO_GL", "PYOPENGL_PLATFORM", "MUJOCO_EGL_DEVICE_ID"):
@@ -68,10 +77,25 @@ def _ensure_libero_config(libero_cfg_dir: Path) -> None:
 
 
 def local_tex_bin(root: Path | None = None) -> Path | None:
-    """Return the directory containing locally installed TinyTeX binaries, if present."""
+    """Return a directory containing a native `pdflatex` executable (workspace TinyTeX or system TeX)."""
     base = (root or project_root()).resolve()
-    candidate = base / ".local" / ".TinyTeX" / "bin" / "x86_64-linux"
-    return candidate if candidate.exists() else None
+    is_win = os.name == "nt"
+    exe_name = "pdflatex.exe" if is_win else "pdflatex"
+    candidates = (
+        [
+            base / ".local" / ".TinyTeX" / "bin" / "windows",
+            base / ".local" / ".TinyTeX" / "bin" / "win32",
+        ]
+        if is_win
+        else [base / ".local" / ".TinyTeX" / "bin" / "x86_64-linux"]
+    )
+    for candidate in candidates:
+        if candidate.exists() and (candidate / exe_name).exists():
+            return candidate
+    which_pdflatex = shutil.which("pdflatex")
+    if which_pdflatex:
+        return Path(which_pdflatex).resolve().parent
+    return None
 
 
 def local_dataset_root(repo_id: str, root: Path | None = None) -> Path | None:

@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+# Local pre-commit hook: lint staged Python files via uv/ruff and block large binaries (>25 MB).
+set -eu
+
+# 1. Block accidental commits of large binary artifacts or unignored checkpoints/videos
+MAX_BYTES=26214400
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -n "$staged_files" ]; then
+    echo "$staged_files" | while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        case "$f" in
+            *.pt|*.pth|*.safetensors|*.mp4)
+                echo "ERROR: Refusing to commit binary checkpoint/video: $f" >&2
+                exit 1
+                ;;
+        esac
+        size=$(wc -c < "$f" 2>/dev/null || echo 0)
+        if [ "$size" -gt "$MAX_BYTES" ]; then
+            echo "ERROR: Staged file exceeds 25 MB limit ($size bytes): $f" >&2
+            exit 1
+        fi
+    done
+fi
+
+# 2. Lint staged Python files with ruff via uv
+py_files=$(git diff --cached --name-only --diff-filter=ACM -- '*.py')
+if [ -n "$py_files" ]; then
+    echo "[pre-commit] Running uv run ruff check on staged Python files..."
+    # shellcheck disable=SC2086
+    uv run ruff check $py_files
+fi

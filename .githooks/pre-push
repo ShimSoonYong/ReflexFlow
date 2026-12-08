@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Local pre-push hook: run unit tests and verify LaTeX paper compilation when paper/ changed.
+set -eu
+
+echo "[pre-push] Running unit test suite..."
+uv run pytest -q
+
+if git diff --name-only HEAD~1..HEAD 2>/dev/null | grep -q '^paper/'; then
+    echo "[pre-push] Paper sources changed; verifying LaTeX build..."
+    uv run robot-intel paper build --check
+fi

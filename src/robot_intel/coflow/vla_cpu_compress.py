@@ -36,12 +36,35 @@ class VLACPUCompressConfig:
     cpu_threads: int = 8
     transport_dtype: str = "bf16"   # "bf16", "int8", "int4"
     int8_transport: bool = False    # Legacy alias -> sets transport_dtype="int8" if True
+    profile_sync: bool = False      # Only call cuda.synchronize() when measuring stage timing
 
     def effective_transport(self) -> str:
         return "int8" if self.int8_transport and self.transport_dtype == "bf16" else self.transport_dtype
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def pack_int4_uint8(q_signed: torch.Tensor) -> tuple[torch.Tensor, int]:
+    """Pack signed int4 values in [-7, 7] (stored in int8) into uint8 (2 nibbles/byte)."""
+    flat = q_signed.reshape(-1)
+    n = flat.numel()
+    if n % 2 == 1:
+        flat = torch.cat([flat, torch.zeros(1, dtype=torch.int8, device=flat.device)], dim=0)
+    # Bias by +8 so [-7, 7] -> [1, 15] fitting cleanly in 4 unsigned bits
+    u = (flat.to(torch.int16) + 8).clamp(0, 15).to(torch.uint8)
+    lo = u[0::2]
+    hi = u[1::2]
+    packed = (lo | (hi << 4)).contiguous()
+    return packed, n
+
+
+def unpack_int4_uint8(packed: torch.Tensor, orig_shape: tuple[int, ...], orig_numel: int) -> torch.Tensor:
+    """Unpack uint8 nibble-packed buffer back into signed int8 tensor in [-7, 7]."""
+    lo = (packed & 0x0F).to(torch.int16) - 8
+    hi = ((packed >> 4) & 0x0F).to(torch.int16) - 8
+    interleaved = torch.stack([lo, hi], dim=-1).reshape(-1)[:orig_numel]
+    return interleaved.to(torch.int8).reshape(orig_shape)
 
 
 def compress_visual_tokens_training_free(
@@ -169,7 +192,36 @@ class SmolVLACPUCompressorPatch:
         self.tx_bytes: list[int] = []
 
         self._orig_embed_image = self.vlm_expert.embed_image
+        vlm_model = self.vlm_expert.get_vlm_model()
+        vis_p = next(vlm_model.vision_model.parameters())
+        conn_p = next(vlm_model.connector.parameters())
+        self._orig_vision_device = vis_p.device
+        self._orig_vision_dtype = vis_p.dtype
+        self._orig_connector_device = conn_p.device
+        self._orig_connector_dtype = conn_p.dtype
+        self._patched = False
         self._apply()
+
+    def __enter__(self) -> SmolVLACPUCompressorPatch:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.unpatch()
+
+    def unpatch(self) -> None:
+        """Restore original `embed_image` and move vision tower/connector back to original device."""
+        if not self._patched:
+            return
+        self.vlm_expert.embed_image = self._orig_embed_image
+        if self.cfg.offload_vision_to_cpu:
+            vlm_model = self.vlm_expert.get_vlm_model()
+            vlm_model.vision_model.to(
+                device=self._orig_vision_device, dtype=self._orig_vision_dtype
+            )
+            vlm_model.connector.to(
+                device=self._orig_connector_device, dtype=self._orig_connector_dtype
+            )
+        self._patched = False
 
     def _apply(self) -> None:
         vlm_model = self.vlm_expert.get_vlm_model()
@@ -199,7 +251,11 @@ class SmolVLACPUCompressorPatch:
                 pixel_values=img_dev, patch_attention_mask=None
             ).last_hidden_state
             hidden = vlm_model.connector(hidden)
-            if not patch.cfg.offload_vision_to_cpu and torch.cuda.is_available():
+            if (
+                patch.cfg.profile_sync
+                and not patch.cfg.offload_vision_to_cpu
+                and torch.cuda.is_available()
+            ):
                 torch.cuda.synchronize()
             patch.vision_ms.append((time.perf_counter() - t0) * 1000.0)
 
@@ -221,27 +277,46 @@ class SmolVLACPUCompressorPatch:
 
                 if tx_dt in ("int8", "int4"):
                     qmax = 127.0 if tx_dt == "int8" else 7.0
-                    bpe = 1.0 if tx_dt == "int8" else 0.5
                     s_u = us.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6) / qmax
                     q_u = torch.round(us / s_u).clamp(-qmax, qmax).to(torch.int8)
                     s_v = vr.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6) / qmax
                     q_v = torch.round(vr / s_v).clamp(-qmax, qmax).to(torch.int8)
-                    tx_b = int(round((q_u.numel() + q_v.numel()) * bpe + (s_u.numel() + s_v.numel()) * 2))
-                    patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
+                    s_u16 = s_u.to(torch.float16)
+                    s_v16 = s_v.to(torch.float16)
 
-                    t2 = time.perf_counter()
-                    us_g = q_u.to(patch.gpu_device, non_blocking=True).to(patch.gpu_dtype) * s_u.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
-                    vr_g = q_v.to(patch.gpu_device, non_blocking=True).to(patch.gpu_dtype) * s_v.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+                    if tx_dt == "int4":
+                        pu, nu = pack_int4_uint8(q_u)
+                        pv, nv = pack_int4_uint8(q_v)
+                        tx_b = int(pu.numel() + pv.numel() + (s_u16.numel() + s_v16.numel()) * 2)
+                        patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
+                        t2 = time.perf_counter()
+                        qu_g = unpack_int4_uint8(
+                            pu.to(patch.gpu_device, non_blocking=True), tuple(q_u.shape), nu
+                        )
+                        qv_g = unpack_int4_uint8(
+                            pv.to(patch.gpu_device, non_blocking=True), tuple(q_v.shape), nv
+                        )
+                    else:
+                        tx_b = int(q_u.numel() + q_v.numel() + (s_u16.numel() + s_v16.numel()) * 2)
+                        patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
+                        t2 = time.perf_counter()
+                        qu_g = q_u.to(patch.gpu_device, non_blocking=True)
+                        qv_g = q_v.to(patch.gpu_device, non_blocking=True)
+
+                    us_g = qu_g.to(patch.gpu_dtype) * s_u16.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+                    vr_g = qv_g.to(patch.gpu_dtype) * s_v16.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
                     out = torch.bmm(us_g, vr_g)
                 else:
-                    tx_b = int((us.numel() + vr.numel()) * 2)  # bf16 factors
+                    us16 = us.to(torch.bfloat16)
+                    vr16 = vr.to(torch.bfloat16)
+                    tx_b = int((us16.numel() + vr16.numel()) * 2)
                     patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
                     t2 = time.perf_counter()
-                    us_g = us.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
-                    vr_g = vr.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+                    us_g = us16.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+                    vr_g = vr16.to(patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
                     out = torch.bmm(us_g, vr_g)
 
-                if patch.gpu_device.type == "cuda":
+                if patch.cfg.profile_sync and patch.gpu_device.type == "cuda":
                     torch.cuda.synchronize()
                 patch.h2d_ms.append((time.perf_counter() - t2) * 1000.0)
                 patch.tx_bytes.append(tx_b)
@@ -256,35 +331,45 @@ class SmolVLACPUCompressorPatch:
 
             if tx_dt in ("int8", "int4"):
                 qmax = 127.0 if tx_dt == "int8" else 7.0
-                bpe = 1.0 if tx_dt == "int8" else 0.5
                 cf = comp.float()
                 scale = cf.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6) / qmax
                 q = torch.round(cf / scale).clamp(-qmax, qmax).to(torch.int8)
-                tx_b = int(round(q.numel() * bpe + scale.numel() * 2))
-                patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
-
-                t2 = time.perf_counter()
-                q_gpu = q.to(device=patch.gpu_device, non_blocking=True)
-                sc_gpu = scale.to(device=patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+                sc16 = scale.to(torch.float16)
+                if tx_dt == "int4":
+                    p4, n4 = pack_int4_uint8(q)
+                    tx_b = int(p4.numel() + sc16.numel() * 2)
+                    patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
+                    t2 = time.perf_counter()
+                    q_gpu = unpack_int4_uint8(
+                        p4.to(device=patch.gpu_device, non_blocking=True), tuple(q.shape), n4
+                    )
+                else:
+                    tx_b = int(q.numel() + sc16.numel() * 2)
+                    patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
+                    t2 = time.perf_counter()
+                    q_gpu = q.to(device=patch.gpu_device, non_blocking=True)
+                sc_gpu = sc16.to(device=patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
                 out = q_gpu.to(patch.gpu_dtype) * sc_gpu
-                if patch.gpu_device.type == "cuda":
+                if patch.cfg.profile_sync and patch.gpu_device.type == "cuda":
                     torch.cuda.synchronize()
                 patch.h2d_ms.append((time.perf_counter() - t2) * 1000.0)
                 patch.tx_bytes.append(tx_b)
                 return out
 
-            tx_b = int(comp.numel() * 2)  # bf16 transport
+            comp16 = comp.to(torch.bfloat16)
+            tx_b = int(comp16.numel() * 2)  # bf16 transport
             patch.compress_ms.append((time.perf_counter() - t1) * 1000.0)
 
             t2 = time.perf_counter()
-            out = comp.to(device=patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
-            if patch.gpu_device.type == "cuda":
+            out = comp16.to(device=patch.gpu_device, dtype=patch.gpu_dtype, non_blocking=True)
+            if patch.cfg.profile_sync and patch.gpu_device.type == "cuda":
                 torch.cuda.synchronize()
             patch.h2d_ms.append((time.perf_counter() - t2) * 1000.0)
             patch.tx_bytes.append(tx_b)
             return out
 
         self.vlm_expert.embed_image = _patched_embed_image
+        self._patched = True
 
     def clear_telemetry(self) -> None:
         self.vision_ms.clear()

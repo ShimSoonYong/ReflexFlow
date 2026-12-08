@@ -1,0 +1,33 @@
+# Enforce consistent LF endings for source, configuration, and manuscript files
+* text=auto eol=lf
+
+*.py text eol=lf
+*.tex text eol=lf
+*.bib text eol=lf
+*.sty text eol=lf
+*.cls text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Windows scripts keep CRLF if added
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Binary research artifacts
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.pt binary
+*.pth binary
+*.safetensors binary
+*.npy binary
+*.npz binary

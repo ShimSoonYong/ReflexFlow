@@ -19,16 +19,18 @@ Implemented Compressor Families:
      6. `coflow_zip_nodec`: Dynamics-only bottleneck (InvDyn + FwdDyn, no decoder ablation).
      7. `coflow_zip`: Full Proposed (CoordAE + L1/Sobel Decoder + InvDyn + FwdDyn).
      8. `coflow_zip_kd`: Full Proposed + offline local ResNet-18 feature distillation into
-        the fast 2.59 ms (480p) CPU DWConv encoder.
+        the lightweight (~5.8 ms @ 480p / ~1.4 ms @ 96p) CPU DWConv encoder.
 """
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import math
+import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +44,7 @@ import torch.nn.functional as F
 import torchvision.models as tv_models
 
 from robot_intel.coflow.model import SpatialSoftmax2D
-from robot_intel.coflow.train import RAMDataset, load_ram_dataset
+from robot_intel.coflow.train import load_ram_dataset
 from robot_intel.env_paths import local_dataset_root, project_root
 
 
@@ -111,6 +113,117 @@ class CPUCompressorConfig:
         return cls(**d)
 
 
+def recommended_cpu_threads(max_threads: int = 8) -> int:
+    """Cap OpenMP thread count to avoid SMT/hyperthread contention cliffs on laptop CPUs."""
+    logical = os.cpu_count() or 4
+    physical_est = max(1, logical // 2)
+    return max(1, min(max_threads, physical_est))
+
+
+@dataclass
+class CompressorAugConfig:
+    """Photometric, sensor-noise, and spatial-jitter augmentations for Stage-A robustness."""
+
+    enabled: bool = True
+    prob: float = 0.6
+    gain_range: tuple[float, float] = (0.85, 1.15)
+    bias_std: float = 0.03
+    noise_std: float = 0.025
+    max_shift_px: int = 2
+
+
+def apply_stage_a_augmentation(
+    img_t: torch.Tensor,
+    img_next: torch.Tensor,
+    aug: CompressorAugConfig,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Apply matched spatial jitter + independent photometric/sensor noise to (img_t, img_next)."""
+    if not aug.enabled or aug.prob <= 0.0:
+        return img_t, img_next
+    b, _, h, w = img_t.shape
+    dev = img_t.device
+    mask = (torch.rand((b, 1, 1, 1), device=dev) < aug.prob).to(img_t.dtype)
+
+    if aug.max_shift_px > 0 and h > 2 * aug.max_shift_px and w > 2 * aug.max_shift_px:
+        dx = int(torch.randint(-aug.max_shift_px, aug.max_shift_px + 1, (1,)).item())
+        dy = int(torch.randint(-aug.max_shift_px, aug.max_shift_px + 1, (1,)).item())
+        if dx != 0 or dy != 0:
+            shifted_t = torch.roll(img_t, shifts=(dy, dx), dims=(-2, -1))
+            shifted_n = torch.roll(img_next, shifts=(dy, dx), dims=(-2, -1))
+            img_t = mask * shifted_t + (1.0 - mask) * img_t
+            img_next = mask * shifted_n + (1.0 - mask) * img_next
+
+    lo, hi = aug.gain_range
+    gain = torch.empty((b, 1, 1, 1), device=dev, dtype=img_t.dtype).uniform_(lo, hi)
+    bias = torch.randn((b, 1, 1, 1), device=dev, dtype=img_t.dtype) * aug.bias_std
+    noise = torch.randn_like(img_t) * aug.noise_std
+    aug_t = (img_t * gain + bias + noise).clamp(0.0, 1.0)
+    img_t = mask * aug_t + (1.0 - mask) * img_t
+    return img_t, img_next
+
+
+@dataclass
+class PackedLatentWire:
+    """Genuine compact wire payload for CPU -> GPU PCIe transfer (zero fp32 bloat)."""
+
+    dtype: str  # "fp32" | "fp16" | "int8"
+    payload: torch.Tensor  # (B, flat_dim) float32 | float16 | int8
+    scale: torch.Tensor | None = None  # (B, 1) float16 when dtype == "int8"
+
+    def wire_bytes(self) -> int:
+        nbytes = int(self.payload.numel() * self.payload.element_size())
+        if self.scale is not None:
+            nbytes += int(self.scale.numel() * self.scale.element_size())
+        return nbytes
+
+    def pin_memory(self) -> PackedLatentWire:
+        p = self.payload.pin_memory() if self.payload.device.type == "cpu" else self.payload
+        s = (
+            self.scale.pin_memory()
+            if (self.scale is not None and self.scale.device.type == "cpu")
+            else self.scale
+        )
+        return PackedLatentWire(dtype=self.dtype, payload=p, scale=s)
+
+    def unpack_to_device(self, device: torch.device, *, non_blocking: bool = True) -> torch.Tensor:
+        """Transfer packed wire tensor(s) to target device and dequantize on-device to float32."""
+        p_dev = self.payload.to(device=device, non_blocking=non_blocking)
+        if self.dtype == "int8":
+            assert self.scale is not None
+            s_dev = self.scale.to(device=device, non_blocking=non_blocking)
+            return dequantize_flat_int8(p_dev, s_dev)
+        return p_dev.to(torch.float32)
+
+
+def pack_flat_wire(flat: torch.Tensor, dtype: str) -> PackedLatentWire:
+    """Pack flat CPU latent (B, D) into genuine wire representation ('fp32', 'fp16', 'int8')."""
+    if dtype == "fp32":
+        return PackedLatentWire(dtype="fp32", payload=flat.to(torch.float32).contiguous())
+    if dtype == "fp16":
+        return PackedLatentWire(dtype="fp16", payload=flat.to(torch.float16).contiguous())
+    if dtype == "int8":
+        q, sc = quantize_flat_int8(flat)
+        return PackedLatentWire(dtype="int8", payload=q.contiguous(), scale=sc.contiguous())
+    raise ValueError(f"Unsupported wire dtype: {dtype}")
+
+
+def unpack_wire_sequence_to_device(
+    wires: list[PackedLatentWire],
+    device: torch.device,
+    *,
+    non_blocking: bool = True,
+) -> torch.Tensor:
+    """Batch-transfer a sequence of packed wires along dim=1 and dequantize on GPU in one transfer."""
+    dtype = wires[0].dtype
+    stacked_p = torch.stack([w.payload for w in wires], dim=1)
+    p_dev = stacked_p.to(device=device, non_blocking=non_blocking)
+    if dtype == "int8":
+        stacked_s = torch.stack([w.scale for w in wires if w.scale is not None], dim=1)
+        s_dev = stacked_s.to(device=device, non_blocking=non_blocking)
+        return dequantize_flat_int8(p_dev, s_dev)
+    return p_dev.to(torch.float32)
+
+
 @dataclass
 class LatentPacket:
     """Compact structured latent representation transferred from CPU -> GPU."""
@@ -129,6 +242,10 @@ class LatentPacket:
             ],
             dim=-1,
         )
+
+    def pack_wire(self, dtype: str = "fp16") -> PackedLatentWire:
+        """Pack this latent packet into genuine wire bytes ('fp32', 'fp16', 'int8')."""
+        return pack_flat_wire(self.to_flat(), dtype)
 
     @staticmethod
     def from_flat(flat: torch.Tensor, cfg: CPUCompressorConfig) -> LatentPacket:
@@ -531,7 +648,6 @@ class TrainingFreeFrozenR18Encoder(nn.Module):
 
     @torch.inference_mode()
     def forward(self, img: torch.Tensor) -> LatentPacket:
-        b = img.shape[0]
         xn = (img - self.img_mean) / self.img_std
         f2 = self.stem_l2(xn)
         f3 = self.layer3(f2)
@@ -714,7 +830,9 @@ class AsymmetricCompressorModel(nn.Module):
         img_next: torch.Tensor,
         state_t: torch.Tensor,
         act_seq: torch.Tensor,
-    ) -> tuple[torch.Tensor, dict[str, float]]:
+        *,
+        return_latent: bool = False,
+    ) -> tuple[torch.Tensor, dict[str, float]] | tuple[torch.Tensor, dict[str, float], torch.Tensor]:
         """Compute combined asymmetric reconstruction + edge + inverse/forward dynamics + KD loss."""
         f_fine_t, f_coarse_t = self.encoder.forward_features(img_t)
         if self.encoder.naive_flat:
@@ -785,6 +903,8 @@ class AsymmetricCompressorModel(nn.Module):
             stats["kd_r18"] = float(l_kd.item())
 
         stats["loss"] = float(total.item())
+        if return_latent:
+            return total, stats, z_t
         return total, stats
 
     def export_cpu_encoder(self, precision: str = "fp32") -> DeployedCPUEncoder:
@@ -814,12 +934,10 @@ class DeployedCPUEncoder(nn.Module):
             p.requires_grad_(False)
         # Apply dynamic INT8 quantization on Linear layers if requested
         if precision == "int8":
-            try:
+            with contextlib.suppress(Exception):
                 self.encoder = torch.ao.quantization.quantize_dynamic(
                     self.encoder, {nn.Linear}, dtype=torch.qint8
                 )
-            except Exception:
-                pass
 
     @torch.inference_mode()
     def encode(self, img_cpu: torch.Tensor, *, apply_transport_quant: bool = True) -> LatentPacket:
@@ -840,6 +958,15 @@ class DeployedCPUEncoder(nn.Module):
         if apply_transport_quant:
             pkt = pkt.quantize_roundtrip(self.cfg.latent_dtype)
         return pkt
+
+    @torch.inference_mode()
+    def encode_wire(self, img_cpu: torch.Tensor, *, pin_memory: bool = False) -> PackedLatentWire:
+        """Encode CPU image directly to genuine packed wire payload (fp32/fp16/int8+scale)."""
+        pkt = self.encode(img_cpu, apply_transport_quant=False)
+        wire = pkt.pack_wire(self.cfg.latent_dtype)
+        if pin_memory:
+            wire = wire.pin_memory()
+        return wire
 
     @torch.inference_mode()
     def forward(self, img_cpu: torch.Tensor) -> LatentPacket:
@@ -946,10 +1073,21 @@ def train_policy_guided_cpu_compressor(
             t_in = teacher._preprocess_images(img_t.unsqueeze(1), training=False).squeeze(1)
             t_kptok, t_glob, t_kpraw = teacher.vision_encoder(t_in)
 
+        # Align spatial crop geometry between teacher and student, then apply robustness aug
+        s_in = t_in if t_in.shape[-2:] == img_t.shape[-2:] else F.interpolate(
+            t_in, size=img_t.shape[-2:], mode="bilinear", align_corners=False
+        )
+        t_in_next = teacher._preprocess_images(img_n.unsqueeze(1), training=False).squeeze(1)
+        s_next = t_in_next if t_in_next.shape[-2:] == img_n.shape[-2:] else F.interpolate(
+            t_in_next, size=img_n.shape[-2:], mode="bilinear", align_corners=False
+        )
+        s_in, s_next = apply_stage_a_augmentation(s_in, s_next, train_cfg.aug)
+
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(train_cfg.use_bf16 and device.type == "cuda")):
-            base_loss, stats = model.compute_stage_a_loss(img_t, img_n, st_t, ac_s)
-            z_t = model.encoder(img_t).to_flat()
+            base_loss, stats, z_t = model.compute_stage_a_loss(
+                s_in, s_next, st_t, ac_s, return_latent=True
+            )
             l_tkp = F.mse_loss(bridge_kp(z_t), t_kpraw)
             l_tkptok = F.mse_loss(bridge_kptok(z_t), t_kptok)
             l_tglob = F.mse_loss(bridge_glob(z_t), t_glob)
@@ -1127,6 +1265,9 @@ class TrainCompressorConfig:
     use_bf16: bool = True
     device: str = "cuda"  # Stage A can train fast on GPU, then exports CPU-only encoder!
     log_freq: int = 1000
+    aug: CompressorAugConfig = field(default_factory=CompressorAugConfig)
+    checkpoint_every: int = 0
+    resume: bool = False
 
 
 def build_or_train_cpu_compressor(
@@ -1208,9 +1349,18 @@ def build_or_train_cpu_compressor(
     rng = np.random.default_rng(train_cfg.seed)
     act_offsets = np.arange(0, h_id, dtype=np.int64)[None, :]
     last_stats: dict[str, float] = {}
+    start_step = 1
+    state_ckpt = out / "stage_a_train_state.pt"
+    if train_cfg.resume and state_ckpt.exists():
+        st_blob = torch.load(state_ckpt, map_location=device, weights_only=False)
+        model.load_state_dict(st_blob["model"])
+        optimizer.load_state_dict(st_blob["optimizer"])
+        scheduler.load_state_dict(st_blob["scheduler"])
+        start_step = int(st_blob["step"]) + 1
+        print(f"  [StageA RESUME] Resuming {comp_cfg.arch} from step {start_step}", flush=True)
 
     model.train()
-    for step in range(1, train_cfg.steps + 1):
+    for step in range(start_step, train_cfg.steps + 1):
         chosen = rng.choice(anchors, size=train_cfg.batch_size, replace=True)
         next_idx = chosen + h_id
         act_idx = chosen[:, None] + act_offsets
@@ -1222,11 +1372,8 @@ def build_or_train_cpu_compressor(
         st_t = st_t.to(device=device, non_blocking=True)
         ac_s = ac_s.to(device=device, non_blocking=True)
 
-        # Mild photometric jitter during Stage A improves Sim-to-Real noise robustness!
-        if rng.random() < 0.5:
-            gain = torch.empty((img_t.shape[0], 1, 1, 1), device=device).uniform_(0.9, 1.1)
-            noise = torch.randn_like(img_t) * 0.015
-            img_t = (img_t * gain + noise).clamp(0.0, 1.0)
+        # Photometric, sensor-noise, and matched spatial-jitter augmentation for HIL robustness
+        img_t, img_n = apply_stage_a_augmentation(img_t, img_n, train_cfg.aug)
 
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(train_cfg.use_bf16 and device.type == "cuda")):
@@ -1236,6 +1383,19 @@ def build_or_train_cpu_compressor(
         optimizer.step()
         scheduler.step()
         last_stats = stats
+
+        if train_cfg.checkpoint_every > 0 and step % train_cfg.checkpoint_every == 0 and step < train_cfg.steps:
+            tmp_ckpt = state_ckpt.with_suffix(".pt.tmp")
+            torch.save(
+                {
+                    "step": step,
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                },
+                tmp_ckpt,
+            )
+            os.replace(tmp_ckpt, state_ckpt)
 
         if step == 1 or step % train_cfg.log_freq == 0 or step == train_cfg.steps:
             print(

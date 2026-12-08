@@ -12,20 +12,24 @@ import queue
 import threading
 import time
 from collections import deque
-from dataclasses import asdict, dataclass
-from pathlib import Path
+from dataclasses import asdict
 from typing import Any
 
 import cv2
 import numpy as np
 import torch
 
-from robot_intel.coflow.cpu_compressor import DeployedCPUEncoder
+from robot_intel.coflow.cpu_compressor import (
+    DeployedCPUEncoder,
+    PackedLatentWire,
+    recommended_cpu_threads,
+    unpack_wire_sequence_to_device,
+)
 from robot_intel.coflow.inference import CoFlowInferConfig, select_coherent_chunk
 from robot_intel.coflow.latent_policy import LatentCoFlowPolicy
 from robot_intel.coflow.sim2real_bench import Sim2RealStressConfig, _perturb_image
 from robot_intel.coflow.train import _extract_success
-from robot_intel.metrics import EpisodeResult, SeedEvalMetrics
+from robot_intel.provenance import capture_provenance
 
 
 class HeterogeneousCoFlowController:
@@ -44,21 +48,25 @@ class HeterogeneousCoFlowController:
         infer_cfg: CoFlowInferConfig,
         *,
         mode: str = "sync_cpu_gpu",
-        cpu_threads: int = 8,
+        cpu_threads: int | None = None,
+        lazy_encode: bool = True,
     ) -> None:
         self.cpu_encoder = cpu_encoder
         self.policy = latent_policy
         self.infer_cfg = infer_cfg
         self.mode = mode
-        self.cpu_threads = cpu_threads
+        self.cpu_threads = cpu_threads if cpu_threads is not None else recommended_cpu_threads()
+        self.lazy_encode = lazy_encode
         self.policy_device = next(latent_policy.parameters()).device
 
         self._t_obs = latent_policy.config.n_obs_steps
-        self._latent_hist: deque[torch.Tensor] = deque(maxlen=self._t_obs)
+        self._n_cams = getattr(latent_policy.config, "n_cameras", 1)
+        self._hist_slots = self._t_obs * self._n_cams
+        self._latent_hist: deque[PackedLatentWire] = deque(maxlen=self._hist_slots)
         self._state_hist: deque[torch.Tensor] = deque(maxlen=self._t_obs)
         self._action_queue: deque[torch.Tensor] = deque()
-        self._prev_tail: torch.Tensor | None = None
-        self._prev_executed: torch.Tensor | None = None
+        # Overlap tail is ALWAYS stored in normalized [-1, 1] action coordinates for scale-invariant DA scoring
+        self._prev_tail_norm: torch.Tensor | None = None
 
         # Telemetry
         self.cpu_encode_ms: list[float] = []
@@ -67,14 +75,23 @@ class HeterogeneousCoFlowController:
         self.e2e_ms: list[float] = []
         self.overlaps: list[float] = []
         self.jerks: list[float] = []
+        self.wire_bytes_sent: list[int] = []
+        self.cpu_encode_calls: int = 0
 
         # Async worker state (for mode == "async_pipelined")
-        self._req_q: queue.Queue[torch.Tensor | None] = queue.Queue(maxsize=2)
-        self._res_q: queue.Queue[tuple[torch.Tensor, float]] = queue.Queue(maxsize=2)
+        self._req_q: queue.Queue[list[torch.Tensor] | None] = queue.Queue(maxsize=2)
+        self._res_q: queue.Queue[tuple[list[PackedLatentWire], float]] = queue.Queue(maxsize=2)
         self._worker: threading.Thread | None = None
         self._pending_async = False
         if self.mode == "async_pipelined":
             self._start_worker()
+
+    def _encode_frames_to_wires(self, frames: list[torch.Tensor]) -> tuple[list[PackedLatentWire], float]:
+        t0 = time.perf_counter()
+        pin = self.policy_device.type == "cuda"
+        wires = [self.cpu_encoder.encode_wire(f, pin_memory=pin) for f in frames]
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        return wires, dt_ms
 
     def _start_worker(self) -> None:
         def _loop() -> None:
@@ -84,13 +101,8 @@ class HeterogeneousCoFlowController:
                 if item is None:
                     self._req_q.task_done()
                     break
-                t0 = time.perf_counter()
-                pkt = self.cpu_encoder.encode(item, apply_transport_quant=True)
-                flat = pkt.to_flat().contiguous()
-                if self.policy_device.type == "cuda":
-                    flat = flat.pin_memory()
-                dt_ms = (time.perf_counter() - t0) * 1000.0
-                self._res_q.put((flat, dt_ms))
+                wires, dt_ms = self._encode_frames_to_wires(item)
+                self._res_q.put((wires, dt_ms))
                 self._req_q.task_done()
 
         self._worker = threading.Thread(target=_loop, daemon=True)
@@ -106,8 +118,7 @@ class HeterogeneousCoFlowController:
         self._latent_hist.clear()
         self._state_hist.clear()
         self._action_queue.clear()
-        self._prev_tail = None
-        self._prev_executed = None
+        self._prev_tail_norm = None
         # Drain any stale async items
         while not self._res_q.empty():
             try:
@@ -123,51 +134,78 @@ class HeterogeneousCoFlowController:
         self.e2e_ms.clear()
         self.overlaps.clear()
         self.jerks.clear()
+        self.wire_bytes_sent.clear()
+        self.cpu_encode_calls = 0
 
-    def submit_async_frame(self, img_cpu: torch.Tensor) -> None:
-        """Prefetch/compress next camera frame on background CPU worker thread."""
-        if self.mode == "async_pipelined" and not self._pending_async:
-            self._req_q.put(img_cpu)
+    def needs_encode_next_step(self) -> bool:
+        """Return True iff the next step's frame is needed in the upcoming replanning window."""
+        if not self.lazy_encode:
+            return True
+        if len(self._latent_hist) < self._hist_slots:
+            return True
+        return len(self._action_queue) <= self._t_obs
+
+    def submit_async_frame(self, img_cpu: torch.Tensor | list[torch.Tensor]) -> None:
+        """Prefetch/compress next camera frame(s) on background CPU worker thread."""
+        if self.mode == "async_pipelined" and not self._pending_async and self.needs_encode_next_step():
+            frames = img_cpu if isinstance(img_cpu, list) else [img_cpu]
+            self._req_q.put(frames)
             self._pending_async = True
 
     @torch.inference_mode()
     def select_action(
         self,
-        img_cpu: torch.Tensor,
+        img_cpu: torch.Tensor | list[torch.Tensor],
         state_cpu: torch.Tensor,
         *,
         generator: torch.Generator | None = None,
     ) -> torch.Tensor:
-        """Run one closed-loop control step: CPU compress -> PCIe packet -> GPU latent flow."""
+        """Run one closed-loop control step: lazy/async CPU compress -> packed PCIe -> GPU latent flow."""
         t_step0 = time.perf_counter()
+        frames = img_cpu if isinstance(img_cpu, list) else [img_cpu]
 
-        # 1. CPU visual compression (zero GPU VRAM!)
-        if self.mode == "async_pipelined":
-            if not self._pending_async:
-                self.submit_async_frame(img_cpu)
-            flat_cpu, enc_ms = self._res_q.get()
-            self._pending_async = False
-        else:
-            t_enc0 = time.perf_counter()
-            pkt = self.cpu_encoder.encode(img_cpu, apply_transport_quant=True)
-            flat_cpu = pkt.to_flat().contiguous()
-            enc_ms = (time.perf_counter() - t_enc0) * 1000.0
-        self.cpu_encode_ms.append(enc_ms)
+        # 1. CPU visual compression (zero GPU VRAM!) — skipped on mid-chunk steps when lazy_encode=True
+        must_encode = (
+            (not self.lazy_encode)
+            or (len(self._latent_hist) < self._hist_slots)
+            or (len(self._action_queue) < self._t_obs)
+            or self._pending_async
+        )
+        if must_encode:
+            if self.mode == "async_pipelined":
+                if not self._pending_async:
+                    self._req_q.put(frames)
+                    self._pending_async = True
+                wires, enc_ms = self._res_q.get()
+                self._pending_async = False
+            else:
+                wires, enc_ms = self._encode_frames_to_wires(frames)
+            self.cpu_encode_ms.append(enc_ms)
+            self.cpu_encode_calls += 1
 
-        # Maintain compressed history strictly in tiny latent buffers
-        if len(self._latent_hist) == 0:
-            for _ in range(self._t_obs):
-                self._latent_hist.append(flat_cpu)
+            # Maintain compressed history strictly in genuine packed wire buffers
+            if len(self._latent_hist) == 0:
+                for _ in range(self._t_obs):
+                    for w in wires:
+                        self._latent_hist.append(w)
+                    self._state_hist.append(state_cpu)
+            else:
+                for w in wires:
+                    self._latent_hist.append(w)
                 self._state_hist.append(state_cpu)
         else:
-            self._latent_hist.append(flat_cpu)
+            self.cpu_encode_ms.append(0.0)
             self._state_hist.append(state_cpu)
 
-        # 2. If action chunk queue is empty, transfer tiny latent history & sample on GPU
+        # 2. If action chunk queue is empty, transfer genuine packed wire packets & sample on GPU
         if not self._action_queue:
             t_h2d0 = time.perf_counter()
-            lat_seq = torch.stack(list(self._latent_hist), dim=1).to(
-                device=self.policy_device, dtype=torch.float32, non_blocking=True
+            hist_wires = list(self._latent_hist)
+            self.wire_bytes_sent.append(sum(w.wire_bytes() for w in hist_wires))
+            lat_seq = unpack_wire_sequence_to_device(
+                hist_wires,
+                device=self.policy_device,
+                non_blocking=True,
             )
             st_seq = torch.stack(list(self._state_hist), dim=1).to(
                 device=self.policy_device, dtype=torch.float32, non_blocking=True
@@ -194,52 +232,64 @@ class HeterogeneousCoFlowController:
                 torch.cuda.synchronize()
             self.gpu_flow_ms.append((time.perf_counter() - t_gpu0) * 1000.0)
 
-            # DA-CoFlow-Infer coherence selection (zero extra NFE!)
-            best_chunk, h_exec, sel_diag = select_coherent_chunk(
-                candidates,
-                self._prev_tail,
+            # DA-CoFlow-Infer coherence selection strictly in normalized [-1, 1] space!
+            cand_norm = self.policy.normalize_action(candidates.to(torch.float32))
+            best_norm, h_exec, sel_diag = select_coherent_chunk(
+                cand_norm,
+                self._prev_tail_norm,
                 self.infer_cfg,
             )
             self.overlaps.append(float(sel_diag.get("overlap_rms", 0.0)))
             self.jerks.append(float(sel_diag.get("jerk_rms", 0.0)))
 
+            best_chunk = self.policy.unnormalize_action(best_norm)
             h_exec = min(h_exec, best_chunk.shape[0])
             for k in range(h_exec):
                 self._action_queue.append(best_chunk[k : k + 1].to("cpu", dtype=torch.float32))
-            if h_exec < best_chunk.shape[0]:
-                self._prev_tail = best_chunk[h_exec:].detach()
+            if h_exec < best_norm.shape[0]:
+                self._prev_tail_norm = best_norm[h_exec:].detach()
             else:
-                self._prev_tail = None
+                self._prev_tail_norm = None
         else:
             self.h2d_ms.append(0.0)
             self.gpu_flow_ms.append(0.0)
 
         act = self._action_queue.popleft()
-        self._prev_executed = act.to(self.policy_device)
         self.e2e_ms.append((time.perf_counter() - t_step0) * 1000.0)
         return act
 
     def telemetry_summary(self) -> dict[str, float]:
         e2e = np.asarray(self.e2e_ms, dtype=np.float64) if self.e2e_ms else np.array([0.0])
         enc = np.asarray(self.cpu_encode_ms, dtype=np.float64) if self.cpu_encode_ms else np.array([0.0])
+        enc_active = enc[enc > 0.0] if np.any(enc > 0.0) else np.array([0.0])
         h2d = np.asarray(self.h2d_ms, dtype=np.float64) if self.h2d_ms else np.array([0.0])
         gpu = np.asarray(self.gpu_flow_ms, dtype=np.float64) if self.gpu_flow_ms else np.array([0.0])
         gpu_active = gpu[gpu > 0.0] if np.any(gpu > 0.0) else np.array([0.0])
         mean_e2e = float(np.mean(e2e))
+        mean_ov = round(float(np.mean(self.overlaps)) if self.overlaps else 0.0, 5)
+        wire_per_frame = (
+            float(np.mean(self.wire_bytes_sent)) / max(1, self._hist_slots)
+            if self.wire_bytes_sent
+            else float(self.cpu_encoder.cfg.packet_bytes())
+        )
         return {
             "e2e_mean_ms": round(mean_e2e, 3),
             "e2e_p50_ms": round(float(np.percentile(e2e, 50)), 3),
             "e2e_p95_ms": round(float(np.percentile(e2e, 95)), 3),
             "control_hz": round(1000.0 / max(1e-6, mean_e2e), 1),
             "cpu_encode_mean_ms": round(float(np.mean(enc)), 3),
+            "cpu_encode_active_mean_ms": round(float(np.mean(enc_active)), 3),
             "cpu_encode_p95_ms": round(float(np.percentile(enc, 95)), 3),
+            "cpu_encode_calls": int(self.cpu_encode_calls),
             "h2d_mean_ms": round(float(np.mean(h2d)), 4),
             "gpu_flow_active_mean_ms": round(float(np.mean(gpu_active)), 3),
             "deadline_50hz_pct": round(float(np.mean(e2e <= 20.0) * 100.0), 2),
             "deadline_100hz_pct": round(float(np.mean(e2e <= 10.0) * 100.0), 2),
-            "mean_overlap_mse": round(float(np.mean(self.overlaps)) if self.overlaps else 0.0, 5),
+            "mean_overlap_rms": mean_ov,
+            "mean_overlap_mse": mean_ov,  # Legacy alias for older analysis scripts
             "mean_boundary_jerk": round(float(np.mean(self.jerks)) if self.jerks else 0.0, 5),
             "packet_bytes": int(self.cpu_encoder.cfg.packet_bytes()),
+            "wire_bytes_per_frame": int(round(wire_per_frame)),
             "raw_frame_bytes": int(self.cpu_encoder.cfg.raw_frame_bytes()),
             "compression_ratio": round(float(self.cpu_encoder.cfg.compression_ratio()), 2),
         }
@@ -305,7 +355,7 @@ def evaluate_heterogeneous_env(
         cpu_encoder, latent_policy, infer_cfg, mode=mode, cpu_threads=cpu_threads
     )
     results: list[dict[str, Any]] = []
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
 
     try:
         for seed in seeds:
@@ -327,29 +377,40 @@ def evaluate_heterogeneous_env(
                 done, step, sum_r, max_r, succ = False, 0, 0.0, float("-inf"), False
 
                 # In async_pipelined mode, submit initial frame immediately so worker starts overlapping!
-                raw_hwc, state_np = _extract_raw_img_and_state(obs, resize_hw)
-
-                while not done and step < max_steps:
+                def _prep_obs_tensors(
+                    r_hwc: np.ndarray,
+                    s_np: np.ndarray,
+                    *,
+                    ep_rng: np.random.Generator = rng,
+                    ep_delay: deque[tuple[torch.Tensor, torch.Tensor]] = delay_buf,
+                ) -> tuple[torch.Tensor, torch.Tensor]:
                     if stress_cfg is not None:
-                        img_f = _perturb_image(raw_hwc, stress_cfg, rng)
+                        img_f = _perturb_image(r_hwc, stress_cfg, ep_rng)
                         if stress_cfg.state_noise_px > 0.0:
-                            state_np = state_np + rng.normal(0.0, stress_cfg.state_noise_px, size=state_np.shape).astype(np.float32)
+                            s_np = s_np + ep_rng.normal(
+                                0.0, stress_cfg.state_noise_px, size=s_np.shape
+                            ).astype(np.float32)
                     else:
-                        img_f = raw_hwc.astype(np.float32)
+                        img_f = r_hwc.astype(np.float32)
                         if img_f.max() > 1.5:
                             img_f = img_f / 255.0
-
-                    img_cpu = torch.from_numpy(np.ascontiguousarray(img_f)).permute(2, 0, 1).unsqueeze(0)
-                    state_cpu = torch.from_numpy(np.ascontiguousarray(state_np)).unsqueeze(0)
-
+                    ic = torch.from_numpy(np.ascontiguousarray(img_f)).permute(2, 0, 1).unsqueeze(0)
+                    sc = torch.from_numpy(np.ascontiguousarray(s_np)).unsqueeze(0)
                     if stress_cfg is not None and stress_cfg.obs_delay_steps > 0:
-                        delay_buf.append((img_cpu, state_cpu))
-                        if len(delay_buf) > stress_cfg.obs_delay_steps:
-                            img_use, st_use = delay_buf.popleft()
-                        else:
-                            img_use, st_use = delay_buf[0]
-                    else:
-                        img_use, st_use = img_cpu, state_cpu
+                        ep_delay.append((ic, sc))
+                        if len(ep_delay) > stress_cfg.obs_delay_steps:
+                            return ep_delay.popleft()
+                        return ep_delay[0]
+                    return ic, sc
+
+                raw_hwc, state_np = _extract_raw_img_and_state(obs, resize_hw)
+                next_pair: tuple[torch.Tensor, torch.Tensor] | None = _prep_obs_tensors(raw_hwc, state_np)
+                if mode == "async_pipelined":
+                    controller.submit_async_frame(next_pair[0])
+
+                while not done and step < max_steps:
+                    assert next_pair is not None
+                    img_use, st_use = next_pair
 
                     act_t = controller.select_action(img_use, st_use)
                     act_np = act_t.numpy()
@@ -367,14 +428,10 @@ def evaluate_heterogeneous_env(
 
                     if not done and step < max_steps:
                         raw_hwc, state_np = _extract_raw_img_and_state(obs, resize_hw)
-                        # Overlap next frame's CPU compression while simulator/post-step settles!
-                        if mode == "async_pipelined" and stress_cfg is None:
-                            nf = raw_hwc.astype(np.float32)
-                            if nf.max() > 1.5:
-                                nf = nf / 255.0
-                            controller.submit_async_frame(
-                                torch.from_numpy(np.ascontiguousarray(nf)).permute(2, 0, 1).unsqueeze(0)
-                            )
+                        next_pair = _prep_obs_tensors(raw_hwc, state_np)
+                        # Overlap next frame's CPU compression while simulator/post-step settles (clean + HIL!)
+                        if mode == "async_pipelined":
+                            controller.submit_async_frame(next_pair[0])
 
                 ep_results.append(
                     {
@@ -408,6 +465,15 @@ def evaluate_heterogeneous_env(
                 "peak_gpu_vram_mb": round(peak_gpu_mb, 2),
                 "eval_wall_seconds": round(wall, 2),
                 "telemetry": tel,
+                "provenance": capture_provenance(
+                    config_obj={
+                        "compressor": cpu_encoder.cfg.to_dict(),
+                        "policy": latent_policy.config.to_dict(),
+                        "infer": asdict(infer_cfg),
+                        "mode": mode,
+                        "stress": stress_cfg.name if stress_cfg else "clean_nominal",
+                    }
+                ),
                 "episodes": ep_results,
             }
             print(

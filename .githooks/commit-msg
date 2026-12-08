@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+# Local commit-msg hook: enforce Conventional Commits syntax.
+set -eu
+
+msg_file="$1"
+first_line=$(head -n 1 "$msg_file" | tr -d '\r')
+
+# Allow merge/revert commits automatically
+case "$first_line" in
+    Merge\ *|Revert\ *)
+        exit 0
+        ;;
+esac
+
+pattern='^(feat|fix|perf|exp|paper|refactor|test|docs|build|ci|chore)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+if ! printf '%s\n' "$first_line" | grep -Eq "$pattern"; then
+    echo "ERROR: Commit message must follow Conventional Commits:" >&2
+    echo "  <type>(<optional-scope>): <imperative summary>" >&2
+    echo "  Allowed types: feat, fix, perf, exp, paper, refactor, test, docs, build, ci, chore" >&2
+    echo "  Got: $first_line" >&2
+    exit 1
+fi

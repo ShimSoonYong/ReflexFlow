@@ -29,13 +29,15 @@ COPY pyproject.toml uv.lock .python-version ./
 ENV UV_NO_DEV=1
 ENV MUJOCO_GL=egl
 ENV PYOPENGL_PLATFORM=egl
-RUN uv sync --locked --no-install-project
+RUN uv sync --locked --no-group dev --no-install-project
 
 # Copy project source and install editable/project package
 COPY README.md ./
 COPY src ./src
 COPY configs ./configs
-RUN uv sync --locked
+COPY scripts ./scripts
+COPY paper ./paper
+RUN uv sync --locked --no-group dev
 
 ENV PATH="/workspace/.venv/bin:$PATH"
 ENTRYPOINT ["robot-intel"]

@@ -1,0 +1,222 @@
+{
+  "trial_id": "smoke_base_fp16_sync",
+  "benchmark": "pusht_cpu_zip_smoke",
+  "executor": "synthetic_smoke",
+  "params": {
+    "arch": "coflow_zip",
+    "latent_dtype": "fp16",
+    "num_steps": 4,
+    "num_candidates": 4,
+    "mode": "sync_cpu_gpu",
+    "n_episodes": 20,
+    "seed": 42,
+    "simulated_sr": 0.5
+  },
+  "n_episodes": 20,
+  "success_rate": 0.4,
+  "mean_max_reward": 0.859685,
+  "peak_gpu_vram_mb": 10.89,
+  "wall_seconds": 15.473,
+  "telemetry": {
+    "e2e_mean_ms": 966.869,
+    "e2e_p50_ms": 0.002,
+    "e2e_p95_ms": 3901.608,
+    "control_hz": 1.0,
+    "cpu_encode_mean_ms": 1.499,
+    "cpu_encode_active_mean_ms": 5.994,
+    "cpu_encode_p95_ms": 6.255,
+    "cpu_encode_calls": 4,
+    "h2d_mean_ms": 82.1238,
+    "gpu_flow_active_mean_ms": 7030.209,
+    "deadline_50hz_pct": 87.5,
+    "deadline_100hz_pct": 87.5,
+    "mean_overlap_rms": 0.31991,
+    "mean_overlap_mse": 0.31991,
+    "mean_boundary_jerk": 1.36278,
+    "packet_bytes": 384,
+    "wire_bytes_per_frame": 384,
+    "raw_frame_bytes": 27648,
+    "compression_ratio": 72.0
+  },
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 42,
+      "success": false,
+      "max_reward": 0.8305,
+      "steps": 16
+    },
+    {
+      "episode_idx": 1,
+      "seed": 43,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 2,
+      "seed": 44,
+      "success": false,
+      "max_reward": 0.6812,
+      "steps": 16
+    },
+    {
+      "episode_idx": 3,
+      "seed": 45,
+      "success": false,
+      "max_reward": 0.9092,
+      "steps": 16
+    },
+    {
+      "episode_idx": 4,
+      "seed": 46,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 5,
+      "seed": 47,
+      "success": false,
+      "max_reward": 0.8805,
+      "steps": 16
+    },
+    {
+      "episode_idx": 6,
+      "seed": 48,
+      "success": false,
+      "max_reward": 0.838,
+      "steps": 16
+    },
+    {
+      "episode_idx": 7,
+      "seed": 49,
+      "success": false,
+      "max_reward": 0.622,
+      "steps": 16
+    },
+    {
+      "episode_idx": 8,
+      "seed": 50,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 9,
+      "seed": 51,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 10,
+      "seed": 52,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 11,
+      "seed": 53,
+      "success": false,
+      "max_reward": 0.7227,
+      "steps": 16
+    },
+    {
+      "episode_idx": 12,
+      "seed": 54,
+      "success": false,
+      "max_reward": 0.5662,
+      "steps": 16
+    },
+    {
+      "episode_idx": 13,
+      "seed": 55,
+      "success": false,
+      "max_reward": 0.6071,
+      "steps": 16
+    },
+    {
+      "episode_idx": 14,
+      "seed": 56,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 15,
+      "seed": 57,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 16,
+      "seed": 58,
+      "success": false,
+      "max_reward": 0.8027,
+      "steps": 16
+    },
+    {
+      "episode_idx": 17,
+      "seed": 59,
+      "success": true,
+      "max_reward": 1.0,
+      "steps": 16
+    },
+    {
+      "episode_idx": 18,
+      "seed": 60,
+      "success": false,
+      "max_reward": 0.8256,
+      "steps": 16
+    },
+    {
+      "episode_idx": 19,
+      "seed": 61,
+      "success": false,
+      "max_reward": 0.908,
+      "steps": 16
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-07T11:25:24.664476+00:00",
+    "git_sha": "a7707907ea207186684dd00530912ec1080adaf2",
+    "git_short_sha": "a770790",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "ada0dbbebc53758fce16b51ada0c62456bbddfcffd28dbeeaab125058a7a39ac",
+    "config_sha256": "31f72c92194f37aab5b845f41a65121b6f8b542824cab1a32ff14ddd2c77238f",
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  },
+  "origin": "declarative",
+  "description": "Baseline fp16 packed wire sync controller",
+  "status": "completed",
+  "gate_decision": {
+    "promoted": false,
+    "reason": "SLA gate failed: deadline_50hz_ok, p95_within_budget",
+    "sr_delta": 0.0,
+    "max_reward_delta": 0.0,
+    "p_value_sr": null,
+    "p_value_max_reward": null,
+    "holm_adjusted_p_sr": null,
+    "ci95_sr_delta": null,
+    "pareto_dominates": false,
+    "sla_checks": {
+      "finite_metrics": true,
+      "vram_within_budget": true,
+      "deadline_50hz_ok": false,
+      "p95_within_budget": false
+    }
+  }
+}

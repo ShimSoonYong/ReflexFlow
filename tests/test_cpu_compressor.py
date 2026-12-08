@@ -9,7 +9,6 @@ from robot_intel.coflow.cpu_compressor import (
     AsymmetricCompressorModel,
     CPUCompressorConfig,
     DeployedCPUEncoder,
-    LatentPacket,
     build_raw_cpu_encoder,
     dequantize_flat_int8,
     quantize_flat_int8,
@@ -165,3 +164,110 @@ def test_vla_training_free_token_compression_methods() -> None:
         out = compress_visual_tokens_training_free(toks, method=method, keep_ratio=keep)
         assert out.shape == (2, expected_n, 960), f"{method} {keep} -> {out.shape}"
         assert torch.isfinite(out).all()
+
+
+def test_packed_wire_transport_and_lazy_normalized_da_scoring() -> None:
+    """Regression test: wire packing reduces bytes, lazy encode skips mid-chunk frames,
+    and DA-CoFlow scoring operates in normalized [-1, 1] rather than [0, 512] pixel space."""
+    ccfg = CPUCompressorConfig(arch="tf_haar", image_size=(96, 96), latent_dtype="int8")
+    enc = DeployedCPUEncoder(build_raw_cpu_encoder(ccfg), ccfg, precision="fp32")
+    img = torch.rand(1, 3, 96, 96)
+    wire = enc.encode_wire(img)
+    assert wire.dtype == "int8"
+    assert wire.payload.dtype == torch.int8
+    assert wire.wire_bytes() < ccfg.flat_dim * 2  # Strictly smaller than fp16
+
+    lcfg = LatentCoFlowConfig(
+        num_kp=48, num_tokens=8, token_dim=64, global_dim=64,
+        state_dim=2, action_dim=2, n_obs_steps=2, horizon=16, n_action_steps=8,
+        d_model=64, n_heads=4, n_layers=2,
+        action_min=[0.0, 0.0], action_max=[512.0, 512.0],
+    )
+    pol = LatentCoFlowPolicy(lcfg).eval()
+    icfg = CoFlowInferConfig(
+        num_candidates=4, h_nom=8, h_min=8, h_max=8,
+        adaptive_horizon=False, dispersion_adaptive=True, num_steps=1, solver="euler",
+    )
+
+    ctrl = HeterogeneousCoFlowController(enc, pol, icfg, mode="sync_cpu_gpu", lazy_encode=True)
+    try:
+        st = torch.tensor([[256.0, 256.0]], dtype=torch.float32)
+        for _ in range(16):
+            act = ctrl.select_action(img, st)
+            assert act.shape == (1, 2)
+        tel = ctrl.telemetry_summary()
+        # Lazy encoding skips mid-chunk steps: far fewer than 16 CPU encode calls!
+        assert tel["cpu_encode_calls"] < 10
+        assert tel["wire_bytes_per_frame"] == wire.wire_bytes()
+        # Normalized overlap RMS must stay O(1) in [-1, 1], NEVER O(100) pixel scale!
+        assert tel["mean_overlap_rms"] < 2.5
+    finally:
+        ctrl.close()
+
+
+def test_vla_int4_nibble_pack_and_patch_unpatch() -> None:
+    import torch.nn as nn
+
+    from robot_intel.coflow.vla_cpu_compress import (
+        SmolVLACPUCompressorPatch,
+        VLACPUCompressConfig,
+        pack_int4_uint8,
+        unpack_int4_uint8,
+    )
+
+    q = torch.randint(-7, 8, (2, 17, 9), dtype=torch.int8)
+    packed, n = pack_int4_uint8(q)
+    assert packed.dtype == torch.uint8
+    assert packed.numel() == (n + 1) // 2
+    restored = unpack_int4_uint8(packed, tuple(q.shape), n)
+    assert torch.equal(q, restored)
+
+    # Mock minimal SmolVLA structure to verify context-manager unpatch restores embed_image
+    class _MockVis(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.w = nn.Linear(4, 4)
+
+        @property
+        def dtype(self) -> torch.dtype:
+            return self.w.weight.dtype
+
+        @property
+        def device(self) -> torch.device:
+            return self.w.weight.device
+
+        def forward(self, pixel_values: torch.Tensor, patch_attention_mask: object = None) -> object:
+            b = pixel_values.shape[0]
+            return type(
+                "Out",
+                (),
+                {"last_hidden_state": torch.randn(b, 16, 4, dtype=pixel_values.dtype, device=pixel_values.device)},
+            )()
+
+    class _MockVLM(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.vision_model = _MockVis()
+            self.connector = nn.Linear(4, 16)
+
+    class _MockExpert(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self._vlm = _MockVLM()
+            self.lm_expert = nn.Linear(16, 16)
+
+        def get_vlm_model(self) -> _MockVLM:
+            return self._vlm
+
+        def embed_image(self, image: torch.Tensor) -> torch.Tensor:
+            return torch.zeros(image.shape[0], 16, 16)
+
+    mock_policy = type("P", (), {"model": type("M", (), {"vlm_with_expert": _MockExpert()})()})()
+    orig_fn = mock_policy.model.vlm_with_expert.embed_image
+    cfg = VLACPUCompressConfig(offload_vision_to_cpu=True, method="svd_r4", transport_dtype="int4")
+    with SmolVLACPUCompressorPatch(mock_policy, cfg) as patch:
+        out = mock_policy.model.vlm_with_expert.embed_image(torch.rand(1, 3, 8, 8))
+        assert out.shape == (1, 16, 16)
+        assert patch.telemetry_summary()["tx_bytes_per_cam"] > 0
+    assert mock_policy.model.vlm_with_expert.embed_image == orig_fn
+

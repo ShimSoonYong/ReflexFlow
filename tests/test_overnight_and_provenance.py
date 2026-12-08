@@ -1,0 +1,148 @@
+"""Unit and integration tests for provenance, statistical gates, adaptive proposer, and overnight runner."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from robot_intel.env_paths import configure_local_env
+from robot_intel.overnight.campaign import OvernightCampaign, ProposerSpec, load_campaign
+from robot_intel.overnight.gates import (
+    PromotionGateSpec,
+    evaluate_promotion_gate,
+    holm_bonferroni,
+    permutation_test_two_sided,
+)
+from robot_intel.overnight.io_utils import FileLock, atomic_write_json, read_json_safe, read_jsonl
+from robot_intel.overnight.proposer import AdaptiveUpgradeProposer
+from robot_intel.overnight.runner import run_overnight_campaign
+from robot_intel.provenance import capture_provenance, sha256_json
+
+
+def test_provenance_capture_and_deterministic_config_hash() -> None:
+    cfg = {"a": 1, "b": [2, 3]}
+    p1 = capture_provenance(config_obj=cfg)
+    p2 = capture_provenance(config_obj={"b": [2, 3], "a": 1})
+    assert p1["config_sha256"] == p2["config_sha256"] == sha256_json(cfg)
+    assert p1["git_sha"] is not None
+    assert len(p1["git_sha"]) == 40
+    assert p1["uv_lock_sha256"] is not None
+
+
+def test_env_paths_windows_avoids_egl() -> None:
+    env = configure_local_env()
+    if not sys.platform.startswith("linux"):
+        assert "MUJOCO_GL" not in env
+        assert os.environ.get("MUJOCO_GL") != "egl"
+
+
+def test_atomic_io_and_file_lock(tmp_path: Path) -> None:
+    target = tmp_path / "nested" / "metrics.json"
+    atomic_write_json(target, {"sr": 0.75, "ok": True})
+    assert read_json_safe(target) == {"sr": 0.75, "ok": True}
+
+    lock_file = tmp_path / "run.lock"
+    with FileLock(lock_file):
+        assert lock_file.exists()
+        with pytest.raises(RuntimeError, match="lockfile already exists"), FileLock(lock_file):
+            pass
+    assert not lock_file.exists()
+
+
+def test_statistical_gates_holm_and_pareto() -> None:
+    adj = holm_bonferroni([0.01, 0.04, 0.20])
+    assert np.allclose(adj, [0.03, 0.08, 0.20])
+
+    a = np.array([0.0] * 25 + [1.0] * 5)
+    b = np.array([0.0] * 5 + [1.0] * 25)
+    p = permutation_test_two_sided(a, b, n_perm=500, seed=42)
+    assert p < 0.01
+
+    spec = PromotionGateSpec(min_sr_delta=0.05, max_vram_mb=500.0, min_deadline_50hz_pct=95.0, n_permutations=200)
+    champ = {
+        "success_rate": 0.40,
+        "mean_max_reward": 0.70,
+        "peak_gpu_vram_mb": 200.0,
+        "telemetry": {"e2e_p95_ms": 18.0, "deadline_50hz_pct": 98.0, "wire_bytes_per_frame": 1344},
+        "episodes": [{"success": i < 8, "max_reward": 0.7} for i in range(20)],
+    }
+
+    # 1. SLA violation (VRAM > budget) must reject even if SR is higher
+    bad_vram = {**champ, "success_rate": 0.90, "peak_gpu_vram_mb": 900.0}
+    dec_bad = evaluate_promotion_gate(champ, bad_vram, spec)
+    assert not dec_bad.promoted
+    assert not dec_bad.sla_checks["vram_within_budget"]
+
+    # 2. Clear SR win passes
+    better_sr = {
+        **champ,
+        "success_rate": 0.75,
+        "mean_max_reward": 0.90,
+        "episodes": [{"success": i < 15, "max_reward": 0.9} for i in range(20)],
+    }
+    dec_win = evaluate_promotion_gate(champ, better_sr, spec)
+    assert dec_win.promoted
+    assert dec_win.sr_delta == pytest.approx(0.35)
+
+    # 3. Pareto promotion: equal SR, 2x smaller wire bytes and lower p95
+    pareto_ch = {
+        **champ,
+        "telemetry": {"e2e_p95_ms": 12.0, "deadline_50hz_pct": 99.5, "wire_bytes_per_frame": 684},
+    }
+    dec_pareto = evaluate_promotion_gate(champ, pareto_ch, spec)
+    assert dec_pareto.promoted
+    assert dec_pareto.pareto_dominates
+
+
+def test_adaptive_proposer_deduplication_and_bottleneck_targeting() -> None:
+    spec = ProposerSpec(
+        enabled=True,
+        max_rounds=4,
+        seed=42,
+        benchmark="pusht_cpu_zip",
+        executor="synthetic_smoke",
+        base_params={"num_steps": 4, "latent_dtype": "fp16", "num_candidates": 4},
+        search_space={
+            "num_steps": [1, 2, 4],
+            "latent_dtype": ["fp16", "int8"],
+            "num_candidates": [4, 8],
+        },
+    )
+    prop = AdaptiveUpgradeProposer(spec)
+    champ = {
+        "success_rate": 0.30,
+        "params": {"num_steps": 4, "latent_dtype": "fp16", "num_candidates": 4},
+        "telemetry": {"e2e_p95_ms": 35.0, "deadline_50hz_pct": 85.0, "mean_overlap_rms": 0.08},
+    }
+    t1 = prop.propose_next(1, champ, [{"params": champ["params"]}])
+    t2 = prop.propose_next(2, champ, [{"params": champ["params"]}])
+    assert t1 is not None and t2 is not None
+    assert t1.params != t2.params
+    assert "latency" in t1.description
+
+
+def test_overnight_smoke_campaign_fault_isolation_and_promotion(tmp_path: Path) -> None:
+    campaign = load_campaign("configs/overnight/smoke_upgrade.yaml")
+    campaign = OvernightCampaign(
+        campaign_id="pytest_smoke",
+        description=campaign.description,
+        output_root=str(tmp_path / "overnight"),
+        champions_root=str(tmp_path / "champions"),
+        max_hours=0.1,
+        gate=campaign.gate,
+        proposer=campaign.proposer,
+        trials=campaign.trials,
+    )
+    summary = run_overnight_campaign(campaign, root=tmp_path)
+    assert summary["failed_trials"] == 1  # Injected fault isolated
+    assert summary["completed_trials"] >= 3  # 2 valid declarative + adaptive rounds
+    cdir = Path(summary["campaign_dir"])
+    assert (cdir / "SUMMARY.md").exists()
+    assert len(read_jsonl(cdir / "failures.jsonl")) == 1
+    champ = read_json_safe(tmp_path / "champions" / "pusht_cpu_zip_smoke.json")
+    assert champ is not None
+    assert champ["success_rate"] >= 0.60

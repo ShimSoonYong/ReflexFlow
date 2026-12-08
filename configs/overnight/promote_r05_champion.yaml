@@ -1,0 +1,61 @@
+campaign_id: coflow_zip_promote_r05_1nfe
+description: Fast 1-NFE real-time SLA promotion and HIL visual-noise stress evaluation of the overnight Stage-AB Joint CoFlow-Zip checkpoint (auto_r05_f1e701, 684B int8 wire).
+output_root: results/overnight
+champions_root: results/champions
+max_hours: 0.5
+
+gate:
+  min_sr_delta: 0.02
+  min_max_reward_delta: 0.015
+  allow_pareto_promotion: true
+  max_vram_mb: 7500.0
+  min_deadline_50hz_pct: 95.0
+  max_p95_ms: 25.0
+  n_permutations: 10000
+  n_bootstrap: 2000
+  seed: 42
+
+trials:
+  - trial_id: joint_int8_684B_1nfe_clean
+    executor: cpu_zip_eval
+    benchmark: pusht_cpu_zip
+    description: 1-NFE Euler + DA-N8 (684B int8 packed wire, async pipelined) on auto_r05_f1e701 checkpoint
+    timeout_minutes: 15.0
+    params:
+      encoder_dir: results/overnight/coflow_zip_overnight_v1/trials/auto_r05_f1e701/joint_s42/cpu_encoder
+      policy_dir: results/overnight/coflow_zip_overnight_v1/trials/auto_r05_f1e701/joint_s42/ema_checkpoint
+      env_type: pusht
+      env_task: PushT-v0
+      latent_dtype: int8
+      mode: async_pipelined
+      seeds: [42, 100, 2026]
+      n_episodes: 50
+      num_candidates: 8
+      num_steps: 1
+      solver: euler
+      dispersion_adaptive: true
+      disp_gate_center: 0.025
+      cpu_threads: 6
+      stress_profile: clean_nominal
+
+  - trial_id: joint_int8_684B_1nfe_vis_noise
+    executor: cpu_zip_eval
+    benchmark: pusht_cpu_zip_hil_vis_noise
+    description: HIL visual_sensor_noise stress test on noise-augmented Stage-AB Joint CoFlow-Zip (1-NFE, 684B int8)
+    timeout_minutes: 15.0
+    params:
+      encoder_dir: results/overnight/coflow_zip_overnight_v1/trials/auto_r05_f1e701/joint_s42/cpu_encoder
+      policy_dir: results/overnight/coflow_zip_overnight_v1/trials/auto_r05_f1e701/joint_s42/ema_checkpoint
+      env_type: pusht
+      env_task: PushT-v0
+      latent_dtype: int8
+      mode: async_pipelined
+      seeds: [42, 100, 2026]
+      n_episodes: 30
+      num_candidates: 8
+      num_steps: 1
+      solver: euler
+      dispersion_adaptive: true
+      disp_gate_center: 0.025
+      cpu_threads: 6
+      stress_profile: visual_sensor_noise

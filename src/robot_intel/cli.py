@@ -5,12 +5,17 @@ import importlib
 import json
 import platform
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
 from robot_intel.config import load_config
-from robot_intel.env_paths import configure_local_env, local_tex_bin
+from robot_intel.env_paths import configure_local_env, local_tex_bin, project_root
 from robot_intel.evaluator import evaluate_experiment
+from robot_intel.overnight.campaign import load_campaign
+from robot_intel.overnight.io_utils import read_jsonl
+from robot_intel.overnight.runner import render_campaign_summary, run_overnight_campaign
+from robot_intel.provenance import capture_provenance
 from robot_intel.reporting import render_markdown_summary
 from robot_intel.trainer import run_training
 
@@ -139,6 +144,66 @@ def _cmd_summarize(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_provenance() -> int:
+    print(json.dumps(capture_provenance(), indent=2))
+    return 0
+
+
+def _cmd_overnight(args: argparse.Namespace) -> int:
+    if args.overnight_cmd == "run":
+        campaign = load_campaign(args.campaign)
+        summary = run_overnight_campaign(
+            campaign,
+            max_hours=args.max_hours,
+            git_tag=args.git_tag,
+            sync_paper=args.sync_paper,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0
+    if args.overnight_cmd == "status":
+        cdir = Path(args.campaign_dir)
+        ledger = read_jsonl(cdir / "ledger.jsonl")
+        failures = read_jsonl(cdir / "failures.jsonl")
+        print(
+            json.dumps(
+                {
+                    "campaign_dir": str(cdir),
+                    "completed_trials": len(ledger),
+                    "failed_trials": len(failures),
+                    "last_trial": ledger[-1]["trial_id"] if ledger else None,
+                },
+                indent=2,
+            )
+        )
+        return 0
+    if args.overnight_cmd == "report":
+        campaign = load_campaign(args.campaign)
+        cdir = Path(args.campaign_dir) if args.campaign_dir else (
+            project_root() / campaign.output_root / campaign.campaign_id
+        )
+        print(render_campaign_summary(campaign, cdir))
+        return 0
+    return 2
+
+
+def _cmd_paper(args: argparse.Namespace) -> int:
+    root = project_root()
+    scripts = {
+        "sync": [sys.executable, str(root / "scripts" / "sync_paper_artifacts.py")],
+        "figures": [sys.executable, str(root / "scripts" / "generate_unified_figures.py")],
+        "build": [sys.executable, str(root / "scripts" / "build_paper.py")],
+        "audit": [sys.executable, str(root / "scripts" / "audit_pdf.py")],
+    }
+    cmd = list(scripts[args.paper_cmd])
+    if args.paper_cmd == "build":
+        if args.audit_pages:
+            cmd.append("--audit-pages")
+        if args.check:
+            cmd.append("--check")
+    proc = subprocess.run(cmd, cwd=root, check=False)
+    return int(proc.returncode)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="robot-intel",
@@ -213,6 +278,32 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output path for Markdown table (defaults to <summary-csv>.md).",
     )
+
+    sub.add_parser("provenance", help="Print Git, uv.lock, and hardware provenance JSON.")
+
+    p_ov = sub.add_parser("overnight", help="Overnight performance testing & upgrading loop.")
+    ov_sub = p_ov.add_subparsers(dest="overnight_cmd", required=True)
+    p_ov_run = ov_sub.add_parser("run", help="Run a declarative + adaptive overnight campaign.")
+    p_ov_run.add_argument("--campaign", required=True, help="Path to campaign YAML file.")
+    p_ov_run.add_argument("--max-hours", type=float, default=None, help="Override time budget (hours).")
+    p_ov_run.add_argument("--git-tag", action="store_true", help="Create annotated Git tag on champion promotion.")
+    p_ov_run.add_argument("--sync-paper", action="store_true", help="Sync paper tables after each promotion.")
+
+    p_ov_st = ov_sub.add_parser("status", help="Inspect overnight campaign ledger status.")
+    p_ov_st.add_argument("--campaign-dir", required=True, help="Path to campaign output directory.")
+
+    p_ov_rep = ov_sub.add_parser("report", help="Render Markdown report for an overnight campaign.")
+    p_ov_rep.add_argument("--campaign", required=True, help="Path to campaign YAML file.")
+    p_ov_rep.add_argument("--campaign-dir", default=None, help="Optional override campaign output dir.")
+
+    p_pap = sub.add_parser("paper", help="Sync data tables, generate figures, and build unified LaTeX paper.")
+    pap_sub = p_pap.add_subparsers(dest="paper_cmd", required=True)
+    pap_sub.add_parser("sync", help="Generate paper/generated/ LaTeX tables & macros from results/.")
+    pap_sub.add_parser("figures", help="Generate unified publication-grade PDF figures under paper/figures/.")
+    p_pap_build = pap_sub.add_parser("build", help="Compile paper/main.tex with strict warning audit.")
+    p_pap_build.add_argument("--audit-pages", action="store_true", help="Render PDF pages to PNG via pypdfium2.")
+    p_pap_build.add_argument("--check", action="store_true", help="Strict CI check mode (fail on >6pt overfull).")
+    pap_sub.add_parser("audit", help="Render compiled paper/main.pdf pages to PNG for visual inspection.")
     return parser
 
 
@@ -227,6 +318,12 @@ def main(argv: list[str] | None = None) -> None:
         code = _cmd_train(args)
     elif args.command == "summarize":
         code = _cmd_summarize(args)
+    elif args.command == "provenance":
+        code = _cmd_provenance()
+    elif args.command == "overnight":
+        code = _cmd_overnight(args)
+    elif args.command == "paper":
+        code = _cmd_paper(args)
     else:
         parser.error(f"Unknown command: {args.command}")
         code = 2
