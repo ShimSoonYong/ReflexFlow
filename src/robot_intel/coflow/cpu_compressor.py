@@ -237,7 +237,216 @@ def ste_quantize_wire(flat: torch.Tensor, dtype: str) -> torch.Tensor:
         q_i8, sc = quantize_flat_int8(flat)
         dq = dequantize_flat_int8(q_i8, sc).to(flat.dtype)
         return flat + (dq - flat).detach()
+    if dtype == "int4":
+        p_u8, sc = quantize_flat_int4(flat)
+        dq = dequantize_flat_int4(p_u8, sc, flat.shape[-1]).to(flat.dtype)
+        return flat + (dq - flat).detach()
     raise ValueError(f"Unsupported wire dtype for STE: {dtype}")
+
+
+def quantize_flat_int4(flat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Pack flat float latent (..., D) into symmetric signed int4 [-7, 7] nibbles (uint8, D//2) + fp16 scale."""
+    orig = flat.shape
+    dim = orig[-1]
+    xf = flat.reshape(-1, dim).to(torch.float32)
+    scale = xf.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6) / 7.0
+    q = torch.round(xf / scale).clamp(-7, 7).to(torch.int16) + 8  # map [-7, 7] -> [1, 15] in 4 bits
+    if dim % 2 == 1:
+        q = F.pad(q, (0, 1), value=8)
+    lo = q[:, 0::2].to(torch.uint8)
+    hi = q[:, 1::2].to(torch.uint8)
+    packed = (lo | (hi << 4)).contiguous()
+    return packed.reshape(orig[:-1] + (packed.shape[-1],)), scale.to(torch.float16).reshape(orig[:-1] + (1,))
+
+
+def dequantize_flat_int4(packed: torch.Tensor, scale: torch.Tensor, dim: int) -> torch.Tensor:
+    """Unpack symmetric signed int4 nibbles back to float32 tensor of last dimension `dim`."""
+    orig = packed.shape
+    pk = packed.reshape(-1, orig[-1])
+    lo = (pk & 0x0F).to(torch.float32) - 8.0
+    hi = ((pk >> 4) & 0x0F).to(torch.float32) - 8.0
+    out = torch.empty((pk.shape[0], pk.shape[1] * 2), device=pk.device, dtype=torch.float32)
+    out[:, 0::2] = lo
+    out[:, 1::2] = hi
+    out = out[:, :dim]
+    sc = scale.reshape(-1, 1).to(torch.float32)
+    return (out * sc).reshape(orig[:-1] + (dim,))
+
+
+class PredictiveDeltaWireCodec:
+    """Video-codec-inspired I/P-frame temporal-delta visual latent codec (DeltaCodec-Zip).
+
+    - I-frame (every `gop_size` frames or on large scene shift): full `int8` packet (674 B for d=672).
+    - P-frame (intervening steps): nibble-packed `int4` temporal residual dz = z_t - z_hat_{t-1}
+      with its own micro-scale s_delta = ||dz||_inf / 7 (338 B for d=672 -> 50% bandwidth cut,
+      higher fine-motion precision when lag-1 correlation rho > 0.90).
+    - Skip-frame (optional when ||I_t - I_{t-1}||_1 < static_skip_l1): 2 B heartbeat, 0 CNN compute.
+    """
+
+    def __init__(
+        self,
+        *,
+        flat_dim: int = 672,
+        gop_size: int = 8,
+        i_dtype: str = "int8",
+        p_dtype: str = "int4",
+        refresh_linf: float = 3.0,
+        static_skip_l1: float = 0.0,
+    ) -> None:
+        self.flat_dim = flat_dim
+        self.gop_size = max(1, int(gop_size))
+        self.i_dtype = i_dtype
+        self.p_dtype = p_dtype
+        self.refresh_linf = float(refresh_linf)
+        self.static_skip_l1 = float(static_skip_l1)
+
+        self._enc_ref: torch.Tensor | None = None
+        self._dec_ref: torch.Tensor | None = None
+        self._last_img: torch.Tensor | None = None
+        self._gop_step: int = 0
+
+        # Telemetry
+        self.i_frames: int = 0
+        self.p_frames: int = 0
+        self.skip_frames: int = 0
+        self.total_wire_bytes: int = 0
+        self.corr_samples: list[float] = []
+        self.var_z_samples: list[float] = []
+        self.var_dz_samples: list[float] = []
+
+    def reset(self) -> None:
+        self._enc_ref = None
+        self._dec_ref = None
+        self._last_img = None
+        self._gop_step = 0
+
+    def clear_telemetry(self) -> None:
+        self.i_frames = 0
+        self.p_frames = 0
+        self.skip_frames = 0
+        self.total_wire_bytes = 0
+        self.corr_samples.clear()
+        self.var_z_samples.clear()
+        self.var_dz_samples.clear()
+
+    def can_static_skip(self, img_cpu: torch.Tensor) -> bool:
+        if self.static_skip_l1 <= 0.0 or self._enc_ref is None or self._last_img is None:
+            return False
+        if self._gop_step >= self.gop_size:
+            return False
+        diff = float((img_cpu.to(torch.float32) - self._last_img).abs().mean().item())
+        return diff < self.static_skip_l1
+
+    def make_skip_wire(self, *, pin_memory: bool = False) -> PackedLatentWire:
+        self.skip_frames += 1
+        self._gop_step += 1
+        w = PackedLatentWire(dtype="delta_skip", payload=torch.zeros((1, 2), dtype=torch.uint8))
+        self.total_wire_bytes += w.wire_bytes()
+        return w.pin_memory() if pin_memory else w
+
+    def encode_latent(
+        self,
+        flat_z: torch.Tensor,
+        *,
+        img_cpu: torch.Tensor | None = None,
+        pin_memory: bool = False,
+    ) -> PackedLatentWire:
+        z = flat_z.detach().to(device="cpu", dtype=torch.float32)
+        if img_cpu is not None:
+            self._last_img = img_cpu.detach().to(device="cpu", dtype=torch.float32).clone()
+
+        # Track empirical lag-1 correlation & variance reduction for formal SNR validation
+        if self._enc_ref is not None:
+            z0 = self._enc_ref.reshape(-1)
+            z1 = z.reshape(-1)
+            dz = z1 - z0
+            v0 = float(z1.var().item())
+            vd = float(dz.var().item())
+            if v0 > 1e-8:
+                self.var_z_samples.append(v0)
+                self.var_dz_samples.append(vd)
+                zc0 = z0 - z0.mean()
+                zc1 = z1 - z1.mean()
+                denom = float(zc0.norm().item() * zc1.norm().item())
+                if denom > 1e-8:
+                    self.corr_samples.append(float(torch.dot(zc0, zc1).item() / denom))
+
+        need_i = (
+            self._enc_ref is None
+            or self._gop_step >= self.gop_size
+            or float((z - self._enc_ref).abs().max().item()) > self.refresh_linf
+        )
+        if need_i:
+            q_i8, sc = quantize_flat_int8(z)
+            self._enc_ref = dequantize_flat_int8(q_i8, sc)
+            self._gop_step = 1
+            self.i_frames += 1
+            wire = PackedLatentWire(dtype="delta_i8", payload=q_i8.contiguous(), scale=sc.contiguous())
+        else:
+            assert self._enc_ref is not None
+            residual = z - self._enc_ref
+            if self.p_dtype == "int4":
+                q_p4, sc = quantize_flat_int4(residual)
+                dq_res = dequantize_flat_int4(q_p4, sc, self.flat_dim)
+                wire = PackedLatentWire(dtype="delta_p4", payload=q_p4.contiguous(), scale=sc.contiguous())
+            else:
+                q_p8, sc = quantize_flat_int8(residual)
+                dq_res = dequantize_flat_int8(q_p8, sc)
+                wire = PackedLatentWire(dtype="delta_p8", payload=q_p8.contiguous(), scale=sc.contiguous())
+            self._enc_ref = self._enc_ref + dq_res
+            self._gop_step += 1
+            self.p_frames += 1
+
+        self.total_wire_bytes += wire.wire_bytes()
+        return wire.pin_memory() if pin_memory else wire
+
+    def decode_wire_to_device(
+        self, wire: PackedLatentWire, device: torch.device, *, non_blocking: bool = True
+    ) -> torch.Tensor:
+        """Reconstruct latent tensor on target device from an I-frame, P-frame, or skip wire."""
+        if wire.dtype == "delta_skip":
+            assert self._dec_ref is not None
+            return self._dec_ref
+        if wire.dtype == "delta_i8":
+            assert wire.scale is not None
+            p_dev = wire.payload.to(device=device, non_blocking=non_blocking)
+            s_dev = wire.scale.to(device=device, non_blocking=non_blocking)
+            self._dec_ref = dequantize_flat_int8(p_dev, s_dev)
+            return self._dec_ref
+        if wire.dtype == "delta_p4":
+            assert wire.scale is not None and self._dec_ref is not None
+            p_dev = wire.payload.to(device=device, non_blocking=non_blocking)
+            s_dev = wire.scale.to(device=device, non_blocking=non_blocking)
+            self._dec_ref = self._dec_ref + dequantize_flat_int4(p_dev, s_dev, self.flat_dim)
+            return self._dec_ref
+        if wire.dtype == "delta_p8":
+            assert wire.scale is not None and self._dec_ref is not None
+            p_dev = wire.payload.to(device=device, non_blocking=non_blocking)
+            s_dev = wire.scale.to(device=device, non_blocking=non_blocking)
+            self._dec_ref = self._dec_ref + dequantize_flat_int8(p_dev, s_dev)
+            return self._dec_ref
+        # Fallback for standard intra wires
+        out = wire.unpack_to_device(device, non_blocking=non_blocking)
+        self._dec_ref = out
+        return out
+
+    def stats(self) -> dict[str, Any]:
+        total = max(1, self.i_frames + self.p_frames + self.skip_frames)
+        mean_rho = float(np.mean(self.corr_samples)) if self.corr_samples else 0.0
+        mean_vz = float(np.mean(self.var_z_samples)) if self.var_z_samples else 0.0
+        mean_vd = float(np.mean(self.var_dz_samples)) if self.var_dz_samples else 0.0
+        snr_gain_db = (
+            float(10.0 * math.log10(max(1e-9, mean_vz / max(1e-9, mean_vd)))) if mean_vz > 0 and mean_vd > 0 else 0.0
+        )
+        return {
+            "i_frames": self.i_frames,
+            "p_frames": self.p_frames,
+            "skip_frames": self.skip_frames,
+            "mean_wire_bytes": round(self.total_wire_bytes / total, 1),
+            "lag1_corr_rho": round(mean_rho, 4),
+            "residual_var_ratio": round(mean_vd / max(1e-9, mean_vz), 5) if mean_vz > 0 else 0.0,
+            "theoretical_snr_gain_db": round(snr_gain_db, 2),
+        }
 
 
 @dataclass
@@ -1002,6 +1211,201 @@ class RepDWCPUEncoder(nn.Module):
         return self.bottleneck(f_fine, f_coarse)
 
 
+class SpatialSoftmax2DWithSpread(nn.Module):
+    """Differentiable 2D Spatial Softmax emitting both keypoint centroids (x, y) and 2nd-order spatial spread."""
+
+    def __init__(self, in_channels: int, num_kp: int, init_temp: float = 1.0) -> None:
+        super().__init__()
+        self.num_kp = num_kp
+        self.conv = nn.Conv2d(in_channels, num_kp, kernel_size=1)
+        self.log_temp = nn.Parameter(torch.full((1, num_kp, 1), math.log(init_temp)))
+
+    def forward(self, feat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        b, _, h, w = feat.shape
+        logits = self.conv(feat).reshape(b, self.num_kp, h * w)
+        temp = self.log_temp.exp().clamp(0.1, 10.0)
+        prob = F.softmax(logits / temp, dim=-1)  # (B, K, H*W)
+
+        ys = torch.linspace(-1.0, 1.0, h, device=feat.device, dtype=feat.dtype)
+        xs = torch.linspace(-1.0, 1.0, w, device=feat.device, dtype=feat.dtype)
+        gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+        gx_flat = gx.reshape(1, 1, h * w)
+        gy_flat = gy.reshape(1, 1, h * w)
+
+        mu_x = (prob * gx_flat).sum(dim=-1)
+        mu_y = (prob * gy_flat).sum(dim=-1)
+        kp_xy = torch.stack([mu_x, mu_y], dim=-1)  # (B, K, 2)
+
+        # 2nd-order spatial spread (keypoint localization uncertainty / sharpness)
+        var_xy = (
+            (prob * (gx_flat - mu_x.unsqueeze(-1)).pow(2)).sum(dim=-1)
+            + (prob * (gy_flat - mu_y.unsqueeze(-1)).pow(2)).sum(dim=-1)
+        )
+        spread = torch.sqrt(var_xy.clamp(min=1e-6))  # (B, K) in [0, sqrt(2)]
+        return kp_xy, spread
+
+
+class PRISMKeypointBottleneck(nn.Module):
+    """3-Scale PRISM Bottleneck (Stride-4 Hi-Res + Stride-8 Fine + Stride-16 Coarse + Spatial Spread)."""
+
+    def __init__(
+        self,
+        hi_ch: int,
+        fine_ch: int,
+        coarse_ch: int,
+        num_kp: int,
+        num_tokens: int,
+        token_dim: int,
+        global_dim: int,
+    ) -> None:
+        super().__init__()
+        self.num_kp = num_kp
+        self.num_tokens = num_tokens
+        self.token_dim = token_dim
+        self.global_dim = global_dim
+
+        k_hi = max(1, num_kp // 3)
+        k_fine = max(1, num_kp // 3)
+        k_coarse = max(0, num_kp - k_hi - k_fine)
+        self.k_hi = k_hi
+        self.k_fine = k_fine
+        self.k_coarse = k_coarse
+
+        self.ssm_hi = SpatialSoftmax2DWithSpread(hi_ch, num_kp=k_hi)
+        self.ssm_fine = SpatialSoftmax2DWithSpread(fine_ch, num_kp=k_fine)
+        self.ssm_coarse = SpatialSoftmax2DWithSpread(coarse_ch, num_kp=k_coarse) if k_coarse > 0 else None
+
+        # Multi-scale attention-pooled appearance tokens from stride-8 FPN map
+        self.tok_attn = nn.Conv2d(fine_ch, num_tokens, kernel_size=1)
+        self.tok_val = nn.Conv2d(fine_ch, token_dim, kernel_size=1)
+        self.tok_norm = nn.LayerNorm(token_dim)
+
+        # Global scene descriptor fuses coarse GAP + explicit keypoint spread vector (uncertainty)
+        self.glob_proj = nn.Sequential(
+            nn.Linear(coarse_ch + num_kp, global_dim),
+            nn.LayerNorm(global_dim),
+        )
+
+    def forward(self, f_hi: torch.Tensor, f_fine: torch.Tensor, f_coarse: torch.Tensor) -> LatentPacket:
+        b = f_fine.shape[0]
+        kp_h, sp_h = self.ssm_hi(f_hi)
+        kp_f, sp_f = self.ssm_fine(f_fine)
+        if self.ssm_coarse is not None:
+            kp_c, sp_c = self.ssm_coarse(f_coarse)
+            kp_xy = torch.cat([kp_h, kp_f, kp_c], dim=1)
+            spread = torch.cat([sp_h, sp_f, sp_c], dim=1)
+        else:
+            kp_xy = torch.cat([kp_h, kp_f], dim=1)
+            spread = torch.cat([sp_h, sp_f], dim=1)
+
+        attn_logits = self.tok_attn(f_fine).reshape(b, self.num_tokens, -1)
+        attn = F.softmax(attn_logits, dim=-1)
+        vals = self.tok_val(f_fine).reshape(b, self.token_dim, -1)
+        feat_tokens = self.tok_norm(torch.bmm(attn, vals.transpose(1, 2)))
+
+        glob_in = torch.cat([f_coarse.mean(dim=(-2, -1)), spread], dim=-1)
+        glob = self.glob_proj(glob_in)
+        return LatentPacket(kp_xy=kp_xy, feat_tokens=feat_tokens, global_vec=glob)
+
+
+class PRISMRepDWCPUEncoder(nn.Module):
+    """CoFlow-Zip v3 CPU Visual Compressor: Static CoordConv + 3-Scale PRISM RepDW FPN + Spread Readout.
+
+    Advances RepDWCPUEncoder (v2) with:
+      1. Registered static CoordConv buffer for OpenVINO constant folding & NPU static-graph compatibility.
+      2. 3-scale top-down FPN pyramid (stride-4 hi-res + stride-8 fine + stride-16 coarse) preserving
+         sub-pixel contact edges (PushT corners, ALOHA peg/socket rims) prior to keypoint readout.
+      3. SpatialSoftmax2DWithSpread folding keypoint sharpness/uncertainty directly into global_vec
+         within the identical compact 674 B I-frame / 338 B P-frame wire budget.
+    """
+
+    def __init__(self, cfg: CPUCompressorConfig, *, deploy: bool = False) -> None:
+        super().__init__()
+        self.cfg = cfg
+        self.deploy = deploy or cfg.reparam_fused
+        self.naive_flat = False
+
+        self.stem = nn.Sequential(
+            nn.Conv2d(5, 32, kernel_size=3, stride=2, padding=1, bias=False),
+            nn.GroupNorm(8, 32),
+            nn.SiLU(inplace=True),
+        )
+        self.stage2_hi = nn.Sequential(
+            RepDWBlock(32, 64, stride=2, deploy=self.deploy),
+            RepDWBlock(64, 64, stride=1, deploy=self.deploy),
+        )
+        self.stage3_fine = nn.Sequential(
+            RepDWBlock(64, 128, stride=2, deploy=self.deploy),
+            RepDWBlock(128, 128, stride=1, deploy=self.deploy),
+        )
+        self.stage4_coarse = nn.Sequential(
+            RepDWBlock(128, 192, stride=2, deploy=self.deploy),
+            RepDWBlock(192, 192, stride=1, deploy=self.deploy),
+        )
+        # Top-down 3-scale FPN lateral bridges (coarse 192 -> fine 128 -> hi-res 64)
+        self.fpn_c2f = nn.Sequential(nn.Conv2d(192, 128, kernel_size=1, bias=False), nn.GroupNorm(8, 128))
+        self.fpn_f2h = nn.Sequential(nn.Conv2d(128, 64, kernel_size=1, bias=False), nn.GroupNorm(8, 64))
+
+        self.bottleneck = PRISMKeypointBottleneck(
+            hi_ch=64,
+            fine_ch=128,
+            coarse_ch=192,
+            num_kp=cfg.num_kp,
+            num_tokens=cfg.num_tokens,
+            token_dim=cfg.token_dim,
+            global_dim=cfg.global_dim,
+        )
+        self.register_buffer("img_mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer("img_std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+
+        # Static precomputed CoordConv grid for constant-folded OpenVINO IR / NPU export
+        ih, iw = cfg.image_size
+        ys = torch.linspace(-1.0, 1.0, ih, dtype=torch.float32)
+        xs = torch.linspace(-1.0, 1.0, iw, dtype=torch.float32)
+        gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+        self.register_buffer("static_coords", torch.stack([gx, gy], dim=0).unsqueeze(0).contiguous())
+
+    def fuse_reparam(self) -> PRISMRepDWCPUEncoder:
+        """Algebraically collapse all multi-branch RepDW blocks into single-branch CPU convolutions."""
+        for m in self.modules():
+            if isinstance(m, RepDWBlock):
+                m.fuse_reparam()
+        self.deploy = True
+        self.cfg.reparam_fused = True
+        return self
+
+    def _coords_for(self, x: torch.Tensor) -> torch.Tensor:
+        b, _, h, w = x.shape
+        if self.static_coords.shape[-2:] == (h, w):
+            return self.static_coords.to(dtype=x.dtype).expand(b, -1, -1, -1)
+        return F.interpolate(
+            self.static_coords.to(dtype=x.dtype), size=(h, w), mode="bilinear", align_corners=True
+        ).expand(b, -1, -1, -1)
+
+    def forward_pyramid(self, img: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        x = (img - self.img_mean) / self.img_std
+        x_in = torch.cat([x, self._coords_for(x)], dim=1)
+        h1 = self.stem(x_in)
+        f_hi_raw = self.stage2_hi(h1)
+        f_fine_raw = self.stage3_fine(f_hi_raw)
+        f_coarse = self.stage4_coarse(f_fine_raw)
+        f_fine = f_fine_raw + F.interpolate(
+            self.fpn_c2f(f_coarse), size=f_fine_raw.shape[-2:], mode="bilinear", align_corners=False
+        )
+        f_hi = f_hi_raw + F.interpolate(
+            self.fpn_f2h(f_fine), size=f_hi_raw.shape[-2:], mode="bilinear", align_corners=False
+        )
+        return f_hi, f_fine, f_coarse
+
+    def forward_features(self, img: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        _, f_fine, f_coarse = self.forward_pyramid(img)
+        return f_fine, f_coarse
+
+    def forward(self, img: torch.Tensor) -> LatentPacket:
+        f_hi, f_fine, f_coarse = self.forward_pyramid(img)
+        return self.bottleneck(f_hi, f_fine, f_coarse)
+
+
 class AsymmetricPixelDecoder(nn.Module):
     """Lightweight Conv Decoder used STRICTLY during Stage A and DISCARDED at runtime."""
 
@@ -1038,7 +1442,12 @@ class AsymmetricCompressorModel(nn.Module):
     def __init__(self, cfg: CPUCompressorConfig) -> None:
         super().__init__()
         self.cfg = cfg
-        self.encoder: nn.Module = RepDWCPUEncoder(cfg) if cfg.arch == "coflow_zip_v2" else DWConvCPUEncoder(cfg)
+        if cfg.arch == "coflow_zip_v3":
+            self.encoder: nn.Module = PRISMRepDWCPUEncoder(cfg)
+        elif cfg.arch == "coflow_zip_v2":
+            self.encoder = RepDWCPUEncoder(cfg)
+        else:
+            self.encoder = DWConvCPUEncoder(cfg)
         flat_d = cfg.flat_dim
 
         use_dec = (cfg.w_rec_l1 > 0.0) or (cfg.w_rec_mse > 0.0) or (cfg.w_sobel_edge > 0.0)
@@ -1173,13 +1582,13 @@ class AsymmetricCompressorModel(nn.Module):
     def export_cpu_encoder(self, precision: str = "fp32") -> DeployedCPUEncoder:
         """Strip decoder, dynamics heads, and teacher; fuse RepDW branches for lean CPU runtime."""
         enc_copy = copy.deepcopy(self.encoder).to("cpu").eval()
-        if isinstance(enc_copy, RepDWCPUEncoder):
+        if isinstance(enc_copy, (RepDWCPUEncoder, PRISMRepDWCPUEncoder)):
             enc_copy.fuse_reparam()
         for p in enc_copy.parameters():
             p.requires_grad_(False)
         enc_copy = enc_copy.to(memory_format=torch.channels_last)
         out_cfg = copy.deepcopy(self.cfg)
-        if isinstance(enc_copy, RepDWCPUEncoder):
+        if isinstance(enc_copy, (RepDWCPUEncoder, PRISMRepDWCPUEncoder)):
             out_cfg.reparam_fused = True
         return DeployedCPUEncoder(enc_copy, out_cfg, precision=precision)
 
@@ -1295,6 +1704,8 @@ def build_raw_cpu_encoder(cfg: CPUCompressorConfig, pretrained_r18: bool = True)
         return TrainingFreeHaarEncoder(cfg)
     if cfg.arch == "tf_frozen_r18":
         return TrainingFreeFrozenR18Encoder(cfg, pretrained=pretrained_r18)
+    if cfg.arch == "coflow_zip_v3":
+        return PRISMRepDWCPUEncoder(cfg, deploy=cfg.reparam_fused)
     if cfg.arch == "coflow_zip_v2":
         return RepDWCPUEncoder(cfg, deploy=cfg.reparam_fused)
     if cfg.arch in ("naive_mse_ae", "coord_ae", "coflow_zip_nodec", "coflow_zip", "coflow_zip_kd", "coflow_zip_policy_kd"):

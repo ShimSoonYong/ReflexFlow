@@ -34,6 +34,7 @@ from robot_intel.coflow.cpu_compressor import (
     CPUCompressorConfig,
     DeployedCPUEncoder,
     DWConvCPUEncoder,
+    PRISMRepDWCPUEncoder,
     RepDWCPUEncoder,
     apply_temporal_drq_augmentation,
     encode_dataset_with_cpu_compressor,
@@ -78,6 +79,8 @@ class LatentCoFlowConfig:
     vel_consistency_weight: float = 0.25
     num_ode_steps: int = 4
     ode_solver: str = "midpoint"
+    # MeanFlow interval-duration conditioning (CoFlow-Zip v3-MF; False for backward compat)
+    use_meanflow: bool = False
     # Stored normalization stats
     state_min: list[float] = field(default_factory=list)
     state_max: list[float] = field(default_factory=list)
@@ -223,6 +226,14 @@ class LatentCoFlowPolicy(nn.Module):
         self.action_in = nn.Linear(config.action_dim, d)
         self.action_pos = nn.Parameter(torch.randn(1, config.horizon, d) * 0.02)
         self.time_embed = SinusoidalTimeEmbed(d)
+        if config.use_meanflow:
+            self.dt_embed: nn.Module | None = SinusoidalTimeEmbed(d)
+            self.dt_proj: nn.Linear | None = nn.Linear(d, d)
+            nn.init.zeros_(self.dt_proj.weight)
+            nn.init.zeros_(self.dt_proj.bias)
+        else:
+            self.dt_embed = None
+            self.dt_proj = None
         self.blocks = nn.ModuleList(
             [
                 FastAdaLNZeroFlowBlock(d, config.n_heads, config.ffn_mult, config.dropout)
@@ -352,9 +363,16 @@ class LatentCoFlowPolicy(nn.Module):
         return cond
 
     def predict_velocity(
-        self, x_t: torch.Tensor, t: torch.Tensor, cond: torch.Tensor
+        self,
+        x_t: torch.Tensor,
+        t: torch.Tensor,
+        cond: torch.Tensor,
+        dt: torch.Tensor | None = None,
     ) -> torch.Tensor:
         t_emb = self.time_embed(t)
+        if self.dt_embed is not None and self.dt_proj is not None:
+            dt_use = torch.zeros_like(t) if dt is None else dt
+            t_emb = t_emb + self.dt_proj(self.dt_embed(dt_use))
         h = self.action_in(x_t) + self.action_pos
         for blk in self.blocks:
             h = blk(h, cond, t_emb)
@@ -430,14 +448,18 @@ class LatentCoFlowPolicy(nn.Module):
             generator=generator,
         )
         dt = 1.0 / float(steps)
+        dt_vec = torch.full((num_candidates,), dt, device=device, dtype=cond.dtype) if self.config.use_meanflow else None
         for i in range(steps):
             t_cur = torch.full((num_candidates,), i * dt, device=device, dtype=cond.dtype)
-            v1 = self.predict_velocity(x, t_cur, cond)
             if ode_solver == "midpoint":
+                # Instantaneous velocity for midpoint integration (dt=0 for MeanFlow models)
+                dt_zero = torch.zeros_like(t_cur) if self.config.use_meanflow else None
+                v1 = self.predict_velocity(x, t_cur, cond, dt=dt_zero)
                 t_mid = torch.full((num_candidates,), (i + 0.5) * dt, device=device, dtype=cond.dtype)
-                v2 = self.predict_velocity(x + 0.5 * dt * v1, t_mid, cond)
+                v2 = self.predict_velocity(x + 0.5 * dt * v1, t_mid, cond, dt=dt_zero)
                 x = x + dt * v2
             else:
+                v1 = self.predict_velocity(x, t_cur, cond, dt=dt_vec)
                 x = x + dt * v1
         return self.unnormalize_action(x.to(torch.float32))
 
@@ -839,6 +861,215 @@ def train_latent_coflow_reflow(
     return ema_student, meta
 
 
+def train_latent_meanflow(
+    teacher_policy: LatentCoFlowPolicy,
+    lds: CompressedLatentDataset,
+    output_dir: str | Path,
+    *,
+    seed: int = 42,
+    steps: int = 12_000,
+    batch_size: int = 128,
+    lr: float = 1.5e-4,
+    teacher_ode_steps: int = 4,
+    dir_align_weight: float = 0.15,
+    vel_weight: float = 0.25,
+    fd_eps: float = 2e-3,
+    ema_decay: float = 0.996,
+    drop_n_last_frames: int = 7,
+    use_bf16: bool = True,
+    device: str = "cuda",
+) -> tuple[LatentCoFlowPolicy, dict[str, Any]]:
+    """Stage-2 Directionally-Aligned MeanFlow Distillation (CoFlow-Zip v3-MF).
+
+    Combines:
+      1. Real-data instantaneous OT-CFM anchor (dt=0, 35% of batch) preventing teacher drift.
+      2. MeanFlow Identity self-consistency over random intervals [r, t] (40% of batch) via
+         O(eps^2) centered finite-difference directional derivative along (v*, 1).
+      3. Direct 1-NFE endpoint coupling (t=0, dt=1, 25% of batch) from frozen 4-step Midpoint teacher.
+      4. Directional cosine velocity alignment (OMP) eliminating low-velocity gradient starvation.
+    """
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    teacher = copy.deepcopy(teacher_policy).to(dev).eval()
+    for p in teacher.parameters():
+        p.requires_grad_(False)
+
+    mf_cfg = copy.deepcopy(teacher.config)
+    mf_cfg.use_meanflow = True
+    student = LatentCoFlowPolicy(mf_cfg).to(dev)
+    student.load_state_dict(teacher.state_dict(), strict=False)
+    for p in student.parameters():
+        p.requires_grad_(True)
+    ema_student = copy.deepcopy(student).eval()
+    for p in ema_student.parameters():
+        p.requires_grad_(False)
+
+    drop_k = max(0, int(drop_n_last_frames))
+    valid_anchors = np.array(
+        [
+            idx
+            for ep in range(len(lds.ep_starts))
+            for idx in range(lds.ep_starts[ep], max(lds.ep_starts[ep] + 1, lds.ep_ends[ep] - drop_k))
+        ],
+        dtype=np.int64,
+    )
+    sampler = _GPULatentSampler(lds, valid_anchors, mf_cfg.n_obs_steps, mf_cfg.horizon, dev)
+
+    opt = torch.optim.AdamW(
+        student.parameters(), lr=lr, weight_decay=1e-4, betas=(0.9, 0.95), fused=(dev.type == "cuda")
+    )
+    warm = min(300, max(1, steps // 10))
+
+    def _lr_mult(s: int) -> float:
+        if s < warm:
+            return float(s + 1) / float(warm)
+        prog = float(s - warm) / float(max(1, steps - warm))
+        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_mult)
+    ema_p = list(ema_student.parameters())
+    cur_p = list(student.parameters())
+    t0 = time.perf_counter()
+    last_loss = 0.0
+    ema_loss_track: float | None = None
+    skipped_spikes = 0
+
+    if dev.type == "cuda":
+        torch.cuda.reset_peak_memory_stats()
+
+    student.train()
+    for step in range(1, steps + 1):
+        lat_b, st_b, act_b = sampler.sample(batch_size)
+        a1_real = student.normalize_action(act_b)
+        x0 = torch.randn_like(a1_real)
+        b_sz = x0.shape[0]
+        b_inst = int(round(0.35 * b_sz))
+        b_mf = int(round(0.40 * b_sz))
+        b_end = b_sz - b_inst - b_mf
+
+        # 1) Frozen teacher 4-step Midpoint endpoint couplings ONLY for the endpoint slice (fast!)
+        with torch.inference_mode():
+            cond_t = teacher.encode_observations(lat_b[b_inst + b_mf :], st_b[b_inst + b_mf :], training=False)
+            x_cur = x0[b_inst + b_mf :].clone()
+            dt_t = 1.0 / float(teacher_ode_steps)
+            for k in range(teacher_ode_steps):
+                tc = torch.full((b_end,), k * dt_t, device=dev, dtype=x_cur.dtype)
+                tm = torch.full((b_end,), (k + 0.5) * dt_t, device=dev, dtype=x_cur.dtype)
+                v1 = teacher.predict_velocity(x_cur, tc, cond_t)
+                v2 = teacher.predict_velocity(x_cur + 0.5 * dt_t * v1, tm, cond_t)
+                x_cur = x_cur + dt_t * v2
+            a1_teacher = x_cur.clamp(-1.05, 1.05)
+
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(use_bf16 and dev.type == "cuda")):
+            cond_s = student.encode_observations(lat_b, st_b, training=True)
+
+            # Slice A: Instantaneous real-data OT-CFM anchor (dt = 0)
+            t_a = torch.rand(b_inst, device=dev).clamp(1e-4, 1.0 - 1e-4)
+            dt_a = torch.zeros_like(t_a)
+            x_a = (1.0 - t_a.view(-1, 1, 1)) * x0[:b_inst] + t_a.view(-1, 1, 1) * a1_real[:b_inst]
+            tgt_a = a1_real[:b_inst] - x0[:b_inst]
+
+            # Slice B: MeanFlow Identity on random intervals [r, t] via centered FD directional derivative
+            u1 = torch.rand(b_mf, device=dev)
+            u2 = torch.rand(b_mf, device=dev)
+            r_b = torch.minimum(u1, u2).clamp(0.0, 0.96)
+            t_b = torch.maximum(u1, u2).clamp(0.04, 1.0 - fd_eps - 1e-4)
+            dt_b = (t_b - r_b).clamp(min=fd_eps + 1e-4)
+            v_b = a1_real[b_inst : b_inst + b_mf] - x0[b_inst : b_inst + b_mf]
+            x_b = (1.0 - t_b.view(-1, 1, 1)) * x0[b_inst : b_inst + b_mf] + t_b.view(-1, 1, 1) * a1_real[b_inst : b_inst + b_mf]
+            with torch.no_grad():
+                cond_ema = ema_student.encode_observations(
+                    lat_b[b_inst : b_inst + b_mf], st_b[b_inst : b_inst + b_mf], training=False
+                )
+                u_plus = ema_student.predict_velocity(x_b + fd_eps * v_b, t_b + fd_eps, cond_ema, dt=dt_b + fd_eps)
+                u_minus = ema_student.predict_velocity(x_b - fd_eps * v_b, t_b - fd_eps, cond_ema, dt=(dt_b - fd_eps).clamp(min=0.0))
+                dudt = ((u_plus - u_minus) / (2.0 * fd_eps)).clamp(-10.0, 10.0)
+                tgt_b = (v_b - dt_b.view(-1, 1, 1) * dudt).detach()
+
+            # Slice C: Full-interval 1-NFE endpoint (t = 0, dt = 1) directly targeting 4-step Midpoint teacher
+            t_c = torch.zeros(b_end, device=dev)
+            dt_c = torch.ones(b_end, device=dev)
+            x_c = x0[b_inst + b_mf :]
+            tgt_c = a1_teacher - x_c
+
+            x_all = torch.cat([x_a, x_b, x_c], dim=0)
+            t_all = torch.cat([t_a, t_b, t_c], dim=0)
+            dt_all = torch.cat([dt_a, dt_b, dt_c], dim=0)
+            tgt_all = torch.cat([tgt_a, tgt_b, tgt_c], dim=0)
+
+            pred = student.predict_velocity(x_all, t_all, cond_s, dt=dt_all)
+            l_mse = F.mse_loss(pred, tgt_all)
+            l_vel = (
+                F.mse_loss(pred[:, 1:] - pred[:, :-1], tgt_all[:, 1:] - tgt_all[:, :-1])
+                if mf_cfg.horizon > 1
+                else torch.tensor(0.0, device=dev)
+            )
+            # Directional cosine velocity alignment (OMP): scale-invariant angle supervision
+            pred_flat = pred.reshape(b_sz, -1).to(torch.float32)
+            tgt_flat = tgt_all.reshape(b_sz, -1).to(torch.float32)
+            l_cos = (1.0 - F.cosine_similarity(pred_flat, tgt_flat, dim=-1, eps=1e-6)).mean()
+            loss = l_mse + vel_weight * l_vel + dir_align_weight * l_cos
+
+        loss_val = float(loss.detach())
+        if not math.isfinite(loss_val) or (
+            step > 1500 and ema_loss_track is not None and loss_val > max(0.5, 12.0 * ema_loss_track)
+        ):
+            skipped_spikes += 1
+            opt.zero_grad(set_to_none=True)
+            if skipped_spikes % 3 == 0:
+                with torch.no_grad():
+                    for cp, ep in zip(cur_p, ema_p, strict=True):
+                        cp.copy_(ep)
+            sched.step()
+            continue
+
+        loss.backward()
+        gn = float(torch.nn.utils.clip_grad_norm_(cur_p, 1.0))
+        if not math.isfinite(gn):
+            skipped_spikes += 1
+            opt.zero_grad(set_to_none=True)
+            sched.step()
+            continue
+        opt.step()
+        sched.step()
+        ema_loss_track = loss_val if ema_loss_track is None else (0.98 * ema_loss_track + 0.02 * loss_val)
+
+        d_ema = min(ema_decay, (1.0 + step) / (10.0 + step))
+        with torch.no_grad():
+            torch._foreach_lerp_(ema_p, cur_p, 1.0 - d_ema)
+        last_loss = loss_val
+        if step == 1 or step % 2000 == 0 or step == steps:
+            print(
+                f"  [LatentMeanFlow step {step}/{steps}] loss={last_loss:.4f} "
+                f"mse={float(l_mse.item()):.4f} cos={float(l_cos.item()):.4f}",
+                flush=True,
+            )
+
+    wall = time.perf_counter() - t0
+    peak_gb = float(torch.cuda.max_memory_allocated() / 1e9) if dev.type == "cuda" else 0.0
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ema_student.save_pretrained(out / "ema_checkpoint")
+    meta = {
+        "n_params": sum(p.numel() for p in ema_student.parameters()),
+        "vision_params_on_gpu": 0,
+        "train_wall_seconds": round(wall, 2),
+        "peak_train_mem_gb": round(peak_gb, 4),
+        "final_loss": round(last_loss, 6),
+        "dir_align_weight": dir_align_weight,
+        "fd_eps": fd_eps,
+        "skipped_spikes": skipped_spikes,
+        "stage": "stage2_latent_meanflow_dir_aligned",
+    }
+    (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    return ema_student, meta
+
+
 def train_joint_coflow_zip(
     comp_cfg: CPUCompressorConfig,
     model_cfg: LatentCoFlowConfig,
@@ -885,11 +1116,12 @@ def train_joint_coflow_zip(
         init_cpu_encoder is not None
         and getattr(init_cpu_encoder.encoder, "deploy", False)
     )
-    encoder: nn.Module = (
-        RepDWCPUEncoder(comp_cfg, deploy=init_is_fused).to(dev)
-        if comp_cfg.arch == "coflow_zip_v2"
-        else DWConvCPUEncoder(comp_cfg).to(dev)
-    )
+    if comp_cfg.arch == "coflow_zip_v3":
+        encoder: nn.Module = PRISMRepDWCPUEncoder(comp_cfg, deploy=init_is_fused).to(dev)
+    elif comp_cfg.arch == "coflow_zip_v2":
+        encoder = RepDWCPUEncoder(comp_cfg, deploy=init_is_fused).to(dev)
+    else:
+        encoder = DWConvCPUEncoder(comp_cfg).to(dev)
     if init_cpu_encoder is not None and type(init_cpu_encoder.encoder) is type(encoder):
         encoder.load_state_dict(init_cpu_encoder.encoder.state_dict(), strict=True)
     for p in encoder.parameters():
@@ -1023,7 +1255,7 @@ def train_joint_coflow_zip(
     out.mkdir(parents=True, exist_ok=True)
     enc_cpu = copy.deepcopy(ema_encoder).to("cpu").eval()
     export_cfg = copy.deepcopy(comp_cfg)
-    if isinstance(enc_cpu, RepDWCPUEncoder):
+    if isinstance(enc_cpu, (RepDWCPUEncoder, PRISMRepDWCPUEncoder)):
         enc_cpu.fuse_reparam()
         export_cfg.reparam_fused = True
     enc_cpu = enc_cpu.to(memory_format=torch.channels_last)

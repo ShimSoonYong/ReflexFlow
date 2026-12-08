@@ -22,6 +22,7 @@ import torch
 from robot_intel.coflow.cpu_compressor import (
     DeployedCPUEncoder,
     PackedLatentWire,
+    PredictiveDeltaWireCodec,
     recommended_cpu_threads,
     unpack_wire_sequence_to_device,
 )
@@ -50,6 +51,7 @@ class HeterogeneousCoFlowController:
         mode: str = "sync_cpu_gpu",
         cpu_threads: int | None = None,
         lazy_encode: bool = True,
+        delta_codec: PredictiveDeltaWireCodec | None = None,
     ) -> None:
         self.cpu_encoder = cpu_encoder
         self.policy = latent_policy
@@ -57,12 +59,14 @@ class HeterogeneousCoFlowController:
         self.mode = mode
         self.cpu_threads = cpu_threads if cpu_threads is not None else recommended_cpu_threads()
         self.lazy_encode = lazy_encode
+        self.delta_codec = delta_codec
         self.policy_device = next(latent_policy.parameters()).device
 
         self._t_obs = latent_policy.config.n_obs_steps
         self._n_cams = getattr(latent_policy.config, "n_cameras", 1)
         self._hist_slots = self._t_obs * self._n_cams
         self._latent_hist: deque[PackedLatentWire] = deque(maxlen=self._hist_slots)
+        self._decoded_hist: deque[torch.Tensor] = deque(maxlen=self._hist_slots)
         self._state_hist: deque[torch.Tensor] = deque(maxlen=self._t_obs)
         self._action_queue: deque[torch.Tensor] = deque()
         # Overlap tail is ALWAYS stored in normalized [-1, 1] action coordinates for scale-invariant DA scoring
@@ -81,6 +85,7 @@ class HeterogeneousCoFlowController:
         self._use_native_ov_async = (
             self.mode == "async_pipelined"
             and self._n_cams == 1
+            and self.delta_codec is None
             and hasattr(self.cpu_encoder, "start_async")
             and hasattr(self.cpu_encoder, "wait_async_wire")
         )
@@ -97,7 +102,19 @@ class HeterogeneousCoFlowController:
     def _encode_frames_to_wires(self, frames: list[torch.Tensor]) -> tuple[list[PackedLatentWire], float]:
         t0 = time.perf_counter()
         pin = self.policy_device.type == "cuda"
-        wires = [self.cpu_encoder.encode_wire(f, pin_memory=pin) for f in frames]
+        if self.delta_codec is not None:
+            wires = []
+            for f in frames:
+                if self.delta_codec.can_static_skip(f):
+                    wires.append(self.delta_codec.make_skip_wire(pin_memory=pin))
+                else:
+                    if hasattr(self.cpu_encoder, "encode_flat"):
+                        flat_z = self.cpu_encoder.encode_flat(f)  # type: ignore[attr-defined]
+                    else:
+                        flat_z = self.cpu_encoder.encode(f, apply_transport_quant=False).to_flat()
+                    wires.append(self.delta_codec.encode_latent(flat_z, img_cpu=f, pin_memory=pin))
+        else:
+            wires = [self.cpu_encoder.encode_wire(f, pin_memory=pin) for f in frames]
         dt_ms = (time.perf_counter() - t0) * 1000.0
         return wires, dt_ms
 
@@ -126,9 +143,12 @@ class HeterogeneousCoFlowController:
 
     def reset(self) -> None:
         self._latent_hist.clear()
+        self._decoded_hist.clear()
         self._state_hist.clear()
         self._action_queue.clear()
         self._prev_tail_norm = None
+        if self.delta_codec is not None:
+            self.delta_codec.reset()
         if self._use_native_ov_async and hasattr(self.cpu_encoder, "cancel_async"):
             self.cpu_encoder.cancel_async()
         # Drain any stale async items
@@ -148,6 +168,8 @@ class HeterogeneousCoFlowController:
         self.jerks.clear()
         self.wire_bytes_sent.clear()
         self.cpu_encode_calls = 0
+        if self.delta_codec is not None:
+            self.delta_codec.clear_telemetry()
 
     def needs_encode_next_step(self) -> bool:
         """Return True iff the next step's frame is needed in the upcoming replanning window."""
@@ -212,13 +234,28 @@ class HeterogeneousCoFlowController:
 
             # Maintain compressed history strictly in genuine packed wire buffers
             if len(self._latent_hist) == 0:
-                for _ in range(self._t_obs):
-                    for w in wires:
-                        self._latent_hist.append(w)
-                    self._state_hist.append(state_cpu)
+                if self.delta_codec is not None:
+                    dec_list = [
+                        self.delta_codec.decode_wire_to_device(w, self.policy_device, non_blocking=True)
+                        for w in wires
+                    ]
+                    for _ in range(self._t_obs):
+                        for w, dz in zip(wires, dec_list, strict=True):
+                            self._latent_hist.append(w)
+                            self._decoded_hist.append(dz)
+                        self._state_hist.append(state_cpu)
+                else:
+                    for _ in range(self._t_obs):
+                        for w in wires:
+                            self._latent_hist.append(w)
+                        self._state_hist.append(state_cpu)
             else:
                 for w in wires:
                     self._latent_hist.append(w)
+                    if self.delta_codec is not None:
+                        self._decoded_hist.append(
+                            self.delta_codec.decode_wire_to_device(w, self.policy_device, non_blocking=True)
+                        )
                 self._state_hist.append(state_cpu)
         else:
             self.cpu_encode_ms.append(0.0)
@@ -229,11 +266,14 @@ class HeterogeneousCoFlowController:
             t_h2d0 = time.perf_counter()
             hist_wires = list(self._latent_hist)
             self.wire_bytes_sent.append(sum(w.wire_bytes() for w in hist_wires))
-            lat_seq = unpack_wire_sequence_to_device(
-                hist_wires,
-                device=self.policy_device,
-                non_blocking=True,
-            )
+            if self.delta_codec is not None:
+                lat_seq = torch.stack(list(self._decoded_hist), dim=1)
+            else:
+                lat_seq = unpack_wire_sequence_to_device(
+                    hist_wires,
+                    device=self.policy_device,
+                    non_blocking=True,
+                )
             st_seq = torch.stack(list(self._state_hist), dim=1).to(
                 device=self.policy_device, dtype=torch.float32, non_blocking=True
             )
@@ -299,7 +339,7 @@ class HeterogeneousCoFlowController:
             if self.wire_bytes_sent
             else float(self.cpu_encoder.cfg.packet_bytes())
         )
-        return {
+        out_tel: dict[str, Any] = {
             "e2e_mean_ms": round(mean_e2e, 3),
             "e2e_p50_ms": round(float(np.percentile(e2e, 50)), 3),
             "e2e_p95_ms": round(float(np.percentile(e2e, 95)), 3),
@@ -318,8 +358,18 @@ class HeterogeneousCoFlowController:
             "packet_bytes": int(self.cpu_encoder.cfg.packet_bytes()),
             "wire_bytes_per_frame": int(round(wire_per_frame)),
             "raw_frame_bytes": int(self.cpu_encoder.cfg.raw_frame_bytes()),
-            "compression_ratio": round(float(self.cpu_encoder.cfg.compression_ratio()), 2),
+            "compression_ratio": round(
+                float(self.cpu_encoder.cfg.raw_frame_bytes()) / max(1.0, wire_per_frame), 2
+            ),
         }
+        if self.delta_codec is not None:
+            d_stats = self.delta_codec.stats()
+            out_tel["delta_codec"] = d_stats
+            out_tel["wire_bytes_per_frame"] = int(round(float(d_stats["mean_wire_bytes"])))
+            out_tel["compression_ratio"] = round(
+                float(self.cpu_encoder.cfg.raw_frame_bytes()) / max(1.0, float(d_stats["mean_wire_bytes"])), 2
+            )
+        return out_tel
 
 
 def _extract_raw_img_and_state(
@@ -363,6 +413,7 @@ def evaluate_heterogeneous_env(
     mode: str = "sync_cpu_gpu",
     cpu_threads: int = 8,
     stress_cfg: Sim2RealStressConfig | None = None,
+    delta_codec: PredictiveDeltaWireCodec | None = None,
 ) -> list[dict[str, Any]]:
     """Closed-loop multi-seed eval for CPU-Compressed + GPU LatentCoFlowPolicy."""
     from lerobot.envs import close_envs, make_env, make_env_config
@@ -370,7 +421,8 @@ def evaluate_heterogeneous_env(
 
     torch.set_num_threads(cpu_threads)
     dev = next(latent_policy.parameters()).device
-    latent_policy.eval()
+    if hasattr(latent_policy, "eval"):
+        latent_policy.eval()
 
     env_cfg = make_env_config(env_type, task=env_task)
     envs = make_env(env_cfg, n_envs=1, use_async_envs=False)
@@ -379,7 +431,12 @@ def evaluate_heterogeneous_env(
     max_steps = int(env.call("_max_episode_steps")[0])
 
     controller = HeterogeneousCoFlowController(
-        cpu_encoder, latent_policy, infer_cfg, mode=mode, cpu_threads=cpu_threads
+        cpu_encoder,
+        latent_policy,
+        infer_cfg,
+        mode=mode,
+        cpu_threads=cpu_threads,
+        delta_codec=delta_codec,
     )
     results: list[dict[str, Any]] = []
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
