@@ -27,6 +27,7 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
         "MPLCONFIGDIR": str(cache_root / "matplotlib"),
         "XDG_CACHE_HOME": str(cache_root / "xdg"),
         "LIBERO_CONFIG_PATH": str(cache_root / "libero"),
+        "OPENVINO_TELEMETRY_OPTOUT": "1",
     }
     # Headless EGL rendering is Linux-only; on Windows MuJoCo uses native WGL/glfw and
     # setting MUJOCO_GL=egl raises RuntimeError on import.
@@ -41,7 +42,12 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
         )
     for key, val in env_defaults.items():
         os.environ.setdefault(key, val)
-        if key not in ("MUJOCO_GL", "PYOPENGL_PLATFORM", "MUJOCO_EGL_DEVICE_ID"):
+        if key not in (
+            "MUJOCO_GL",
+            "PYOPENGL_PLATFORM",
+            "MUJOCO_EGL_DEVICE_ID",
+            "OPENVINO_TELEMETRY_OPTOUT",
+        ):
             Path(os.environ[key]).mkdir(parents=True, exist_ok=True)
 
     _ensure_libero_config(Path(os.environ["LIBERO_CONFIG_PATH"]))

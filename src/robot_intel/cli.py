@@ -38,13 +38,21 @@ def _cmd_doctor() -> int:
         info["cuda_version"] = torch.version.cuda
 
     packages = {}
-    for mod in ("lerobot", "gym_pusht", "gym_aloha", "mujoco", "libero", "tensorboard", "wandb"):
+    for mod in ("lerobot", "gym_pusht", "gym_aloha", "mujoco", "libero", "tensorboard", "wandb", "openvino", "nncf"):
         try:
             loaded = importlib.import_module(mod)
             packages[mod] = getattr(loaded, "__version__", "installed")
         except ImportError:
             packages[mod] = "not installed"
     info["packages"] = packages
+    try:
+        from robot_intel.coflow.openvino_compressor import probe_openvino_devices
+
+        ov_info = probe_openvino_devices()
+        if ov_info.get("openvino_available"):
+            info["openvino_devices"] = ov_info.get("devices", {})
+    except Exception:
+        pass
 
     print(json.dumps(info, indent=2))
     return 0

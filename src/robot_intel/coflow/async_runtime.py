@@ -78,12 +78,20 @@ class HeterogeneousCoFlowController:
         self.wire_bytes_sent: list[int] = []
         self.cpu_encode_calls: int = 0
 
-        # Async worker state (for mode == "async_pipelined")
+        self._use_native_ov_async = (
+            self.mode == "async_pipelined"
+            and self._n_cams == 1
+            and hasattr(self.cpu_encoder, "start_async")
+            and hasattr(self.cpu_encoder, "wait_async_wire")
+        )
+        self._ov_async_t0: float = 0.0
+
+        # Async worker state (for mode == "async_pipelined" when not using native OpenVINO C++ async)
         self._req_q: queue.Queue[list[torch.Tensor] | None] = queue.Queue(maxsize=2)
         self._res_q: queue.Queue[tuple[list[PackedLatentWire], float]] = queue.Queue(maxsize=2)
         self._worker: threading.Thread | None = None
         self._pending_async = False
-        if self.mode == "async_pipelined":
+        if self.mode == "async_pipelined" and not self._use_native_ov_async:
             self._start_worker()
 
     def _encode_frames_to_wires(self, frames: list[torch.Tensor]) -> tuple[list[PackedLatentWire], float]:
@@ -109,6 +117,8 @@ class HeterogeneousCoFlowController:
         self._worker.start()
 
     def close(self) -> None:
+        if self._use_native_ov_async and hasattr(self.cpu_encoder, "cancel_async"):
+            self.cpu_encoder.cancel_async()
         if self._worker is not None:
             self._req_q.put(None)
             self._worker.join(timeout=2.0)
@@ -119,6 +129,8 @@ class HeterogeneousCoFlowController:
         self._state_hist.clear()
         self._action_queue.clear()
         self._prev_tail_norm = None
+        if self._use_native_ov_async and hasattr(self.cpu_encoder, "cancel_async"):
+            self.cpu_encoder.cancel_async()
         # Drain any stale async items
         while not self._res_q.empty():
             try:
@@ -146,10 +158,14 @@ class HeterogeneousCoFlowController:
         return len(self._action_queue) <= self._t_obs
 
     def submit_async_frame(self, img_cpu: torch.Tensor | list[torch.Tensor]) -> None:
-        """Prefetch/compress next camera frame(s) on background CPU worker thread."""
+        """Prefetch/compress next camera frame(s) on background CPU/OpenVINO worker."""
         if self.mode == "async_pipelined" and not self._pending_async and self.needs_encode_next_step():
             frames = img_cpu if isinstance(img_cpu, list) else [img_cpu]
-            self._req_q.put(frames)
+            if self._use_native_ov_async:
+                self._ov_async_t0 = time.perf_counter()
+                self.cpu_encoder.start_async(frames[0])  # type: ignore[attr-defined]
+            else:
+                self._req_q.put(frames)
             self._pending_async = True
 
     @torch.inference_mode()
@@ -173,11 +189,22 @@ class HeterogeneousCoFlowController:
         )
         if must_encode:
             if self.mode == "async_pipelined":
-                if not self._pending_async:
-                    self._req_q.put(frames)
-                    self._pending_async = True
-                wires, enc_ms = self._res_q.get()
-                self._pending_async = False
+                if self._use_native_ov_async:
+                    if not self._pending_async:
+                        self._ov_async_t0 = time.perf_counter()
+                        self.cpu_encoder.start_async(frames[0])  # type: ignore[attr-defined]
+                        self._pending_async = True
+                    pin = self.policy_device.type == "cuda"
+                    wire = self.cpu_encoder.wait_async_wire(pin_memory=pin)  # type: ignore[attr-defined]
+                    enc_ms = (time.perf_counter() - self._ov_async_t0) * 1000.0
+                    wires = [wire]
+                    self._pending_async = False
+                else:
+                    if not self._pending_async:
+                        self._req_q.put(frames)
+                        self._pending_async = True
+                    wires, enc_ms = self._res_q.get()
+                    self._pending_async = False
             else:
                 wires, enc_ms = self._encode_frames_to_wires(frames)
             self.cpu_encode_ms.append(enc_ms)

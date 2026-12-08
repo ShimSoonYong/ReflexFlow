@@ -1240,6 +1240,32 @@ class DeployedCPUEncoder(nn.Module):
     def forward(self, img_cpu: torch.Tensor) -> LatentPacket:
         return self.encode(img_cpu, apply_transport_quant=True)
 
+    def export_openvino(
+        self,
+        output_dir: str | Path,
+        *,
+        device: str = "CPU",
+        precision: str = "int8",
+        core_type: str = "PCORE_ONLY",
+        num_threads: int = 6,
+        calibration_images: Any = None,
+    ) -> tuple[Any, dict[str, Any]]:
+        """Export this deployed encoder to OpenVINO 2026 IR + optional NNCF Static INT8."""
+        from robot_intel.coflow.openvino_compressor import (
+            OpenVINOExportConfig,
+            export_to_openvino_ir,
+        )
+
+        ov_cfg = OpenVINOExportConfig(
+            device=device,
+            precision=precision,
+            core_type=core_type,
+            num_threads=num_threads,
+        )
+        return export_to_openvino_ir(
+            self, output_dir, ov_cfg, calibration_images=calibration_images
+        )
+
     def save_pretrained(self, save_dir: str | Path) -> Path:
         out = Path(save_dir)
         out.mkdir(parents=True, exist_ok=True)

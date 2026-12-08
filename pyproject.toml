@@ -33,6 +33,10 @@ dev = [
     "pytest-cov>=6.0",
     "ruff>=0.9",
 ]
+openvino = [
+    "nncf>=2.15",
+    "openvino>=2025.0",
+]
 cu128 = [
     "torch>=2.6",
     "torchvision>=0.21",
@@ -46,7 +50,7 @@ cpu = [
 robot-intel = "robot_intel.cli:main"
 
 [tool.uv]
-default-groups = ["dev", "cu128"]
+default-groups = ["dev", "cu128", "openvino"]
 conflicts = [
     [
         { group = "cpu" },
