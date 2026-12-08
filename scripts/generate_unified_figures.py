@@ -218,6 +218,136 @@ def _plot_cpu_zip_rdc_vla(root: Path, fig_dir: Path) -> None:
     plt.close(fig)
 
 
+def _plot_v2_sota_and_openvino(root: Path, fig_dir: Path) -> None:
+    v2_root = root / "results" / "cpu_zip" / "v2_sota"
+    ov_data = _read_json(v2_root / "openvino_cpu_benchmark.json")
+    s2_mid2 = _read_json(v2_root / "v2_base_int8__2r_mid2_DA_N8" / "aggregate.json")
+    s2_1nfe = _read_json(v2_root / "v2_base_int8__2r_1nfe_N1" / "aggregate.json")
+    s1_mid2 = _read_json(v2_root / "v2_base_int8__s1_mid2_DA_N8" / "aggregate.json")
+    if ov_data is None or s2_mid2 is None or s2_1nfe is None:
+        return
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.95), constrained_layout=True)
+
+    # Panel (a): PushT 3-Seed SOTA Progression (0 MB GPU Vision)
+    cl = ov_data.get("closed_loop_parity", {})
+    bars: list[tuple[str, float, float, str, str]] = [
+        ("v1\nint8", 17.3, 5.2, "#95A5A6", "135 Hz"),
+        ("v1 KD\nfp16", 21.3, 4.1, "#7F8C8D", "134 Hz"),
+        (
+            "v2 1N\nPT",
+            float(s2_1nfe["success_rate"]) * 100.0,
+            float(s2_1nfe.get("success_rate_std", 0.0)) * 100.0,
+            "#2980B9",
+            f"{float(s2_1nfe['telemetry']['control_hz']):.0f} Hz",
+        ),
+    ]
+    if s1_mid2 is not None:
+        bars.append(
+            (
+                "v2 S1\nMid2",
+                float(s1_mid2["success_rate"]) * 100.0,
+                float(s1_mid2.get("success_rate_std", 0.0)) * 100.0,
+                "#5499C7",
+                f"{float(s1_mid2['telemetry']['control_hz']):.0f} Hz",
+            )
+        )
+    if "ov_cpu_int8_pcore_1nfe" in cl:
+        r = cl["ov_cpu_int8_pcore_1nfe"]
+        bars.append(("v2 1N\nOV-I8", float(r["sr_pct"]), float(r["sr_std_pct"]), "#16A085", f"{float(r['control_hz']):.0f} Hz"))
+    if "ov_cpu_fp32_pcore_1nfe" in cl:
+        r = cl["ov_cpu_fp32_pcore_1nfe"]
+        bars.append(("v2 1N\nOV-F32", float(r["sr_pct"]), float(r["sr_std_pct"]), "#117A65", f"{float(r['control_hz']):.0f} Hz"))
+    bars.append(
+        (
+            "v2 Mid2\nDA-N8",
+            float(s2_mid2["success_rate"]) * 100.0,
+            float(s2_mid2.get("success_rate_std", 0.0)) * 100.0,
+            "#1F618D",
+            f"{float(s2_mid2['telemetry']['control_hz']):.0f} Hz",
+        )
+    )
+
+    bx = np.arange(len(bars))
+    vals = [b[1] for b in bars]
+    errs = [b[2] for b in bars]
+    cols = [b[3] for b in bars]
+    ax1.bar(bx, vals, yerr=errs, capsize=2.5, color=cols, width=0.60, edgecolor="#1B2631", linewidth=0.4)
+    ax1.axhline(55.3, color="#D35400", linestyle="--", linewidth=1.1, label="Bare-GPU CoFlow 1-NFE (55.3%)")
+    ax1.axhline(66.0, color="#8E44AD", linestyle=":", linewidth=1.2, label="Hub DDIM-25 263M (66.0%, 19.5 Hz)")
+    for i, (_lbl, val, err, _col, hz_s) in enumerate(bars):
+        ax1.text(
+            i,
+            val + err + 1.8,
+            f"{val:.1f}%\n{hz_s}",
+            ha="center",
+            va="bottom",
+            fontsize=5.6,
+            color="#1B2631",
+            fontweight="bold" if i >= len(bars) - 2 else "normal",
+        )
+    ax1.set_xticks(bx)
+    ax1.set_xticklabels([b[0] for b in bars], fontsize=6.4)
+    ax1.set_ylabel("PushT-v0 3-Seed SR (%)")
+    ax1.set_ylim(0, 102)
+    ax1.set_title("(a) CoFlow-Zip v2 PushT SOTA (674 B int8)", fontsize=8.5)
+    ax1.grid(axis="y", linestyle=":", alpha=0.45)
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.0)
+
+    # Panel (b): Intel Core Ultra 9 OpenVINO 2026 Acceleration across 96p / 240p / 480p
+    micro = [r for r in ov_data.get("micro_benchmarks", []) if r.get("arch") == "repdw_v2_fused" and "error" not in r]
+    res_list = ([96, 96], [240, 320], [480, 640])
+    res_lbls = ["96x96\n(PushT)", "240x320\n(Mid-Res)", "480x640\n(ALOHA 480p)"]
+    backend_specs = [
+        ("pytorch_fp32", "PyTorch FP32", "#C0392B"),
+        ("ov_cpu_fp32_pcore", "OV CPU FP32 (P-Core)", "#2980B9"),
+        ("ov_cpu_int8_pcore", "OV CPU INT8 (P-Core)", "#117A65"),
+        ("ov_cpu_int8_anycore", "OV CPU INT8 (Any)", "#7DCEA0"),
+        ("ov_gpu_int8", "OV Intel iGPU INT8", "#8E44AD"),
+    ]
+    gx = np.arange(len(res_list))
+    bw = 0.155
+    offsets = np.linspace(-2 * bw, 2 * bw, len(backend_specs))
+    pt_means: dict[int, float] = {}
+    for bi, (bkey, blbl, bcol) in enumerate(backend_specs):
+        ys = []
+        for ri, hw in enumerate(res_list):
+            rec = next((r for r in micro if r.get("hw") == hw and r.get("backend") == bkey), None)
+            val = float(rec["mean_ms"]) if rec is not None else 0.0
+            ys.append(val)
+            if bkey == "pytorch_fp32":
+                pt_means[ri] = val
+        rects = ax2.bar(gx + offsets[bi], ys, width=bw, color=bcol, label=blbl, edgecolor="#1B2631", linewidth=0.35)
+        if bkey == "ov_cpu_int8_pcore":
+            for ri, rect in enumerate(rects):
+                if ys[ri] > 0 and pt_means.get(ri, 0.0) > 0:
+                    sp = pt_means[ri] / ys[ri]
+                    ax2.annotate(
+                        f"{sp:.1f}x",
+                        xy=(rect.get_x() + rect.get_width() / 2.0, ys[ri]),
+                        xytext=(rect.get_x() + rect.get_width() / 2.0, ys[ri] * 1.48),
+                        ha="center",
+                        va="bottom",
+                        fontsize=6.0,
+                        fontweight="bold",
+                        color="#117A65",
+                        arrowprops={"arrowstyle": "-", "color": "#117A65", "lw": 0.6},
+                        bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.85},
+                    )
+
+    ax2.set_yscale("log")
+    ax2.set_ylim(0.5, 34.0)
+    ax2.set_xticks(gx)
+    ax2.set_xticklabels(res_lbls, fontsize=6.6)
+    ax2.set_ylabel("Single-Frame Latency (ms, log)")
+    ax2.set_title("(b) OpenVINO 2026 Acceleration (RepDW-v2)", fontsize=8.5)
+    ax2.grid(axis="y", linestyle=":", alpha=0.45)
+    ax2.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=5.8, ncol=1)
+
+    fig.savefig(fig_dir / "fig_v2_sota_openvino.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> int:
     root = project_root()
     fig_dir = root / "paper" / "figures"
@@ -225,6 +355,7 @@ def main() -> int:
     _copy_legacy_figures(root, fig_dir)
     _plot_vram_scaling(root, fig_dir)
     _plot_cpu_zip_rdc_vla(root, fig_dir)
+    _plot_v2_sota_and_openvino(root, fig_dir)
     pdfs = sorted(p.name for p in fig_dir.glob("*.pdf"))
     print(f"Prepared {len(pdfs)} figures in {fig_dir}: {', '.join(pdfs)}")
     return 0

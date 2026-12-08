@@ -10,9 +10,13 @@
 \toprule
 \textbf{Native 480p Arm} & \textbf{SR (\%)} & \textbf{MaxR} & \textbf{Hz} & \textbf{VRAM (MB)} & \textbf{Bytes} \\
 \midrule
-aloha\_480p\_naive\_mse\_ae\_\_base\_DA\_N8 & $0.0 \pm 0.0$ & $0.12$ & 682.5 & 67.2 & 1,344 \\
-aloha\_480p\_tf\_frozen\_r18\_\_base\_DA\_N8 & $5.0 \pm 4.1$ & $0.77$ & 257.8 & 67.2 & 1,344 \\
-aloha\_480p\_tf\_haar\_\_base\_DA\_N8 & $0.0 \pm 0.0$ & $0.00$ & 835.6 & 67.0 & 1,344 \\
+\textit{Ref: Pretrained Hub ACT (51.6M, GPU R18, 480p)} & $16.7 \pm 12.5$ & $1.68$ & 172.0 & 257.0 & Raw \\
+\midrule
+Training-Free Haar 480p (0\,MB vision) & $0.0 \pm 0.0$ & $0.00$ & 835.6 & 67.0 & 1,344 \\
+Training-Free Frozen ResNet-18 480p & $5.0 \pm 4.1$ & $0.77$ & 257.8 & 67.2 & 1,344 \\
+Na\"{\i}ve MSE Autoencoder 480p & $0.0 \pm 0.0$ & $0.12$ & 682.5 & 67.2 & 1,344 \\
+\textbf{\coflowzip{}-v2 Stage-B 480p (RepDW+KD)} & $\mathbf{21.7 \pm 11.8}$ & $2.23$ & 495.8 & 67.9 & 1,344 \\
+\coflowzip{}-v2 Stage-AB Joint 480p & $15.0 \pm 8.2$ & $2.12$ & 508.4 & 111.4 & 1,344 \\
 \bottomrule
 \end{tabular}
 }
