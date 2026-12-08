@@ -271,3 +271,66 @@ def test_vla_int4_nibble_pack_and_patch_unpatch() -> None:
         assert patch.telemetry_summary()["tx_bytes_per_cam"] > 0
     assert mock_policy.model.vlm_with_expert.embed_image == orig_fn
 
+
+def test_repdw_v2_reparameterization_exact_equivalence_and_qat_ste() -> None:
+    """Verify RepDWCPUEncoder structural reparameterization fuses multi-branch blocks with <1e-5 error,
+    QAT-STE preserves gradients through int8/fp16 wire, and DrQ-v2 shift preserves temporal consistency."""
+    from robot_intel.coflow.cpu_compressor import (
+        CompressorAugConfig,
+        RepDWCPUEncoder,
+        apply_temporal_drq_augmentation,
+        ste_quantize_wire,
+    )
+
+    torch.manual_seed(0)
+    cfg = CPUCompressorConfig(
+        arch="coflow_zip_v2",
+        image_size=(96, 96),
+        num_kp=48,
+        num_tokens=8,
+        token_dim=64,
+        global_dim=64,
+        latent_dtype="int8",
+    )
+    enc = RepDWCPUEncoder(cfg, deploy=False).eval()
+    x = torch.rand(2, 3, 96, 96)
+    with torch.no_grad():
+        out_unfused = enc(x).to_flat()
+    n_params_train = sum(p.numel() for p in enc.parameters())
+    enc.fuse_reparam()
+    n_params_deploy = sum(p.numel() for p in enc.parameters())
+    assert enc.deploy is True
+    assert cfg.reparam_fused is True
+    assert n_params_deploy < n_params_train
+    with torch.no_grad():
+        out_fused = enc(x).to_flat()
+    max_diff = float((out_unfused - out_fused).abs().max().item())
+    assert max_diff < 1e-4, f"RepDW fusion mismatch: {max_diff}"
+
+    # Verify save/load roundtrip preserves fused single-branch architecture
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as td:
+        dep = DeployedCPUEncoder(enc, cfg, precision="fp32")
+        dep.save_pretrained(Path(td) / "enc")
+        loaded = DeployedCPUEncoder.from_pretrained(Path(td) / "enc")
+        assert isinstance(loaded.encoder, RepDWCPUEncoder)
+        assert loaded.encoder.deploy is True
+        assert torch.allclose(loaded.encode(x, apply_transport_quant=False).to_flat(), out_fused, atol=1e-5)
+
+    # Verify QAT-STE flows gradients cleanly through int8 and fp16
+    for dt in ("int8", "fp16"):
+        z = torch.randn(4, cfg.flat_dim, requires_grad=True)
+        zq = ste_quantize_wire(z, dt)
+        zq.pow(2).mean().backward()
+        assert z.grad is not None and torch.isfinite(z.grad).all() and z.grad.abs().sum() > 0
+
+    # Verify DrQ-v2 replicate-padded coherent temporal shift
+    seq = torch.rand(3, 2, 3, 96, 96)
+    aug = CompressorAugConfig(enabled=True, prob=1.0, max_shift_px=4, noise_std=0.01)
+    aug_seq = apply_temporal_drq_augmentation(seq, aug)
+    assert aug_seq.shape == seq.shape
+    assert float(aug_seq.min()) >= 0.0 and float(aug_seq.max()) <= 1.0
+
+

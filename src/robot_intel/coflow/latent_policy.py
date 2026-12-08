@@ -34,8 +34,11 @@ from robot_intel.coflow.cpu_compressor import (
     CPUCompressorConfig,
     DeployedCPUEncoder,
     DWConvCPUEncoder,
-    apply_stage_a_augmentation,
+    RepDWCPUEncoder,
+    apply_temporal_drq_augmentation,
+    encode_dataset_with_cpu_compressor,
     load_image_dataset,
+    ste_quantize_wire,
 )
 from robot_intel.coflow.model import SinusoidalTimeEmbed
 from robot_intel.data_subsets import select_episode_indices
@@ -685,10 +688,16 @@ def train_latent_coflow_reflow(
     batch_size: int = 128,
     lr: float = 1.5e-4,
     teacher_ode_steps: int = 4,
+    real_anchor_weight: float = 0.25,
+    t0_prob: float = 0.35,
     drop_n_last_frames: int = 7,
     device: str = "cuda",
 ) -> tuple[LatentCoFlowPolicy, dict[str, Any]]:
-    """Ultra-fast Stage-2 Latent 2-Rectification (CoFlow-Zip-2R) straightening 1-NFE ODE paths."""
+    """Stage-2 Real-Anchored Latent 2-Rectification (CoFlow-Zip-2R) straightening 1-NFE ODE paths.
+
+    Combines deterministic teacher couplings (x0, T(x0 | z)) with a real-data OT-CFM anchor
+    (`real_anchor_weight`) to prevent teacher smoothing drift while enforcing straight t=0 flows.
+    """
     torch.manual_seed(seed + 1000)
     np.random.seed(seed + 1000)
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
@@ -730,11 +739,11 @@ def train_latent_coflow_reflow(
     last_loss = 0.0
 
     for step in range(1, steps + 1):
-        lat_b, st_b, _ = sampler.sample(batch_size)
+        lat_b, st_b, act_b = sampler.sample(batch_size)
         b = lat_b.shape[0]
         x0 = torch.randn((b, cfg.horizon, cfg.action_dim), device=dev, dtype=torch.float32)
 
-        # Generate deterministic teacher coupling (x0, T(x0 | z)) strictly in latent space!
+        # Generate deterministic teacher coupling (x0, T(x0 | z)) strictly in latent space
         with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
             cond_t = teacher.encode_observations(lat_b, st_b, training=False)
             x = x0.to(cond_t.dtype)
@@ -746,9 +755,9 @@ def train_latent_coflow_reflow(
                 x = x + dt * v2
             a1_hat = x.to(torch.float32)
 
-        # Mix uniform t with t=0 emphasis for sharp 1-NFE straight trajectories
+        # Mix uniform t with strong t=0 emphasis for sharp 1-NFE straight trajectories
         t = torch.rand(b, device=dev)
-        t = torch.where(torch.rand(b, device=dev) < 0.25, torch.zeros_like(t), t).clamp(0.0, 1.0 - 1e-4)
+        t = torch.where(torch.rand(b, device=dev) < t0_prob, torch.zeros_like(t), t).clamp(0.0, 1.0 - 1e-4)
         tv = t.view(b, 1, 1)
         xt = (1.0 - tv) * x0 + tv * a1_hat
         targ_v = a1_hat - x0
@@ -762,6 +771,22 @@ def train_latent_coflow_reflow(
                 loss = loss + cfg.vel_consistency_weight * F.mse_loss(
                     pred_v[:, 1:] - pred_v[:, :-1], targ_v[:, 1:] - targ_v[:, :-1]
                 )
+            # Real-data OT-CFM anchor prevents teacher smoothing drift during reflow
+            if real_anchor_weight > 0.0:
+                a1_real = student.normalize_action(act_b)
+                x0_r = torch.randn_like(a1_real)
+                t_r = torch.rand(b, device=dev)
+                t_r = torch.where(torch.rand(b, device=dev) < 0.25, torch.zeros_like(t_r), t_r).clamp(0.0, 1.0 - 1e-4)
+                tv_r = t_r.view(b, 1, 1)
+                xt_r = (1.0 - tv_r) * x0_r + tv_r * a1_real
+                targ_vr = a1_real - x0_r
+                pred_vr = student.predict_velocity(xt_r, t_r, cond_s)
+                l_anc = F.mse_loss(pred_vr, targ_vr)
+                if cfg.vel_consistency_weight > 0.0 and cfg.horizon > 1:
+                    l_anc = l_anc + cfg.vel_consistency_weight * F.mse_loss(
+                        pred_vr[:, 1:] - pred_vr[:, :-1], targ_vr[:, 1:] - targ_vr[:, :-1]
+                    )
+                loss = loss + real_anchor_weight * l_anc
         loss.backward()
         torch.nn.utils.clip_grad_norm_(student.parameters(), 1.0)
         opt.step()
@@ -786,7 +811,8 @@ def train_latent_coflow_reflow(
         "train_wall_seconds": round(wall, 2),
         "peak_train_mem_gb": round(peak_gb, 4),
         "final_loss": round(last_loss, 6),
-        "stage": "stage2_latent_2r_reflow",
+        "real_anchor_weight": real_anchor_weight,
+        "stage": "stage2_latent_2r_reflow_anchored",
     }
     (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return ema_student, meta
@@ -812,15 +838,19 @@ def train_joint_coflow_zip(
     drop_n_last_frames: int = 7,
     use_bf16: bool = True,
     aug: CompressorAugConfig | None = None,
+    qat_ste: bool = True,
+    reflow_steps: int = 0,
+    reflow_anchor_weight: float = 0.25,
     device: str = "cuda",
     log_freq: int = 2000,
 ) -> tuple[DeployedCPUEncoder, LatentCoFlowPolicy, dict[str, Any]]:
-    """Stage-AB end-to-end joint alignment of DWConvCPUEncoder + LatentCoFlowPolicy.
+    """Stage-AB end-to-end joint alignment of CPU encoder (DWConv or RepDW v2) + LatentCoFlowPolicy.
 
-    Fine-tunes the lightweight (~350K param) DWConv visual compressor jointly with the GPU
-    rectified-flow policy under photometric + spatial-jitter augmentation, closing the frozen
-    Stage-A representation gap while exporting a 100% CPU-only `DeployedCPUEncoder` (0 GPU vision
-    VRAM at deployment).
+    Co-adapts the lightweight CPU visual compressor jointly with the GPU rectified-flow policy
+    under DrQ-v2 temporally-consistent replicate-padded random shift, photometric/sensor jitter,
+    and Quantization-Aware Straight-Through Estimation (QAT-STE) for exact wire fidelity, then
+    fuses RepDW branches into single-branch CPU convolutions (`0 MB` GPU vision VRAM at runtime)
+    and optionally runs Stage-2 Real-Anchored Latent 2-Rectification (`reflow_steps > 0`).
     """
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -830,8 +860,12 @@ def train_joint_coflow_zip(
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
     ds = load_image_dataset(repo_id, image_key, resize_hw=resize_hw)
 
-    encoder = DWConvCPUEncoder(comp_cfg).to(dev)
-    if init_cpu_encoder is not None:
+    encoder: nn.Module = (
+        RepDWCPUEncoder(comp_cfg, deploy=False).to(dev)
+        if comp_cfg.arch == "coflow_zip_v2"
+        else DWConvCPUEncoder(comp_cfg).to(dev)
+    )
+    if init_cpu_encoder is not None and type(init_cpu_encoder.encoder) is type(encoder):
         encoder.load_state_dict(init_cpu_encoder.encoder.state_dict(), strict=False)
     for p in encoder.parameters():
         p.requires_grad_(True)
@@ -924,15 +958,19 @@ def train_joint_coflow_zip(
         b_sz, t_obs = oi.shape
         imgs_flat = ds.get_images(oi.reshape(-1)).to(dev, dtype=torch.float32, non_blocking=True) / 255.0
         if aug_cfg.enabled:
-            imgs_flat, _ = apply_stage_a_augmentation(imgs_flat, imgs_flat, aug_cfg)
+            imgs_seq = imgs_flat.reshape(b_sz, t_obs, *imgs_flat.shape[1:])
+            imgs_seq = apply_temporal_drq_augmentation(imgs_seq, aug_cfg)
+            imgs_flat = imgs_seq.reshape(b_sz * t_obs, *imgs_flat.shape[1:])
         st_b = ds.states[torch.from_numpy(oi)].to(dev, non_blocking=True)
         act_b = ds.actions[torch.from_numpy(ai)].to(dev, non_blocking=True)
 
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(use_bf16 and dev.type == "cuda")):
             pkt = encoder(imgs_flat)
-            # Straight-through quantization noise if int8/fp16 transport is targeted
-            lat_flat = pkt.to_flat().reshape(b_sz, t_obs, -1)
+            lat_raw = pkt.to_flat()
+            if qat_ste:
+                lat_raw = ste_quantize_wire(lat_raw, comp_cfg.latent_dtype)
+            lat_flat = lat_raw.reshape(b_sz, t_obs, -1)
             loss, stats = policy.compute_loss(lat_flat, st_b, act_b)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(cur_enc_p + cur_pol_p, 1.0)
@@ -958,12 +996,45 @@ def train_joint_coflow_zip(
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    enc_cpu = copy.deepcopy(ema_encoder).to("cpu").eval().to(memory_format=torch.channels_last)
-    deployed = DeployedCPUEncoder(enc_cpu, comp_cfg, precision=comp_cfg.cpu_precision)
+    enc_cpu = copy.deepcopy(ema_encoder).to("cpu").eval()
+    export_cfg = copy.deepcopy(comp_cfg)
+    if isinstance(enc_cpu, RepDWCPUEncoder):
+        enc_cpu.fuse_reparam()
+        export_cfg.reparam_fused = True
+    enc_cpu = enc_cpu.to(memory_format=torch.channels_last)
+    deployed = DeployedCPUEncoder(enc_cpu, export_cfg, precision=export_cfg.cpu_precision)
     deployed.save_pretrained(out / "cpu_encoder")
     ema_policy.save_pretrained(out / "ema_checkpoint")
+
+    reflow_meta: dict[str, Any] | None = None
+    if reflow_steps > 0:
+        lds = encode_dataset_with_cpu_compressor(
+            deployed,
+            repo_id=repo_id,
+            image_key=image_key,
+            resize_hw=resize_hw,
+            batch_size=max(64, batch_size),
+            encode_on_gpu_if_avail=True,
+        )
+        _, reflow_meta = train_latent_coflow_reflow(
+            ema_policy,
+            lds,
+            out / "reflow_2r",
+            seed=seed,
+            steps=reflow_steps,
+            batch_size=128,
+            lr=1.5e-4,
+            teacher_ode_steps=4,
+            real_anchor_weight=reflow_anchor_weight,
+            drop_n_last_frames=drop_n_last_frames,
+            device=device,
+        )
+
     meta = {
-        "stage": "stage_ab_joint_coflow_zip",
+        "stage": "stage_ab_joint_coflow_zip_v2" if comp_cfg.arch == "coflow_zip_v2" else "stage_ab_joint_coflow_zip",
+        "arch": comp_cfg.arch,
+        "reparam_fused": bool(export_cfg.reparam_fused),
+        "qat_ste": bool(qat_ste),
         "cpu_encoder_params": sum(p.numel() for p in deployed.encoder.parameters()),
         "gpu_policy_params": sum(p.numel() for p in ema_policy.parameters()),
         "vision_params_on_gpu_at_inference": 0,
@@ -971,6 +1042,7 @@ def train_joint_coflow_zip(
         "peak_train_mem_gb": round(peak_gb, 4),
         "final_loss": round(last_stats.get("loss", 0.0), 6),
         "steps": steps,
+        "reflow_meta": reflow_meta,
     }
     (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return deployed, ema_policy, meta

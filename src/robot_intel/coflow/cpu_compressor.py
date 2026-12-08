@@ -55,12 +55,13 @@ from robot_intel.env_paths import local_dataset_root, project_root
 class CPUCompressorConfig:
     arch: str = "coflow_zip"
     # Supported: "tf_dct", "tf_haar", "tf_frozen_r18",
-    #            "naive_mse_ae", "coord_ae", "coflow_zip_nodec", "coflow_zip", "coflow_zip_kd"
+    #            "naive_mse_ae", "coord_ae", "coflow_zip_nodec",
+    #            "coflow_zip", "coflow_zip_kd", "coflow_zip_v2"
     image_size: tuple[int, int] = (96, 96)
     state_dim: int = 2
     action_dim: int = 2
     # Compact structured bottleneck dimensions
-    # Default: 48*2 + 8*64 + 64 = 672 floats -> 1,344 B (fp16) / 672 B (int8)
+    # Default: 48*2 + 8*64 + 64 = 672 floats -> 1,344 B (fp16) / 684 B (int8)
     num_kp: int = 48
     num_tokens: int = 8
     token_dim: int = 64
@@ -81,6 +82,8 @@ class CPUCompressorConfig:
     # CPU runtime execution precision ("fp32", "bf16", "int8")
     cpu_precision: str = "fp32"
     cpu_threads: int = 8
+    # Structural reparameterization deployment flag for `coflow_zip_v2`
+    reparam_fused: bool = False
 
     @property
     def flat_dim(self) -> int:
@@ -137,21 +140,23 @@ def apply_stage_a_augmentation(
     img_next: torch.Tensor,
     aug: CompressorAugConfig,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Apply matched spatial jitter + independent photometric/sensor noise to (img_t, img_next)."""
+    """Apply DrQ-v2 replicate-padded coherent random shift + photometric/sensor noise."""
     if not aug.enabled or aug.prob <= 0.0:
         return img_t, img_next
     b, _, h, w = img_t.shape
     dev = img_t.device
     mask = (torch.rand((b, 1, 1, 1), device=dev) < aug.prob).to(img_t.dtype)
 
-    if aug.max_shift_px > 0 and h > 2 * aug.max_shift_px and w > 2 * aug.max_shift_px:
-        dx = int(torch.randint(-aug.max_shift_px, aug.max_shift_px + 1, (1,)).item())
-        dy = int(torch.randint(-aug.max_shift_px, aug.max_shift_px + 1, (1,)).item())
-        if dx != 0 or dy != 0:
-            shifted_t = torch.roll(img_t, shifts=(dy, dx), dims=(-2, -1))
-            shifted_n = torch.roll(img_next, shifts=(dy, dx), dims=(-2, -1))
-            img_t = mask * shifted_t + (1.0 - mask) * img_t
-            img_next = mask * shifted_n + (1.0 - mask) * img_next
+    pad = int(aug.max_shift_px)
+    if pad > 0 and h > 2 * pad and w > 2 * pad:
+        padded_t = F.pad(img_t, (pad, pad, pad, pad), mode="replicate")
+        padded_n = F.pad(img_next, (pad, pad, pad, pad), mode="replicate")
+        dy = int(torch.randint(0, 2 * pad + 1, (1,)).item())
+        dx = int(torch.randint(0, 2 * pad + 1, (1,)).item())
+        shifted_t = padded_t[:, :, dy : dy + h, dx : dx + w]
+        shifted_n = padded_n[:, :, dy : dy + h, dx : dx + w]
+        img_t = mask * shifted_t + (1.0 - mask) * img_t
+        img_next = mask * shifted_n + (1.0 - mask) * img_next
 
     lo, hi = aug.gain_range
     gain = torch.empty((b, 1, 1, 1), device=dev, dtype=img_t.dtype).uniform_(lo, hi)
@@ -160,6 +165,79 @@ def apply_stage_a_augmentation(
     aug_t = (img_t * gain + bias + noise).clamp(0.0, 1.0)
     img_t = mask * aug_t + (1.0 - mask) * img_t
     return img_t, img_next
+
+
+def apply_temporal_drq_augmentation(
+    imgs: torch.Tensor,
+    aug: CompressorAugConfig,
+) -> torch.Tensor:
+    """DrQ-v2 temporally-consistent replicate-padded random shift + photometric/sensor jitter.
+
+    Args:
+        imgs: (B, T_obs, 3, H, W) float tensor in [0, 1].
+    Returns:
+        Augmented (B, T_obs, 3, H, W) float tensor in [0, 1] with identical spatial crop
+        across all T_obs frames per batch element (preserving keypoint velocity Delta p_t).
+    """
+    if not aug.enabled or aug.prob <= 0.0:
+        return imgs
+    b, t_obs, c, h, w = imgs.shape
+    dev = imgs.device
+    dt = imgs.dtype
+    mask = (torch.rand((b, 1, 1, 1, 1), device=dev) < aug.prob).to(dt)
+
+    pad = int(aug.max_shift_px)
+    if pad > 0 and h > 2 * pad and w > 2 * pad:
+        flat = imgs.reshape(b * t_obs, c, h, w)
+        padded = F.pad(flat, (pad, pad, pad, pad), mode="replicate").reshape(
+            b, t_obs, c, h + 2 * pad, w + 2 * pad
+        )
+        # Per-sample coherent shift across T_obs using grid_sample (fast & fully vectorized on GPU)
+        shift_y = torch.randint(-pad, pad + 1, (b,), device=dev, dtype=torch.float32)
+        shift_x = torch.randint(-pad, pad + 1, (b,), device=dev, dtype=torch.float32)
+        ys = torch.linspace(-1.0, 1.0, h + 2 * pad, device=dev)[pad : pad + h]
+        xs = torch.linspace(-1.0, 1.0, w + 2 * pad, device=dev)[pad : pad + w]
+        gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+        step_y = 2.0 / float(h + 2 * pad - 1)
+        step_x = 2.0 / float(w + 2 * pad - 1)
+        grid = torch.stack(
+            [
+                gx.unsqueeze(0) + shift_x.view(b, 1, 1) * step_x,
+                gy.unsqueeze(0) + shift_y.view(b, 1, 1) * step_y,
+            ],
+            dim=-1,
+        )  # (B, H, W, 2)
+        grid_rep = grid.unsqueeze(1).expand(b, t_obs, h, w, 2).reshape(b * t_obs, h, w, 2)
+        cropped = F.grid_sample(
+            padded.reshape(b * t_obs, c, h + 2 * pad, w + 2 * pad).to(torch.float32),
+            grid_rep,
+            mode="bilinear",
+            padding_mode="border",
+            align_corners=True,
+        ).to(dt).reshape(b, t_obs, c, h, w)
+        imgs = mask * cropped + (1.0 - mask) * imgs
+
+    # Coherent photometric gain/bias across T_obs + independent per-frame sensor noise
+    lo, hi = aug.gain_range
+    gain = torch.empty((b, 1, 1, 1, 1), device=dev, dtype=dt).uniform_(lo, hi)
+    bias = torch.randn((b, 1, 1, 1, 1), device=dev, dtype=dt) * aug.bias_std
+    noise = torch.randn_like(imgs) * aug.noise_std
+    aug_imgs = (imgs * gain + bias + noise).clamp(0.0, 1.0)
+    return mask * aug_imgs + (1.0 - mask) * imgs
+
+
+def ste_quantize_wire(flat: torch.Tensor, dtype: str) -> torch.Tensor:
+    """Quantization-Aware Straight-Through Estimator (QAT-STE) for wire precision ('fp32','fp16','int8')."""
+    if dtype == "fp32":
+        return flat
+    if dtype == "fp16":
+        q = flat.to(torch.float16).to(flat.dtype)
+        return flat + (q - flat).detach()
+    if dtype == "int8":
+        q_i8, sc = quantize_flat_int8(flat)
+        dq = dequantize_flat_int8(q_i8, sc).to(flat.dtype)
+        return flat + (dq - flat).detach()
+    raise ValueError(f"Unsupported wire dtype for STE: {dtype}")
 
 
 @dataclass
@@ -739,6 +817,191 @@ class DWConvCPUEncoder(nn.Module):
         return self.bottleneck(f_fine, f_coarse)
 
 
+class RepDWBlock(nn.Module):
+    """MobileOne/RepViT-style Structurally Reparameterized Depthwise-Separable Block (GroupNorm-safe).
+
+    Training mode (`deploy=False`):
+      - Spatial mixer: parallel 3x3 DWConv + 1x1 DWConv + identity (when stride==1) -> GroupNorm -> SiLU
+      - Channel mixer: parallel dual 1x1 PWConvs -> GroupNorm -> SiLU
+    Deployment mode (`deploy=True`, via `fuse_reparam()`):
+      - Collapses strictly algebraically into ONE fused 3x3 DWConv and ONE fused 1x1 PWConv
+        with zero approximation error (<1e-5) and zero branch memory-access overhead on CPU.
+    """
+
+    def __init__(self, in_ch: int, out_ch: int, stride: int = 1, *, deploy: bool = False) -> None:
+        super().__init__()
+        self.in_ch = in_ch
+        self.out_ch = out_ch
+        self.stride = stride
+        self.deploy = deploy
+        self.use_id = stride == 1
+        self.use_res = stride == 1 and in_ch == out_ch
+
+        if deploy:
+            self.dw_fused = nn.Conv2d(in_ch, in_ch, 3, stride=stride, padding=1, groups=in_ch, bias=True)
+            self.pw_fused = nn.Conv2d(in_ch, out_ch, 1, bias=True)
+            self.dw_3x3 = None
+            self.dw_1x1 = None
+            self.pw_a = None
+            self.pw_b = None
+        else:
+            self.dw_fused = None
+            self.pw_fused = None
+            self.dw_3x3 = nn.Conv2d(in_ch, in_ch, 3, stride=stride, padding=1, groups=in_ch, bias=True)
+            self.dw_1x1 = nn.Conv2d(in_ch, in_ch, 1, stride=stride, padding=0, groups=in_ch, bias=True)
+            self.pw_a = nn.Conv2d(in_ch, out_ch, 1, bias=True)
+            self.pw_b = nn.Conv2d(in_ch, out_ch, 1, bias=True)
+            # Initialize secondary branch small for clean residual start
+            nn.init.normal_(self.dw_1x1.weight, std=0.02)
+            nn.init.zeros_(self.dw_1x1.bias)
+            nn.init.normal_(self.pw_b.weight, std=0.02)
+            nn.init.zeros_(self.pw_b.bias)
+
+        self.gn1 = nn.GroupNorm(min(8, in_ch), in_ch)
+        self.gn2 = nn.GroupNorm(min(8, out_ch), out_ch)
+        self.act = nn.SiLU(inplace=True)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self.deploy:
+            assert self.dw_fused is not None and self.pw_fused is not None
+            h = self.act(self.gn1(self.dw_fused(x)))
+            out = self.act(self.gn2(self.pw_fused(h)))
+        else:
+            assert self.dw_3x3 is not None and self.dw_1x1 is not None
+            assert self.pw_a is not None and self.pw_b is not None
+            dw = self.dw_3x3(x) + self.dw_1x1(x)
+            if self.use_id:
+                dw = dw + x
+            h = self.act(self.gn1(dw))
+            out = self.act(self.gn2(self.pw_a(h) + self.pw_b(h)))
+        return x + out if self.use_res else out
+
+    @torch.no_grad()
+    def fuse_reparam(self) -> RepDWBlock:
+        """Algebraically collapse multi-branch training convs into single fused CPU kernels."""
+        if self.deploy:
+            return self
+        assert self.dw_3x3 is not None and self.dw_1x1 is not None
+        assert self.pw_a is not None and self.pw_b is not None
+
+        w_dw = self.dw_3x3.weight.detach().clone()
+        w_dw[:, :, 1:2, 1:2] += self.dw_1x1.weight.detach()
+        if self.use_id:
+            w_dw[:, :, 1, 1] += 1.0
+        b_dw = self.dw_3x3.bias.detach().clone() + self.dw_1x1.bias.detach()
+
+        w_pw = self.pw_a.weight.detach().clone() + self.pw_b.weight.detach()
+        b_pw = self.pw_a.bias.detach().clone() + self.pw_b.bias.detach()
+
+        dev, dt = w_dw.device, w_dw.dtype
+        self.dw_fused = nn.Conv2d(
+            self.in_ch, self.in_ch, 3, stride=self.stride, padding=1, groups=self.in_ch, bias=True
+        ).to(device=dev, dtype=dt)
+        self.dw_fused.weight.copy_(w_dw)
+        self.dw_fused.bias.copy_(b_dw)
+
+        self.pw_fused = nn.Conv2d(self.in_ch, self.out_ch, 1, bias=True).to(device=dev, dtype=dt)
+        self.pw_fused.weight.copy_(w_pw)
+        self.pw_fused.bias.copy_(b_pw)
+
+        self.dw_3x3 = None
+        self.dw_1x1 = None
+        self.pw_a = None
+        self.pw_b = None
+        self.deploy = True
+        return self
+
+
+class RepDWCPUEncoder(nn.Module):
+    """CoFlow-Zip v2 CPU Visual Compressor: CoordConv + RepDW Pyramid + Top-Down FPN Fusion.
+
+    Combines:
+      1. Explicit 2D CoordConv channels (u, v in [-1, 1]) injected at the input stem.
+      2. Multi-branch structurally reparameterized RepDW blocks that fuse into single-branch
+         CPU depthwise+pointwise convolutions with zero runtime overhead.
+      3. Two-scale top-down FPN semantic fusion injecting coarse object context into fine
+         stride-8 features prior to multi-scale SpatialSoftmax2D + AttendedKeypointBottleneck.
+    """
+
+    def __init__(self, cfg: CPUCompressorConfig, *, deploy: bool = False) -> None:
+        super().__init__()
+        self.cfg = cfg
+        self.deploy = deploy or cfg.reparam_fused
+        self.naive_flat = False
+
+        # CoordConv stem: 3 RGB + 2 (u, v) coordinates = 5 input channels
+        self.stem = nn.Sequential(
+            nn.Conv2d(5, 32, kernel_size=3, stride=2, padding=1, bias=False),
+            nn.GroupNorm(8, 32),
+            nn.SiLU(inplace=True),
+        )
+        self.stage2 = nn.Sequential(
+            RepDWBlock(32, 64, stride=2, deploy=self.deploy),
+            RepDWBlock(64, 64, stride=1, deploy=self.deploy),
+        )
+        self.stage3_fine = nn.Sequential(
+            RepDWBlock(64, 128, stride=2, deploy=self.deploy),
+            RepDWBlock(128, 128, stride=1, deploy=self.deploy),
+        )
+        self.stage4_coarse = nn.Sequential(
+            RepDWBlock(128, 192, stride=2, deploy=self.deploy),
+            RepDWBlock(192, 192, stride=1, deploy=self.deploy),
+        )
+        # Lightweight top-down FPN lateral fusion (coarse 192 -> fine 128)
+        self.fpn_lat = nn.Sequential(
+            nn.Conv2d(192, 128, kernel_size=1, bias=False),
+            nn.GroupNorm(8, 128),
+        )
+        self.bottleneck = AttendedKeypointBottleneck(
+            fine_ch=128,
+            coarse_ch=192,
+            num_kp=cfg.num_kp,
+            num_tokens=cfg.num_tokens,
+            token_dim=cfg.token_dim,
+            global_dim=cfg.global_dim,
+        )
+        self.register_buffer("img_mean", torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1))
+        self.register_buffer("img_std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
+        self._coord_cache: dict[tuple[int, int, str, torch.dtype], torch.Tensor] = {}
+
+    def _get_coords(self, b: int, h: int, w: int, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
+        key = (h, w, str(device), dtype)
+        grid = self._coord_cache.get(key)
+        if grid is None:
+            ys = torch.linspace(-1.0, 1.0, h, device=device, dtype=dtype)
+            xs = torch.linspace(-1.0, 1.0, w, device=device, dtype=dtype)
+            gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+            grid = torch.stack([gx, gy], dim=0).unsqueeze(0).contiguous()  # (1, 2, H, W)
+            self._coord_cache[key] = grid
+        return grid.expand(b, -1, -1, -1)
+
+    def fuse_reparam(self) -> RepDWCPUEncoder:
+        """Fuse all RepDW blocks into single-branch CPU convolutions in-place."""
+        for m in self.modules():
+            if isinstance(m, RepDWBlock):
+                m.fuse_reparam()
+        self.deploy = True
+        self.cfg.reparam_fused = True
+        return self
+
+    def forward_features(self, img: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        x = (img - self.img_mean) / self.img_std
+        b, _, h, w = x.shape
+        coords = self._get_coords(b, h, w, x.device, x.dtype)
+        x_in = torch.cat([x, coords], dim=1)
+        h1 = self.stem(x_in)
+        h2 = self.stage2(h1)
+        f_fine_raw = self.stage3_fine(h2)
+        f_coarse = self.stage4_coarse(f_fine_raw)
+        up = F.interpolate(self.fpn_lat(f_coarse), size=f_fine_raw.shape[-2:], mode="bilinear", align_corners=False)
+        f_fine = f_fine_raw + up
+        return f_fine, f_coarse
+
+    def forward(self, img: torch.Tensor) -> LatentPacket:
+        f_fine, f_coarse = self.forward_features(img)
+        return self.bottleneck(f_fine, f_coarse)
+
+
 class AsymmetricPixelDecoder(nn.Module):
     """Lightweight Conv Decoder used STRICTLY during Stage A and DISCARDED at runtime."""
 
@@ -775,7 +1038,7 @@ class AsymmetricCompressorModel(nn.Module):
     def __init__(self, cfg: CPUCompressorConfig) -> None:
         super().__init__()
         self.cfg = cfg
-        self.encoder = DWConvCPUEncoder(cfg)
+        self.encoder: nn.Module = RepDWCPUEncoder(cfg) if cfg.arch == "coflow_zip_v2" else DWConvCPUEncoder(cfg)
         flat_d = cfg.flat_dim
 
         use_dec = (cfg.w_rec_l1 > 0.0) or (cfg.w_rec_mse > 0.0) or (cfg.w_sobel_edge > 0.0)
@@ -908,12 +1171,17 @@ class AsymmetricCompressorModel(nn.Module):
         return total, stats
 
     def export_cpu_encoder(self, precision: str = "fp32") -> DeployedCPUEncoder:
-        """Strip decoder, dynamics heads, and teacher; return a lean CPU-only runtime encoder."""
+        """Strip decoder, dynamics heads, and teacher; fuse RepDW branches for lean CPU runtime."""
         enc_copy = copy.deepcopy(self.encoder).to("cpu").eval()
+        if isinstance(enc_copy, RepDWCPUEncoder):
+            enc_copy.fuse_reparam()
         for p in enc_copy.parameters():
             p.requires_grad_(False)
         enc_copy = enc_copy.to(memory_format=torch.channels_last)
-        return DeployedCPUEncoder(enc_copy, self.cfg, precision=precision)
+        out_cfg = copy.deepcopy(self.cfg)
+        if isinstance(enc_copy, RepDWCPUEncoder):
+            out_cfg.reparam_fused = True
+        return DeployedCPUEncoder(enc_copy, out_cfg, precision=precision)
 
 
 class DeployedCPUEncoder(nn.Module):
@@ -1001,6 +1269,8 @@ def build_raw_cpu_encoder(cfg: CPUCompressorConfig, pretrained_r18: bool = True)
         return TrainingFreeHaarEncoder(cfg)
     if cfg.arch == "tf_frozen_r18":
         return TrainingFreeFrozenR18Encoder(cfg, pretrained=pretrained_r18)
+    if cfg.arch == "coflow_zip_v2":
+        return RepDWCPUEncoder(cfg, deploy=cfg.reparam_fused)
     if cfg.arch in ("naive_mse_ae", "coord_ae", "coflow_zip_nodec", "coflow_zip", "coflow_zip_kd", "coflow_zip_policy_kd"):
         return DWConvCPUEncoder(cfg)
     raise ValueError(f"Unknown CPU compressor arch: {cfg.arch}")

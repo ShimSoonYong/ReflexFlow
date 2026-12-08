@@ -268,6 +268,7 @@ def _exec_cpu_zip_joint_upgrade(trial: TrialSpec, trial_dir: Path) -> dict[str, 
     ckpt_dir = trial_dir / f"joint_s{seed}"
     init_enc = DeployedCPUEncoder.from_pretrained(p["init_encoder_dir"]) if p.get("init_encoder_dir") else None
     init_pol = LatentCoFlowPolicy.from_pretrained(p["init_policy_dir"]) if p.get("init_policy_dir") else None
+    reflow_steps = int(p.get("reflow_steps", 0))
     _, _, train_meta = train_joint_coflow_zip(
         comp_cfg,
         pol_cfg,
@@ -283,6 +284,15 @@ def _exec_cpu_zip_joint_upgrade(trial: TrialSpec, trial_dir: Path) -> dict[str, 
         lr_encoder=float(p.get("lr_encoder", 1.5e-4)),
         lr_policy=float(p.get("lr_policy", 3e-4)),
         aug=aug_cfg,
+        qat_ste=bool(p.get("qat_ste", True)),
+        reflow_steps=reflow_steps,
+        reflow_anchor_weight=float(p.get("reflow_anchor_weight", 0.25)),
+    )
+    use_reflow = bool(p.get("eval_reflow", reflow_steps > 0))
+    eval_pol_dir = (
+        ckpt_dir / "reflow_2r" / "ema_checkpoint"
+        if (use_reflow and (ckpt_dir / "reflow_2r" / "ema_checkpoint").exists())
+        else ckpt_dir / "ema_checkpoint"
     )
     eval_trial = TrialSpec(
         trial_id=trial.trial_id,
@@ -291,7 +301,7 @@ def _exec_cpu_zip_joint_upgrade(trial: TrialSpec, trial_dir: Path) -> dict[str, 
         params={
             **p,
             "encoder_dir": str(ckpt_dir / "cpu_encoder"),
-            "policy_dir": str(ckpt_dir / "ema_checkpoint"),
+            "policy_dir": str(eval_pol_dir),
         },
     )
     res = _exec_cpu_zip_eval(eval_trial, trial_dir)

@@ -7,6 +7,9 @@ from robot_intel.coflow.cpu_compressor import (
     DeployedCPUEncoder,
     LatentPacket,
     PackedLatentWire,
+    RepDWBlock,
+    RepDWCPUEncoder,
+    ste_quantize_wire,
 )
 from robot_intel.coflow.inference import CoFlowInferConfig, CoFlowWrapper
 from robot_intel.coflow.latent_policy import LatentCoFlowConfig, LatentCoFlowPolicy
@@ -29,6 +32,9 @@ __all__ = [
     "LatentCoFlowPolicy",
     "LatentPacket",
     "PackedLatentWire",
+    "RepDWBlock",
+    "RepDWCPUEncoder",
     "SmolVLACPUCompressorPatch",
     "VLACPUCompressConfig",
+    "ste_quantize_wire",
 ]
