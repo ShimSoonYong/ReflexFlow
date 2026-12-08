@@ -1,0 +1,69 @@
+{
+  "v2_2r_1nfe_DA_N8_async": {
+    "clean_nominal": {
+      "sr_pct": 53.33,
+      "sr_std_pct": 7.2,
+      "max_reward": 0.9411,
+      "hz": 320.2,
+      "p95_ms": 15.898,
+      "dl50_pct": 99.44,
+      "vram_mb": 55.51
+    },
+    "delay_1step": {
+      "sr_pct": 55.56,
+      "sr_std_pct": 10.3,
+      "max_reward": 0.9632,
+      "hz": 378.66667,
+      "p95_ms": 15.69533,
+      "dl50_pct": 99.46333,
+      "vram_mb": 55.51
+    },
+    "delay_2step": {
+      "sr_pct": 45.56,
+      "sr_std_pct": 14.99,
+      "max_reward": 0.9029,
+      "hz": 364.13333,
+      "p95_ms": 16.09233,
+      "dl50_pct": 99.33333,
+      "vram_mb": 55.51
+    },
+    "visual_sensor_noise": {
+      "sr_pct": 47.78,
+      "sr_std_pct": 11.33,
+      "max_reward": 0.937,
+      "hz": 369.36667,
+      "p95_ms": 15.942,
+      "dl50_pct": 99.41667,
+      "vram_mb": 55.51
+    },
+    "combined_hil_stress": {
+      "sr_pct": 42.22,
+      "sr_std_pct": 1.57,
+      "max_reward": 0.9344,
+      "hz": 383.73333,
+      "p95_ms": 15.49267,
+      "dl50_pct": 99.44333,
+      "vram_mb": 55.51
+    }
+  },
+  "v2_2r_1nfe_N1_cpu_edge": {
+    "clean_nominal": {
+      "sr_pct": 47.78,
+      "sr_std_pct": 15.95,
+      "max_reward": 0.9332,
+      "hz": 751.03333,
+      "p95_ms": 7.97367,
+      "dl50_pct": 100.0,
+      "vram_mb": 0.0
+    },
+    "visual_sensor_noise": {
+      "sr_pct": 53.33,
+      "sr_std_pct": 9.81,
+      "max_reward": 0.9403,
+      "hz": 746.26667,
+      "p95_ms": 8.01433,
+      "dl50_pct": 100.0,
+      "vram_mb": 0.0
+    }
+  }
+}

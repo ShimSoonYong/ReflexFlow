@@ -1,0 +1,1477 @@
+{
+  "openvino_info": {
+    "openvino_available": true,
+    "openvino_version": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+    "nncf_available": true,
+    "nncf_version": "3.5.0",
+    "devices": {
+      "CPU": "Intel(R) Core(TM) Ultra 9 386H",
+      "GPU.0": "Intel(R) Graphics (iGPU)",
+      "GPU.1": "NVIDIA GeForce RTX 5070 Laptop GPU (dGPU)",
+      "NPU": "Intel(R) AI Boost"
+    }
+  },
+  "micro_benchmarks": [
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 1.954,
+      "p50_ms": 1.813,
+      "p95_ms": 2.686,
+      "hz": 511.7,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 2.729,
+      "p50_ms": 2.648,
+      "p95_ms": 3.602,
+      "hz": 366.4,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 2.07,
+      "p50_ms": 1.846,
+      "p95_ms": 3.211,
+      "hz": 483.0,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.612,
+      "p50_ms": 0.569,
+      "p95_ms": 0.895,
+      "hz": 1633.6,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.613,
+      "p50_ms": 0.552,
+      "p95_ms": 1.015,
+      "hz": 1632.5,
+      "cosine_sim_vs_pt": 0.999992,
+      "kp_mae_vs_pt": 0.000317
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.628,
+      "p50_ms": 0.585,
+      "p95_ms": 0.894,
+      "hz": 1593.4,
+      "cosine_sim_vs_pt": 0.999898,
+      "kp_mae_vs_pt": 0.002074
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 0.742,
+      "p50_ms": 0.689,
+      "p95_ms": 1.017,
+      "hz": 1348.3,
+      "cosine_sim_vs_pt": 0.999898,
+      "kp_mae_vs_pt": 0.002074
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 0.63,
+      "p50_ms": 0.598,
+      "p95_ms": 0.835,
+      "hz": 1586.1,
+      "cosine_sim_vs_pt": 0.999937,
+      "kp_mae_vs_pt": 0.001816
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 0.67,
+      "p50_ms": 0.637,
+      "p95_ms": 0.822,
+      "hz": 1491.4,
+      "cosine_sim_vs_pt": 0.999892,
+      "kp_mae_vs_pt": 0.002197
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 2.369,
+      "p50_ms": 2.331,
+      "p95_ms": 3.328,
+      "hz": 422.0,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 4.182,
+      "p50_ms": 4.122,
+      "p95_ms": 5.212,
+      "hz": 239.1,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 2.781,
+      "p50_ms": 2.603,
+      "p95_ms": 3.661,
+      "hz": 359.6,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.819,
+      "p50_ms": 0.759,
+      "p95_ms": 1.191,
+      "hz": 1220.7,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.817,
+      "p50_ms": 0.755,
+      "p95_ms": 1.158,
+      "hz": 1223.8,
+      "cosine_sim_vs_pt": 0.999987,
+      "kp_mae_vs_pt": 0.000929
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.805,
+      "p50_ms": 0.754,
+      "p95_ms": 1.112,
+      "hz": 1242.0,
+      "cosine_sim_vs_pt": 0.999537,
+      "kp_mae_vs_pt": 0.005971
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 1.017,
+      "p50_ms": 0.961,
+      "p95_ms": 1.474,
+      "hz": 983.2,
+      "cosine_sim_vs_pt": 0.999537,
+      "kp_mae_vs_pt": 0.005971
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 0.954,
+      "p50_ms": 0.927,
+      "p95_ms": 1.13,
+      "hz": 1048.4,
+      "cosine_sim_vs_pt": 0.999679,
+      "kp_mae_vs_pt": 0.005231
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 0.809,
+      "p50_ms": 0.763,
+      "p95_ms": 1.226,
+      "hz": 1236.3,
+      "cosine_sim_vs_pt": 0.999537,
+      "kp_mae_vs_pt": 0.006422
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 5.724,
+      "p50_ms": 5.66,
+      "p95_ms": 6.658,
+      "hz": 174.7,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 8.517,
+      "p50_ms": 8.525,
+      "p95_ms": 9.821,
+      "hz": 117.4,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 6.659,
+      "p50_ms": 6.017,
+      "p95_ms": 7.83,
+      "hz": 150.2,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 2.304,
+      "p50_ms": 2.141,
+      "p95_ms": 3.113,
+      "hz": 434.1,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 2.475,
+      "p50_ms": 2.297,
+      "p95_ms": 3.493,
+      "hz": 404.1,
+      "cosine_sim_vs_pt": 0.999967,
+      "kp_mae_vs_pt": 0.004324
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 0.838,
+      "p50_ms": 0.72,
+      "p95_ms": 1.27,
+      "hz": 1192.7,
+      "cosine_sim_vs_pt": 0.99874,
+      "kp_mae_vs_pt": 0.108233
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 1.003,
+      "p50_ms": 0.946,
+      "p95_ms": 1.356,
+      "hz": 997.3,
+      "cosine_sim_vs_pt": 0.99874,
+      "kp_mae_vs_pt": 0.108233
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 1.599,
+      "p50_ms": 1.554,
+      "p95_ms": 1.97,
+      "hz": 625.4,
+      "cosine_sim_vs_pt": 0.997919,
+      "kp_mae_vs_pt": 0.148208
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 0.616,
+      "p50_ms": 0.588,
+      "p95_ms": 0.824,
+      "hz": 1623.2,
+      "cosine_sim_vs_pt": 0.998751,
+      "kp_mae_vs_pt": 0.108598
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 3.649,
+      "p50_ms": 3.605,
+      "p95_ms": 4.381,
+      "hz": 274.1,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 3.925,
+      "p50_ms": 3.871,
+      "p95_ms": 4.375,
+      "hz": 254.7,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 3.588,
+      "p50_ms": 3.57,
+      "p95_ms": 4.47,
+      "hz": 278.7,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 1.859,
+      "p50_ms": 1.738,
+      "p95_ms": 2.49,
+      "hz": 537.9,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 2.024,
+      "p50_ms": 1.807,
+      "p95_ms": 2.848,
+      "hz": 494.1,
+      "cosine_sim_vs_pt": 0.999996,
+      "kp_mae_vs_pt": 0.000107
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 1.654,
+      "p50_ms": 1.462,
+      "p95_ms": 2.437,
+      "hz": 604.7,
+      "cosine_sim_vs_pt": 0.99994,
+      "kp_mae_vs_pt": 0.000665
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 1.872,
+      "p50_ms": 1.817,
+      "p95_ms": 2.287,
+      "hz": 534.3,
+      "cosine_sim_vs_pt": 0.99994,
+      "kp_mae_vs_pt": 0.000665
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 1.472,
+      "p50_ms": 1.488,
+      "p95_ms": 1.69,
+      "hz": 679.2,
+      "cosine_sim_vs_pt": 0.999978,
+      "kp_mae_vs_pt": 0.000595
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 0.862,
+      "p50_ms": 0.768,
+      "p95_ms": 0.996,
+      "hz": 1160.4,
+      "cosine_sim_vs_pt": 0.999932,
+      "kp_mae_vs_pt": 0.000714
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 5.455,
+      "p50_ms": 5.4,
+      "p95_ms": 6.716,
+      "hz": 183.3,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 7.985,
+      "p50_ms": 7.993,
+      "p95_ms": 9.013,
+      "hz": 125.2,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 5.811,
+      "p50_ms": 5.614,
+      "p95_ms": 6.767,
+      "hz": 172.1,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 2.687,
+      "p50_ms": 2.632,
+      "p95_ms": 3.602,
+      "hz": 372.1,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 3.148,
+      "p50_ms": 3.137,
+      "p95_ms": 4.066,
+      "hz": 317.7,
+      "cosine_sim_vs_pt": 0.999991,
+      "kp_mae_vs_pt": 0.000442
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 2.441,
+      "p50_ms": 2.066,
+      "p95_ms": 3.75,
+      "hz": 409.6,
+      "cosine_sim_vs_pt": 0.999853,
+      "kp_mae_vs_pt": 0.002668
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 3.195,
+      "p50_ms": 3.169,
+      "p95_ms": 3.854,
+      "hz": 313.0,
+      "cosine_sim_vs_pt": 0.999853,
+      "kp_mae_vs_pt": 0.002668
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 2.387,
+      "p50_ms": 2.309,
+      "p95_ms": 2.654,
+      "hz": 419.0,
+      "cosine_sim_vs_pt": 0.99993,
+      "kp_mae_vs_pt": 0.002283
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 1.078,
+      "p50_ms": 1.018,
+      "p95_ms": 1.325,
+      "hz": 927.8,
+      "cosine_sim_vs_pt": 0.999809,
+      "kp_mae_vs_pt": 0.002799
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 18.811,
+      "p50_ms": 18.684,
+      "p95_ms": 20.173,
+      "hz": 53.2,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 19.604,
+      "p50_ms": 19.452,
+      "p95_ms": 21.343,
+      "hz": 51.0,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 19.02,
+      "p50_ms": 18.917,
+      "p95_ms": 19.899,
+      "hz": 52.6,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 15.392,
+      "p50_ms": 13.385,
+      "p95_ms": 22.975,
+      "hz": 65.0,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 12.625,
+      "p50_ms": 12.54,
+      "p95_ms": 13.839,
+      "hz": 79.2,
+      "cosine_sim_vs_pt": 0.999992,
+      "kp_mae_vs_pt": 0.001065
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 4.087,
+      "p50_ms": 3.932,
+      "p95_ms": 5.096,
+      "hz": 244.7,
+      "cosine_sim_vs_pt": 0.670946,
+      "kp_mae_vs_pt": 2.143611
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 4.656,
+      "p50_ms": 4.621,
+      "p95_ms": 5.269,
+      "hz": 214.8,
+      "cosine_sim_vs_pt": 0.670946,
+      "kp_mae_vs_pt": 2.143611
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 4.355,
+      "p50_ms": 4.258,
+      "p95_ms": 5.364,
+      "hz": 229.6,
+      "cosine_sim_vs_pt": 0.583818,
+      "kp_mae_vs_pt": 2.993798
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 1.117,
+      "p50_ms": 0.978,
+      "p95_ms": 1.433,
+      "hz": 895.4,
+      "cosine_sim_vs_pt": 0.669675,
+      "kp_mae_vs_pt": 2.143693
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 9.376,
+      "p50_ms": 9.475,
+      "p95_ms": 10.281,
+      "hz": 106.7,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 10.313,
+      "p50_ms": 10.253,
+      "p95_ms": 11.854,
+      "hz": 97.0,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 9.54,
+      "p50_ms": 9.646,
+      "p95_ms": 10.417,
+      "hz": 104.8,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 8.165,
+      "p50_ms": 7.985,
+      "p95_ms": 9.543,
+      "hz": 122.5,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 8.505,
+      "p50_ms": 9.681,
+      "p95_ms": 10.832,
+      "hz": 117.6,
+      "cosine_sim_vs_pt": 0.999995,
+      "kp_mae_vs_pt": 5.2e-05
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 4.9,
+      "p50_ms": 4.638,
+      "p95_ms": 6.278,
+      "hz": 204.1,
+      "cosine_sim_vs_pt": 0.999939,
+      "kp_mae_vs_pt": 0.000368
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 6.196,
+      "p50_ms": 6.189,
+      "p95_ms": 6.783,
+      "hz": 161.4,
+      "cosine_sim_vs_pt": 0.999939,
+      "kp_mae_vs_pt": 0.000368
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "error": "RuntimeError: Exception from src\\inference\\src\\cpp\\core.cpp:120:\nException from src\\inference\\src\\dev\\plugin.cpp:54:\nException from src\\plugins\\intel_npu\\src\\plugin\\src\\plugin.cpp:472:\nException from src\\plugins\\intel_npu\\src\\compiler_adapter\\src\\compiler_impl.cpp:261:\nCompilation failed. vclAllocatedExecutableCreate4 result: 0x78000004 - [NPU_VCL] Compiler returned msg:\nCompilation failed\n\n\n\n"
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "dwconv_v1",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 2.609,
+      "p50_ms": 2.52,
+      "p95_ms": 3.384,
+      "hz": 383.3,
+      "cosine_sim_vs_pt": 0.910999,
+      "kp_mae_vs_pt": 0.017718
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 15.129,
+      "p50_ms": 14.815,
+      "p95_ms": 17.043,
+      "hz": 66.1,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 22.92,
+      "p50_ms": 22.72,
+      "p95_ms": 25.439,
+      "hz": 43.6,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 14.429,
+      "p50_ms": 14.352,
+      "p95_ms": 15.976,
+      "hz": 69.3,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 10.107,
+      "p50_ms": 10.009,
+      "p95_ms": 11.106,
+      "hz": 98.9,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 8.397,
+      "p50_ms": 8.346,
+      "p95_ms": 9.492,
+      "hz": 119.1,
+      "cosine_sim_vs_pt": 0.999988,
+      "kp_mae_vs_pt": 0.000597
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 7.12,
+      "p50_ms": 6.987,
+      "p95_ms": 8.248,
+      "hz": 140.4,
+      "cosine_sim_vs_pt": 0.999165,
+      "kp_mae_vs_pt": 0.026411
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 8.697,
+      "p50_ms": 8.693,
+      "p95_ms": 9.629,
+      "hz": 115.0,
+      "cosine_sim_vs_pt": 0.999165,
+      "kp_mae_vs_pt": 0.026411
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "error": "RuntimeError: Exception from src\\inference\\src\\cpp\\core.cpp:120:\nException from src\\inference\\src\\dev\\plugin.cpp:54:\nException from src\\plugins\\intel_npu\\src\\plugin\\src\\plugin.cpp:472:\nException from src\\plugins\\intel_npu\\src\\compiler_adapter\\src\\compiler_impl.cpp:261:\nCompilation failed. vclAllocatedExecutableCreate4 result: 0x78000004 - [NPU_VCL] Compiler returned msg:\nCompilation failed\n\n\n\n"
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "repdw_v2_fused",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 3.378,
+      "p50_ms": 3.317,
+      "p95_ms": 3.76,
+      "hz": 296.0,
+      "cosine_sim_vs_pt": 0.999204,
+      "kp_mae_vs_pt": 0.026314
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_fp32",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 63.841,
+      "p50_ms": 63.466,
+      "p95_ms": 66.092,
+      "hz": 15.7,
+      "cosine_sim_vs_pt": 1.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_bf16",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 57.013,
+      "p50_ms": 56.732,
+      "p95_ms": 58.708,
+      "hz": 17.5,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "pytorch_int8",
+      "device": "CPU",
+      "core_type": "OS_DEFAULT",
+      "cpu_threads": 6,
+      "mean_ms": 60.855,
+      "p50_ms": 60.172,
+      "p95_ms": 64.033,
+      "hz": 16.4,
+      "cosine_sim_vs_pt": null
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_fp32_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 52.281,
+      "p50_ms": 48.399,
+      "p95_ms": 69.949,
+      "hz": 19.1,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_bf16_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 47.667,
+      "p50_ms": 46.642,
+      "p95_ms": 49.634,
+      "hz": 21.0,
+      "cosine_sim_vs_pt": 0.999989,
+      "kp_mae_vs_pt": 0.00132
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_pcore",
+      "device": "CPU",
+      "core_type": "PCORE_ONLY",
+      "cpu_threads": 6,
+      "mean_ms": 14.452,
+      "p50_ms": 13.805,
+      "p95_ms": 17.373,
+      "hz": 69.2,
+      "cosine_sim_vs_pt": 0.614522,
+      "kp_mae_vs_pt": 1.869591
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_cpu_int8_anycore",
+      "device": "CPU",
+      "core_type": "ANY_CORE",
+      "cpu_threads": 6,
+      "mean_ms": 12.869,
+      "p50_ms": 12.704,
+      "p95_ms": 14.633,
+      "hz": 77.7,
+      "cosine_sim_vs_pt": 0.614522,
+      "kp_mae_vs_pt": 1.869591
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_npu_int8",
+      "device": "NPU",
+      "core_type": "NPU",
+      "cpu_threads": 0,
+      "mean_ms": 12.04,
+      "p50_ms": 11.945,
+      "p95_ms": 12.716,
+      "hz": 83.1,
+      "cosine_sim_vs_pt": 0.752377,
+      "kp_mae_vs_pt": 1.654765
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "arch": "tf_frozen_r18",
+      "backend": "ov_gpu_int8",
+      "device": "GPU.0",
+      "core_type": "GPU.0",
+      "cpu_threads": 0,
+      "mean_ms": 2.636,
+      "p50_ms": 2.577,
+      "p95_ms": 2.962,
+      "hz": 379.4,
+      "cosine_sim_vs_pt": 0.951885,
+      "kp_mae_vs_pt": 0.455368
+    }
+  ],
+  "closed_loop_parity": {
+    "pytorch_fp32_1nfe": {
+      "n_seeds": 3,
+      "n_episodes": 150,
+      "sr_pct": 62.0,
+      "sr_std_pct": 9.93,
+      "max_reward": 0.954,
+      "control_hz": 316.7,
+      "e2e_p95_ms": 16.53,
+      "cpu_encode_active_ms": 2.843,
+      "deadline_50hz_pct": 99.1,
+      "deadline_100hz_pct": 87.28,
+      "peak_gpu_vram_mb": 54.82,
+      "fidelity": null
+    },
+    "ov_cpu_fp32_pcore_1nfe": {
+      "n_seeds": 3,
+      "n_episodes": 150,
+      "sr_pct": 65.33,
+      "sr_std_pct": 5.73,
+      "max_reward": 0.972,
+      "control_hz": 485.5,
+      "e2e_p95_ms": 13.6,
+      "cpu_encode_active_ms": 1.355,
+      "deadline_50hz_pct": 99.02,
+      "deadline_100hz_pct": 87.49,
+      "peak_gpu_vram_mb": 54.82,
+      "fidelity": {
+        "xml_path": "outputs\\cpu_zip_v2\\v2_base_int8\\seed_42\\openvino_ov_cpu_fp32_pcore_1nfe\\encoder_ov.xml",
+        "arch": "coflow_zip_v2",
+        "image_size": [
+          96,
+          96
+        ],
+        "device": "CPU",
+        "precision": "fp32",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 1.0,
+        "kp_mae_vs_pt": 0.0,
+        "flat_rmse_vs_pt": 0.0,
+        "max_abs_err_vs_pt": 1e-06
+      }
+    },
+    "ov_cpu_int8_pcore_1nfe": {
+      "n_seeds": 3,
+      "n_episodes": 150,
+      "sr_pct": 58.67,
+      "sr_std_pct": 14.82,
+      "max_reward": 0.9496,
+      "control_hz": 498.1,
+      "e2e_p95_ms": 13.06,
+      "cpu_encode_active_ms": 1.34,
+      "deadline_50hz_pct": 99.27,
+      "deadline_100hz_pct": 87.48,
+      "peak_gpu_vram_mb": 54.82,
+      "fidelity": {
+        "xml_path": "outputs\\cpu_zip_v2\\v2_base_int8\\seed_42\\openvino_ov_cpu_int8_pcore_1nfe\\encoder_ov.xml",
+        "arch": "coflow_zip_v2",
+        "image_size": [
+          96,
+          96
+        ],
+        "device": "CPU",
+        "precision": "int8",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 0.989639,
+        "kp_mae_vs_pt": 0.062749,
+        "flat_rmse_vs_pt": 0.138452,
+        "max_abs_err_vs_pt": 1.318271
+      }
+    },
+    "ov_cpu_int8_pcore_mid2": {
+      "n_seeds": 3,
+      "n_episodes": 150,
+      "sr_pct": 56.67,
+      "sr_std_pct": 9.29,
+      "max_reward": 0.9389,
+      "control_hz": 225.9,
+      "e2e_p95_ms": 30.73,
+      "cpu_encode_active_ms": 1.374,
+      "deadline_50hz_pct": 87.32,
+      "deadline_100hz_pct": 87.32,
+      "peak_gpu_vram_mb": 55.51,
+      "fidelity": {
+        "xml_path": "outputs\\cpu_zip_v2\\v2_base_int8\\seed_42\\openvino_ov_cpu_int8_pcore_mid2\\encoder_ov.xml",
+        "arch": "coflow_zip_v2",
+        "image_size": [
+          96,
+          96
+        ],
+        "device": "CPU",
+        "precision": "int8",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 0.989639,
+        "kp_mae_vs_pt": 0.062749,
+        "flat_rmse_vs_pt": 0.138452,
+        "max_abs_err_vs_pt": 1.318271
+      }
+    }
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-08T09:18:47.665757+00:00",
+    "git_sha": "c2d3fa6b1f04ab3ed6116702f50113c22d39cf10",
+    "git_short_sha": "c2d3fa6",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+    "config_sha256": null,
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

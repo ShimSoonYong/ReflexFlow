@@ -533,9 +533,11 @@ def run_aloha_480p_v2(
                 seed=seed,
                 steps=latent_steps,
                 batch_size=128,
-                lr=3e-4,
+                lr=2e-4,
+                grad_clip=0.5,
                 ema_decay=0.996,
                 drop_n_last_frames=7,
+                use_bf16=False,
                 log_freq=5000,
             )
             pol_b, _ = train_latent_coflow(pol_cfg, ltcfg, lds, pol_b_dir)
@@ -570,20 +572,21 @@ def run_aloha_480p_v2(
                 dep_ab = DeployedCPUEncoder.from_pretrained(joint_dir / "cpu_encoder")
                 pol_ab = LatentCoFlowPolicy.from_pretrained(joint_dir / "ema_checkpoint", device="cuda")
             else:
-                # Reconstruct unfused v2 encoder for Stage-AB fine-tuning from Stage-A weights if available
+                # Warm-start Stage-AB joint fine-tuning from BOTH Stage-A (R18-KD + InvDyn) and Stage-B policy
                 dep_ab, pol_ab, _ = train_joint_coflow_zip(
-                    CPUCompressorConfig.from_dict({**comp_cfg.to_dict(), "reparam_fused": False}),
+                    CPUCompressorConfig.from_dict({**comp_cfg.to_dict(), "reparam_fused": True}),
                     pol_cfg,
                     joint_dir,
                     repo_id="lerobot/aloha_sim_insertion_human",
                     image_key="observation.images.top",
                     resize_hw=(480, 640),
+                    init_cpu_encoder=dep_a,
                     init_policy=pol_b,
                     seed=seed,
                     steps=joint_ft_steps,
                     batch_size=12,
-                    lr_encoder=3e-4,
-                    lr_policy=1.5e-4,
+                    lr_encoder=1e-4,
+                    lr_policy=1e-4,
                     ema_decay=0.995,
                     drop_n_last_frames=7,
                     aug=CompressorAugConfig(enabled=True, prob=0.7, max_shift_px=8, noise_std=0.015),

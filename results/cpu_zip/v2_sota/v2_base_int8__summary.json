@@ -1,0 +1,52 @@
+{
+  "s1_mid2_DA_N8": {
+    "sr_pct": 55.33,
+    "sr_std_pct": 9.29,
+    "max_reward": 0.9534,
+    "hz": 172.66667,
+    "p95_ms": 41.75133,
+    "dl50_pct": 87.27333,
+    "vram_mb": 108.11,
+    "wire_bytes": 674.0
+  },
+  "s1_1nfe_DA_N8": {
+    "sr_pct": 47.33,
+    "sr_std_pct": 17.31,
+    "max_reward": 0.9238,
+    "hz": 347.63333,
+    "p95_ms": 16.927,
+    "dl50_pct": 99.06333,
+    "vram_mb": 108.11,
+    "wire_bytes": 674.0
+  },
+  "2r_1nfe_N1": {
+    "sr_pct": 53.33,
+    "sr_std_pct": 8.38,
+    "max_reward": 0.9533,
+    "hz": 348.23333,
+    "p95_ms": 16.86233,
+    "dl50_pct": 99.20333,
+    "vram_mb": 107.95,
+    "wire_bytes": 674.0
+  },
+  "2r_1nfe_DA_N8": {
+    "sr_pct": 53.33,
+    "sr_std_pct": 9.29,
+    "max_reward": 0.918,
+    "hz": 361.6,
+    "p95_ms": 16.43367,
+    "dl50_pct": 98.63333,
+    "vram_mb": 108.11,
+    "wire_bytes": 674.0
+  },
+  "2r_mid2_DA_N8": {
+    "sr_pct": 67.33,
+    "sr_std_pct": 3.4,
+    "max_reward": 0.9505,
+    "hz": 180.96667,
+    "p95_ms": 38.977,
+    "dl50_pct": 87.27667,
+    "vram_mb": 108.11,
+    "wire_bytes": 674.0
+  }
+}

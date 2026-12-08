@@ -621,6 +621,8 @@ def train_latent_coflow(
 
     t0 = time.perf_counter()
     last_stats: dict[str, float] = {}
+    ema_loss_track: float | None = None
+    skipped_spikes = 0
 
     policy.train()
     for step in range(start_step, train_cfg.steps + 1):
@@ -628,10 +630,29 @@ def train_latent_coflow(
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(train_cfg.use_bf16 and device.type == "cuda")):
             loss, stats = policy.compute_loss(lat_b, st_b, act_b)
+        loss_val = float(loss.detach())
+        if not math.isfinite(loss_val) or (
+            step > 1500 and ema_loss_track is not None and loss_val > max(0.35, 12.0 * ema_loss_track)
+        ):
+            skipped_spikes += 1
+            optimizer.zero_grad(set_to_none=True)
+            # Recover weights from stable EMA snapshot on sudden late-training divergence
+            if skipped_spikes % 3 == 0:
+                with torch.no_grad():
+                    for cp, ep in zip(cur_params, ema_params, strict=True):
+                        cp.copy_(ep)
+            scheduler.step()
+            continue
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(cur_params, train_cfg.grad_clip)
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(cur_params, train_cfg.grad_clip))
+        if not math.isfinite(grad_norm):
+            skipped_spikes += 1
+            optimizer.zero_grad(set_to_none=True)
+            scheduler.step()
+            continue
         optimizer.step()
         scheduler.step()
+        ema_loss_track = loss_val if ema_loss_track is None else (0.98 * ema_loss_track + 0.02 * loss_val)
 
         # Vectorized fused EMA update
         d_ema = min(train_cfg.ema_decay, (1.0 + step) / (10.0 + step))
@@ -860,13 +881,17 @@ def train_joint_coflow_zip(
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
     ds = load_image_dataset(repo_id, image_key, resize_hw=resize_hw)
 
+    init_is_fused = bool(
+        init_cpu_encoder is not None
+        and getattr(init_cpu_encoder.encoder, "deploy", False)
+    )
     encoder: nn.Module = (
-        RepDWCPUEncoder(comp_cfg, deploy=False).to(dev)
+        RepDWCPUEncoder(comp_cfg, deploy=init_is_fused).to(dev)
         if comp_cfg.arch == "coflow_zip_v2"
         else DWConvCPUEncoder(comp_cfg).to(dev)
     )
     if init_cpu_encoder is not None and type(init_cpu_encoder.encoder) is type(encoder):
-        encoder.load_state_dict(init_cpu_encoder.encoder.state_dict(), strict=False)
+        encoder.load_state_dict(init_cpu_encoder.encoder.state_dict(), strict=True)
     for p in encoder.parameters():
         p.requires_grad_(True)
 
