@@ -61,7 +61,7 @@ from robot_intel.coflow.openvino_compressor import (
 )
 from robot_intel.coflow.sim2real_bench import STRESS_PROFILES
 from robot_intel.env_paths import configure_local_env
-from robot_intel.overnight.gates import PromotionGateSpec, evaluate_promotion
+from robot_intel.overnight.gates import PromotionGateSpec, evaluate_promotion_gate
 from robot_intel.overnight.io_utils import atomic_write_json, read_json_safe
 from robot_intel.provenance import capture_provenance
 
@@ -128,7 +128,7 @@ def _maybe_promote(agg: dict[str, Any], name: str, gate: PromotionGateSpec) -> d
         "n_episodes": agg["n_episodes"],
         "provenance": agg.get("provenance", capture_provenance()),
     }
-    dec = evaluate_promotion(cand, cur, gate)
+    dec = evaluate_promotion_gate(cur, cand, gate)
     if dec.promoted:
         atomic_write_json(cp, cand)
         print(f"  [PROMOTED -> {name}] {agg['trial_id']}: {dec.reason}", flush=True)
@@ -914,12 +914,223 @@ def stage_aloha480p_v3(
     return summary
 
 
+def stage_mf_ex_sota(
+    *,
+    stage2_steps: int = 12_000,
+    n_episodes: int = 50,
+    hil_episodes: int = 30,
+) -> dict[str, Any]:
+    """Exact-Interval Directionally-Aligned MeanFlow (MeanFlow-EX) on both RepDW-v2 and PRISM-RepDW v3.
+
+    1. Controlled 3-seed Stage-2 ablation on PRISM-RepDW v3: MeanFlow-FD (0.7%) vs 2R (49.3%) vs MeanFlow-EX.
+    2. Full SOTA evaluation of CoFlow-Zip v3-MF-EX (RepDW-v2 + MeanFlow-EX + OpenVINO BF16 P-Core +
+       PredictiveDeltaWireCodec 383 B int4 P-frames + Full-Stack OpenVINO 1,300 Hz 0-GPU Edge + 5-Profile HIL).
+    """
+    print("\n=== STAGE: Exact-Interval Directionally-Aligned MeanFlow (CoFlow-Zip v3-MF-EX) ===", flush=True)
+    out_dir = RES_V3 / "mf_ex_sota"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    threads = recommended_cpu_threads(6)
+
+    # 1. Train MeanFlow-EX (3 seeds) on BOTH v2_base_int8 (RepDW-v2) and v3_prism_int8 (PRISM-v3)
+    for fam_name, ckpt_root in [
+        ("v2_repdw", Path("outputs/cpu_zip_v2/v2_base_int8")),
+        ("v3_prism", CKPT_V3 / "v3_prism_int8"),
+    ]:
+        for seed in SEEDS:
+            sdir = ckpt_root / f"seed_{seed}"
+            mf_dir = sdir / "meanflow_ex"
+            if (mf_dir / "ema_checkpoint" / "model.pt").exists():
+                print(f"  [RESUME] Loaded {fam_name} MeanFlow-EX seed={seed}", flush=True)
+                continue
+            dep = DeployedCPUEncoder.from_pretrained(sdir / "cpu_encoder")
+            s1_pol = LatentCoFlowPolicy.from_pretrained(sdir / "ema_checkpoint", device="cuda")
+            lds = encode_dataset_with_cpu_compressor(
+                dep, repo_id="lerobot/pusht", image_key="observation.image",
+                resize_hw=None, batch_size=128, encode_on_gpu_if_avail=True,
+            )
+            print(f"--- [{fam_name} seed={seed}] Training MeanFlow-EX ({stage2_steps} steps, FP32) ---", flush=True)
+            train_latent_meanflow(
+                s1_pol, lds, mf_dir, seed=seed, steps=stage2_steps, batch_size=128,
+                lr=1.5e-4, teacher_ode_steps=4, dir_align_weight=0.15, vel_weight=0.25, use_bf16=False,
+            )
+            del dep, s1_pol, lds
+            _cleanup()
+
+    # 2. Evaluate all 3-seed PushT arms (150 eps/arm)
+    icfg_1nfe_n1 = CoFlowInferConfig(num_candidates=1, h_nom=8, h_min=8, h_max=8, adaptive_horizon=False, dispersion_adaptive=False, num_steps=1, solver="euler")
+    icfg_1nfe_da = CoFlowInferConfig(num_candidates=8, h_nom=8, h_min=8, h_max=8, adaptive_horizon=False, dispersion_adaptive=True, num_steps=1, solver="euler")
+    icfg_mid2_da = CoFlowInferConfig(num_candidates=8, h_nom=8, h_min=8, h_max=8, adaptive_horizon=False, dispersion_adaptive=True, num_steps=2, solver="midpoint")
+
+    arms = [
+        # Controlled ablation on PRISM-RepDW v3 proving MeanFlow-EX fixes MeanFlow-FD collapse
+        ("prism_v3_mf_ex_1nfe_N1_ov_bf16", CKPT_V3 / "v3_prism_int8", "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "async_pipelined", icfg_1nfe_n1, None),
+        ("prism_v3_mf_ex_mid2_DA_N8_ov_bf16", CKPT_V3 / "v3_prism_int8", "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "async_pipelined", icfg_mid2_da, None),
+        # Main CoFlow-Zip v3-MF-EX SOTA suite atop RepDW-v2 + OpenVINO BF16 P-Core + DeltaCodec + Full-OV Edge
+        ("v3_mf_ex_1nfe_N1_ov_bf16", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "async_pipelined", icfg_1nfe_n1, None),
+        ("v3_mf_ex_1nfe_DA_N8_ov_bf16", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "async_pipelined", icfg_1nfe_da, None),
+        ("v3_mf_ex_mid2_DA_N8_ov_bf16", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "async_pipelined", icfg_mid2_da, None),
+        ("v3_mf_ex_1nfe_deltacodec_p4", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "sync_cpu_gpu", icfg_1nfe_n1, {"gop_size": 8, "p_dtype": "int4"}),
+        ("v3_mf_ex_mid2_deltacodec_p4", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "cuda", "sync_cpu_gpu", icfg_mid2_da, {"gop_size": 8, "p_dtype": "int4"}),
+        ("v3_mf_ex_1nfe_full_ov_cpu_edge", Path("outputs/cpu_zip_v2/v2_base_int8"), "meanflow_ex/ema_checkpoint", "ov_bf16", "ov_cpu", "cpu_only", icfg_1nfe_n1, None),
+    ]
+
+    summary: dict[str, Any] = {}
+    for arm_id, ckpt_root, pol_sub, enc_mode, pol_dev, rmode, icfg, delta_kw in arms:
+        arm_dir = out_dir / arm_id
+        agg_p = arm_dir / "aggregate.json"
+        ex = read_json_safe(agg_p)
+        if ex is not None:
+            print(f"  [RESUME] Loaded {agg_p}", flush=True)
+            summary[arm_id] = {
+                "sr_pct": round(ex["success_rate"] * 100.0, 2),
+                "sr_std_pct": round(ex["success_rate_std"] * 100.0, 2),
+                "max_reward": round(ex["mean_max_reward"], 4),
+                "hz": ex["telemetry"].get("control_hz", 0.0),
+                "p95_ms": ex["telemetry"].get("e2e_p95_ms", 0.0),
+                "dl50_pct": ex["telemetry"].get("deadline_50hz_pct", 0.0),
+                "dl100_pct": ex["telemetry"].get("deadline_100hz_pct", 0.0),
+                "vram_mb": ex["peak_gpu_vram_mb"],
+                "wire_bytes": ex["telemetry"].get("wire_bytes_per_frame", 674),
+                "delta_codec": ex["telemetry"].get("delta_codec"),
+            }
+            continue
+
+        seed_res = []
+        for seed in SEEDS:
+            sp = arm_dir / f"seed_{seed}.json"
+            ex_s = read_json_safe(sp)
+            if ex_s is not None:
+                seed_res.append(ex_s)
+                continue
+            sdir = ckpt_root / f"seed_{seed}"
+            dep_pt = DeployedCPUEncoder.from_pretrained(sdir / "cpu_encoder")
+            pol_pt = LatentCoFlowPolicy.from_pretrained(sdir / pol_sub, device="cuda" if pol_dev == "cuda" else "cpu")
+            enc_use, emeta = export_to_openvino_ir(
+                dep_pt,
+                sdir / f"openvino_{enc_mode}_pcore",
+                OpenVINOExportConfig(device="CPU", precision="bf16", core_type="PCORE_ONLY", num_threads=threads),
+            )
+            if pol_dev == "ov_cpu":
+                pol_use: Any
+                pol_use, _ = export_policy_to_openvino_ir(
+                    pol_pt,
+                    sdir / "openvino_mf_ex_policy_1nfe",
+                    OpenVINOExportConfig(device="CPU", precision="fp32", core_type="PCORE_ONLY", num_threads=threads, protect_keypoint_head=False),
+                    num_candidates=icfg.num_candidates,
+                )
+            else:
+                pol_use = pol_pt
+
+            dcodec = PredictiveDeltaWireCodec(flat_dim=dep_pt.cfg.flat_dim, **delta_kw) if delta_kw else None
+            res = evaluate_heterogeneous_env(
+                enc_use, pol_use, icfg, env_type="pusht", env_task="PushT-v0",
+                seeds=[seed], n_episodes=n_episodes, mode=rmode, cpu_threads=threads,
+                experiment_name=arm_id, delta_codec=dcodec,
+            )[0]
+            res["ov_fidelity"] = emeta
+            atomic_write_json(sp, res)
+            seed_res.append(res)
+            del dep_pt, pol_pt, enc_use, pol_use
+            _cleanup()
+
+        agg = _aggregate_seed_evals(seed_res, arm_id, "pusht_cpu_zip")
+        atomic_write_json(agg_p, agg)
+        summary[arm_id] = {
+            "sr_pct": round(agg["success_rate"] * 100.0, 2),
+            "sr_std_pct": round(agg["success_rate_std"] * 100.0, 2),
+            "max_reward": round(agg["mean_max_reward"], 4),
+            "hz": agg["telemetry"].get("control_hz", 0.0),
+            "p95_ms": agg["telemetry"].get("e2e_p95_ms", 0.0),
+            "dl50_pct": agg["telemetry"].get("deadline_50hz_pct", 0.0),
+            "dl100_pct": agg["telemetry"].get("deadline_100hz_pct", 0.0),
+            "vram_mb": agg["peak_gpu_vram_mb"],
+            "wire_bytes": agg["telemetry"].get("wire_bytes_per_frame", 674),
+            "delta_codec": agg["telemetry"].get("delta_codec"),
+        }
+        print(f"  [MF-EX ARM {arm_id}] {summary[arm_id]}", flush=True)
+
+        if arm_id in ("v3_mf_ex_1nfe_N1_ov_bf16", "v3_mf_ex_1nfe_DA_N8_ov_bf16", "v3_mf_ex_1nfe_deltacodec_p4"):
+            _maybe_promote(agg, "pusht_cpu_zip", PromotionGateSpec(min_sr_delta=0.005, max_vram_mb=7500.0, min_deadline_50hz_pct=95.0, max_p95_ms=25.0))
+        if arm_id in ("v3_mf_ex_mid2_DA_N8_ov_bf16", "v3_mf_ex_mid2_deltacodec_p4"):
+            _maybe_promote(agg, "pusht_cpu_zip_highacc", PromotionGateSpec(min_sr_delta=0.005, max_vram_mb=7500.0, min_deadline_50hz_pct=80.0, max_p95_ms=60.0))
+
+    # 3. 5-Profile Sim-to-Real HIL Stress + Full-Stack OpenVINO 0-GPU CPU-Edge HIL on v3-MF-EX
+    hil_dir = out_dir / "hil_5profile_mf_ex"
+    hil_dir.mkdir(parents=True, exist_ok=True)
+    hil_summary: dict[str, Any] = {}
+    hil_modes = [
+        ("v3_mf_ex_1nfe_DA_N8_ov_bf16", "async_pipelined", "cuda", icfg_1nfe_da, STRESS_PROFILES),
+        ("v3_mf_ex_full_ov_cpu_edge", "cpu_only", "ov_cpu", icfg_1nfe_n1, [STRESS_PROFILES[0], STRESS_PROFILES[3]]),
+    ]
+    for arm_label, rmode, pdev, icfg, profs in hil_modes:
+        hil_summary[arm_label] = {}
+        for prof in profs:
+            out_p = hil_dir / f"{arm_label}__{prof.name}.json"
+            ex = read_json_safe(out_p)
+            if ex is not None:
+                hil_summary[arm_label][prof.name] = {
+                    "sr_pct": round(ex["success_rate"] * 100.0, 2),
+                    "p95_ms": ex["telemetry"].get("e2e_p95_ms", 0.0),
+                    "hz": ex["telemetry"].get("control_hz", 0.0),
+                    "dl50_pct": ex["telemetry"].get("deadline_50hz_pct", 0.0),
+                    "dl100_pct": ex["telemetry"].get("deadline_100hz_pct", 0.0),
+                }
+                continue
+            seed_res = []
+            for seed in SEEDS:
+                sdir = Path("outputs/cpu_zip_v2/v2_base_int8") / f"seed_{seed}"
+                dep_pt = DeployedCPUEncoder.from_pretrained(sdir / "cpu_encoder")
+                enc_use, _ = export_to_openvino_ir(
+                    dep_pt, sdir / "openvino_ov_bf16_pcore",
+                    OpenVINOExportConfig(device="CPU", precision="bf16", core_type="PCORE_ONLY", num_threads=threads),
+                )
+                pol_pt = LatentCoFlowPolicy.from_pretrained(
+                    sdir / "meanflow_ex" / "ema_checkpoint", device="cuda" if pdev == "cuda" else "cpu"
+                )
+                if pdev == "ov_cpu":
+                    pol_use_h: Any
+                    pol_use_h, _ = export_policy_to_openvino_ir(
+                        pol_pt, sdir / "openvino_mf_ex_policy_1nfe",
+                        OpenVINOExportConfig(device="CPU", precision="fp32", core_type="PCORE_ONLY", num_threads=threads, protect_keypoint_head=False),
+                        num_candidates=icfg.num_candidates,
+                    )
+                else:
+                    pol_use_h = pol_pt
+                scfg = None if prof.name == "clean_nominal" else prof
+                res = evaluate_heterogeneous_env(
+                    enc_use, pol_use_h, icfg, env_type="pusht", env_task="PushT-v0",
+                    seeds=[seed], n_episodes=hil_episodes, mode=rmode, stress_cfg=scfg,
+                    cpu_threads=threads, experiment_name=f"{arm_label}__{prof.name}",
+                )[0]
+                seed_res.append(res)
+                del dep_pt, enc_use, pol_pt, pol_use_h
+                _cleanup()
+            agg = _aggregate_seed_evals(seed_res, f"{arm_label}__{prof.name}", f"hil_{prof.name}")
+            atomic_write_json(out_p, agg)
+            hil_summary[arm_label][prof.name] = {
+                "sr_pct": round(agg["success_rate"] * 100.0, 2),
+                "sr_std_pct": round(agg["success_rate_std"] * 100.0, 2),
+                "max_reward": round(agg["mean_max_reward"], 4),
+                "hz": agg["telemetry"].get("control_hz", 0.0),
+                "p95_ms": agg["telemetry"].get("e2e_p95_ms", 0.0),
+                "dl50_pct": agg["telemetry"].get("deadline_50hz_pct", 0.0),
+                "dl100_pct": agg["telemetry"].get("deadline_100hz_pct", 0.0),
+                "vram_mb": agg["peak_gpu_vram_mb"],
+            }
+            if prof.name == "visual_sensor_noise" and rmode == "async_pipelined":
+                _maybe_promote(agg, "pusht_cpu_zip_hil_vis_noise", PromotionGateSpec(min_sr_delta=0.005, max_vram_mb=7500.0, min_deadline_50hz_pct=95.0, max_p95_ms=25.0))
+
+    summary["hil_5profile"] = hil_summary
+    atomic_write_json(out_dir / "summary.json", summary)
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
     configure_local_env()
     parser = argparse.ArgumentParser(description="CoFlow-Zip v3 Overnight Research & SOTA Suite")
     parser.add_argument(
         "--stage",
-        choices=["all", "ov_qat_and_delta", "pusht_v3", "hil_v3", "aloha480p_v3"],
+        choices=["all", "ov_qat_and_delta", "pusht_v3", "hil_v3", "aloha480p_v3", "mf_ex_sota", "mf_ex_and_aloha"],
         default="all",
     )
     args = parser.parse_args(argv)
@@ -930,7 +1141,9 @@ def main(argv: list[str] | None = None) -> int:
         stage_pusht_v3()
     if args.stage in ("all", "hil_v3"):
         stage_hil_v3()
-    if args.stage in ("all", "aloha480p_v3"):
+    if args.stage in ("mf_ex_sota", "mf_ex_and_aloha"):
+        stage_mf_ex_sota()
+    if args.stage in ("all", "aloha480p_v3", "mf_ex_and_aloha"):
         stage_aloha480p_v3()
     return 0
 

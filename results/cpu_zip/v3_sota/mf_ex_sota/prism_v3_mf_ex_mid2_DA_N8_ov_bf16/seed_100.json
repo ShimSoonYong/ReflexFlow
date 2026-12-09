@@ -1,0 +1,474 @@
+{
+  "run_id": "prism_v3_mf_ex_mid2_DA_N8_ov_bf16_s100_20261208_201719",
+  "experiment_name": "prism_v3_mf_ex_mid2_DA_N8_ov_bf16",
+  "arch": "coflow_zip_v3",
+  "mode": "async_pipelined",
+  "env_type": "pusht",
+  "env_task": "PushT-v0",
+  "stress_profile": "clean_nominal",
+  "seed": 100,
+  "n_episodes": 50,
+  "success_rate": 0.5,
+  "mean_max_reward": 0.949256,
+  "peak_gpu_vram_mb": 65.61,
+  "eval_wall_seconds": 97.03,
+  "telemetry": {
+    "e2e_mean_ms": 5.833,
+    "e2e_p50_ms": 0.004,
+    "e2e_p95_ms": 45.172,
+    "control_hz": 171.4,
+    "cpu_encode_mean_ms": 0.658,
+    "cpu_encode_active_mean_ms": 1.761,
+    "cpu_encode_p95_ms": 2.006,
+    "cpu_encode_calls": 4555,
+    "h2d_mean_ms": 0.0515,
+    "gpu_flow_active_mean_ms": 39.096,
+    "deadline_50hz_pct": 87.31,
+    "deadline_100hz_pct": 87.31,
+    "mean_overlap_rms": 0.04519,
+    "mean_overlap_mse": 0.04519,
+    "mean_boundary_jerk": 0.0144,
+    "packet_bytes": 684,
+    "wire_bytes_per_frame": 674,
+    "raw_frame_bytes": 27648,
+    "compression_ratio": 41.02
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-08T20:18:56.388648+00:00",
+    "git_sha": "60ce1b1c6817afd5cafeaa0fa2e27f4fd2ebaceb",
+    "git_short_sha": "60ce1b1",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+    "config_sha256": "e404405e5cb3014c6cbaaecd59bd2cb1b17775db64e0c098dc94425212dec76b",
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  },
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 100,
+      "success": true,
+      "sum_reward": 103.5554,
+      "max_reward": 1.0,
+      "steps": 189
+    },
+    {
+      "episode_idx": 1,
+      "seed": 101,
+      "success": false,
+      "sum_reward": 200.155,
+      "max_reward": 0.9735,
+      "steps": 300
+    },
+    {
+      "episode_idx": 2,
+      "seed": 102,
+      "success": false,
+      "sum_reward": 182.3294,
+      "max_reward": 0.6942,
+      "steps": 300
+    },
+    {
+      "episode_idx": 3,
+      "seed": 103,
+      "success": true,
+      "sum_reward": 67.5946,
+      "max_reward": 1.0,
+      "steps": 246
+    },
+    {
+      "episode_idx": 4,
+      "seed": 104,
+      "success": false,
+      "sum_reward": 143.293,
+      "max_reward": 0.9874,
+      "steps": 300
+    },
+    {
+      "episode_idx": 5,
+      "seed": 105,
+      "success": true,
+      "sum_reward": 125.8935,
+      "max_reward": 1.0,
+      "steps": 262
+    },
+    {
+      "episode_idx": 6,
+      "seed": 106,
+      "success": false,
+      "sum_reward": 144.8416,
+      "max_reward": 0.9912,
+      "steps": 300
+    },
+    {
+      "episode_idx": 7,
+      "seed": 107,
+      "success": false,
+      "sum_reward": 164.005,
+      "max_reward": 0.9868,
+      "steps": 300
+    },
+    {
+      "episode_idx": 8,
+      "seed": 108,
+      "success": true,
+      "sum_reward": 72.5439,
+      "max_reward": 1.0,
+      "steps": 169
+    },
+    {
+      "episode_idx": 9,
+      "seed": 109,
+      "success": true,
+      "sum_reward": 56.7301,
+      "max_reward": 1.0,
+      "steps": 105
+    },
+    {
+      "episode_idx": 10,
+      "seed": 110,
+      "success": true,
+      "sum_reward": 218.6987,
+      "max_reward": 1.0,
+      "steps": 285
+    },
+    {
+      "episode_idx": 11,
+      "seed": 111,
+      "success": true,
+      "sum_reward": 174.7321,
+      "max_reward": 1.0,
+      "steps": 288
+    },
+    {
+      "episode_idx": 12,
+      "seed": 112,
+      "success": false,
+      "sum_reward": 140.4658,
+      "max_reward": 0.9171,
+      "steps": 300
+    },
+    {
+      "episode_idx": 13,
+      "seed": 113,
+      "success": true,
+      "sum_reward": 64.6431,
+      "max_reward": 1.0,
+      "steps": 149
+    },
+    {
+      "episode_idx": 14,
+      "seed": 114,
+      "success": false,
+      "sum_reward": 118.5223,
+      "max_reward": 0.9737,
+      "steps": 300
+    },
+    {
+      "episode_idx": 15,
+      "seed": 115,
+      "success": true,
+      "sum_reward": 137.6412,
+      "max_reward": 1.0,
+      "steps": 208
+    },
+    {
+      "episode_idx": 16,
+      "seed": 116,
+      "success": false,
+      "sum_reward": 98.0761,
+      "max_reward": 0.8551,
+      "steps": 300
+    },
+    {
+      "episode_idx": 17,
+      "seed": 117,
+      "success": true,
+      "sum_reward": 52.4826,
+      "max_reward": 1.0,
+      "steps": 131
+    },
+    {
+      "episode_idx": 18,
+      "seed": 118,
+      "success": false,
+      "sum_reward": 146.8131,
+      "max_reward": 0.9285,
+      "steps": 300
+    },
+    {
+      "episode_idx": 19,
+      "seed": 119,
+      "success": true,
+      "sum_reward": 32.168,
+      "max_reward": 1.0,
+      "steps": 75
+    },
+    {
+      "episode_idx": 20,
+      "seed": 120,
+      "success": true,
+      "sum_reward": 112.9426,
+      "max_reward": 1.0,
+      "steps": 193
+    },
+    {
+      "episode_idx": 21,
+      "seed": 121,
+      "success": false,
+      "sum_reward": 148.3523,
+      "max_reward": 0.9945,
+      "steps": 300
+    },
+    {
+      "episode_idx": 22,
+      "seed": 122,
+      "success": false,
+      "sum_reward": 206.3123,
+      "max_reward": 0.9976,
+      "steps": 300
+    },
+    {
+      "episode_idx": 23,
+      "seed": 123,
+      "success": true,
+      "sum_reward": 169.3067,
+      "max_reward": 1.0,
+      "steps": 267
+    },
+    {
+      "episode_idx": 24,
+      "seed": 124,
+      "success": true,
+      "sum_reward": 52.1261,
+      "max_reward": 1.0,
+      "steps": 117
+    },
+    {
+      "episode_idx": 25,
+      "seed": 125,
+      "success": true,
+      "sum_reward": 95.9482,
+      "max_reward": 1.0,
+      "steps": 213
+    },
+    {
+      "episode_idx": 26,
+      "seed": 126,
+      "success": false,
+      "sum_reward": 0.2352,
+      "max_reward": 0.0319,
+      "steps": 300
+    },
+    {
+      "episode_idx": 27,
+      "seed": 127,
+      "success": false,
+      "sum_reward": 93.6284,
+      "max_reward": 0.7063,
+      "steps": 300
+    },
+    {
+      "episode_idx": 28,
+      "seed": 128,
+      "success": true,
+      "sum_reward": 90.0842,
+      "max_reward": 1.0,
+      "steps": 113
+    },
+    {
+      "episode_idx": 29,
+      "seed": 129,
+      "success": true,
+      "sum_reward": 114.92,
+      "max_reward": 1.0,
+      "steps": 206
+    },
+    {
+      "episode_idx": 30,
+      "seed": 130,
+      "success": false,
+      "sum_reward": 200.7305,
+      "max_reward": 0.9687,
+      "steps": 300
+    },
+    {
+      "episode_idx": 31,
+      "seed": 131,
+      "success": false,
+      "sum_reward": 73.4974,
+      "max_reward": 0.9018,
+      "steps": 300
+    },
+    {
+      "episode_idx": 32,
+      "seed": 132,
+      "success": true,
+      "sum_reward": 34.412,
+      "max_reward": 1.0,
+      "steps": 115
+    },
+    {
+      "episode_idx": 33,
+      "seed": 133,
+      "success": true,
+      "sum_reward": 107.7897,
+      "max_reward": 1.0,
+      "steps": 216
+    },
+    {
+      "episode_idx": 34,
+      "seed": 134,
+      "success": false,
+      "sum_reward": 215.255,
+      "max_reward": 0.964,
+      "steps": 300
+    },
+    {
+      "episode_idx": 35,
+      "seed": 135,
+      "success": false,
+      "sum_reward": 133.497,
+      "max_reward": 0.9508,
+      "steps": 300
+    },
+    {
+      "episode_idx": 36,
+      "seed": 136,
+      "success": false,
+      "sum_reward": 174.3447,
+      "max_reward": 0.9794,
+      "steps": 300
+    },
+    {
+      "episode_idx": 37,
+      "seed": 137,
+      "success": true,
+      "sum_reward": 107.1726,
+      "max_reward": 1.0,
+      "steps": 176
+    },
+    {
+      "episode_idx": 38,
+      "seed": 138,
+      "success": true,
+      "sum_reward": 199.6659,
+      "max_reward": 1.0,
+      "steps": 295
+    },
+    {
+      "episode_idx": 39,
+      "seed": 139,
+      "success": true,
+      "sum_reward": 60.7287,
+      "max_reward": 1.0,
+      "steps": 206
+    },
+    {
+      "episode_idx": 40,
+      "seed": 140,
+      "success": false,
+      "sum_reward": 188.2056,
+      "max_reward": 0.998,
+      "steps": 300
+    },
+    {
+      "episode_idx": 41,
+      "seed": 141,
+      "success": false,
+      "sum_reward": 108.9583,
+      "max_reward": 0.8391,
+      "steps": 300
+    },
+    {
+      "episode_idx": 42,
+      "seed": 142,
+      "success": true,
+      "sum_reward": 121.9991,
+      "max_reward": 1.0,
+      "steps": 216
+    },
+    {
+      "episode_idx": 43,
+      "seed": 143,
+      "success": false,
+      "sum_reward": 84.8037,
+      "max_reward": 0.9463,
+      "steps": 300
+    },
+    {
+      "episode_idx": 44,
+      "seed": 144,
+      "success": true,
+      "sum_reward": 44.957,
+      "max_reward": 1.0,
+      "steps": 145
+    },
+    {
+      "episode_idx": 45,
+      "seed": 145,
+      "success": false,
+      "sum_reward": 108.7411,
+      "max_reward": 0.9401,
+      "steps": 300
+    },
+    {
+      "episode_idx": 46,
+      "seed": 146,
+      "success": false,
+      "sum_reward": 199.1202,
+      "max_reward": 0.9747,
+      "steps": 300
+    },
+    {
+      "episode_idx": 47,
+      "seed": 147,
+      "success": false,
+      "sum_reward": 222.0235,
+      "max_reward": 0.9962,
+      "steps": 300
+    },
+    {
+      "episode_idx": 48,
+      "seed": 148,
+      "success": true,
+      "sum_reward": 76.3966,
+      "max_reward": 1.0,
+      "steps": 117
+    },
+    {
+      "episode_idx": 49,
+      "seed": 149,
+      "success": false,
+      "sum_reward": 92.5145,
+      "max_reward": 0.9659,
+      "steps": 300
+    }
+  ],
+  "ov_fidelity": {
+    "xml_path": "outputs\\cpu_zip_v3\\v3_prism_int8\\seed_100\\openvino_ov_bf16_pcore\\encoder_ov.xml",
+    "arch": "coflow_zip_v3",
+    "image_size": [
+      96,
+      96
+    ],
+    "device": "CPU",
+    "precision": "bf16",
+    "core_type": "PCORE_ONLY",
+    "num_threads": 6,
+    "protect_keypoint_head": true,
+    "cosine_sim_vs_pt": 0.999997,
+    "kp_mae_vs_pt": 0.001526,
+    "flat_rmse_vs_pt": 0.002228,
+    "max_abs_err_vs_pt": 0.014516
+  }
+}

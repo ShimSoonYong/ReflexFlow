@@ -873,21 +873,20 @@ def train_latent_meanflow(
     teacher_ode_steps: int = 4,
     dir_align_weight: float = 0.15,
     vel_weight: float = 0.25,
-    fd_eps: float = 2e-3,
+    fd_eps: float = 0.0,
     ema_decay: float = 0.996,
     drop_n_last_frames: int = 7,
-    use_bf16: bool = True,
+    use_bf16: bool = False,
     device: str = "cuda",
 ) -> tuple[LatentCoFlowPolicy, dict[str, Any]]:
-    """Stage-2 Directionally-Aligned MeanFlow Distillation (CoFlow-Zip v3-MF).
+    """Stage-2 Exact-Interval Directionally-Aligned MeanFlow Distillation (CoFlow-Zip v3-MF-EX).
 
-    Combines:
-      1. Real-data instantaneous OT-CFM anchor (dt=0, 35% of batch) preventing teacher drift.
-      2. MeanFlow Identity self-consistency over random intervals [r, t] (40% of batch) via
-         O(eps^2) centered finite-difference directional derivative along (v*, 1).
-      3. Direct 1-NFE endpoint coupling (t=0, dt=1, 25% of batch) from frozen 4-step Midpoint teacher.
-      4. Directional cosine velocity alignment (OMP) eliminating low-velocity gradient starvation.
+    Eliminates finite-difference bf16 cancellation noise by computing exact interval-averaged
+    velocities u*(x_t, t, dt) = (Phi_teacher(x_t, t -> t+dt) - x_t) / dt via multi-step Midpoint
+    integration of the frozen Stage-1 teacher across random sub-intervals dt in {0.25, 0.5, 1.0},
+    anchored with real-data instantaneous OT-CFM (dt=0) and directional cosine velocity alignment (OMP).
     """
+    del fd_eps
     torch.manual_seed(seed)
     np.random.seed(seed)
     if torch.cuda.is_available():
@@ -941,66 +940,71 @@ def train_latent_meanflow(
     if dev.type == "cuda":
         torch.cuda.reset_peak_memory_stats()
 
+    @torch.inference_mode()
+    def _teacher_integrate_interval(
+        x_start: torch.Tensor,
+        t_start: torch.Tensor,
+        dt_span: torch.Tensor,
+        cond_t: torch.Tensor,
+        n_sub: int,
+    ) -> torch.Tensor:
+        x_c = x_start.clone()
+        h_step = dt_span / float(n_sub)
+        h_view = h_step.view(-1, 1, 1)
+        for k in range(n_sub):
+            tc = t_start + float(k) * h_step
+            tm = tc + 0.5 * h_step
+            v1 = teacher.predict_velocity(x_c, tc, cond_t)
+            v2 = teacher.predict_velocity(x_c + 0.5 * h_view * v1, tm, cond_t)
+            x_c = x_c + h_view * v2
+        return x_c.clamp(-1.05, 1.05)
+
     student.train()
     for step in range(1, steps + 1):
         lat_b, st_b, act_b = sampler.sample(batch_size)
         a1_real = student.normalize_action(act_b)
         x0 = torch.randn_like(a1_real)
         b_sz = x0.shape[0]
-        b_inst = int(round(0.35 * b_sz))
-        b_mf = int(round(0.40 * b_sz))
-        b_end = b_sz - b_inst - b_mf
+        # 30% instantaneous real-data anchor (dt=0), 25% random sub-intervals (dt in {0.25, 0.5}), 45% full 1-NFE (t=0, dt=1)
+        b_inst = int(round(0.30 * b_sz))
+        b_sub = int(round(0.25 * b_sz))
+        b_end = b_sz - b_inst - b_sub
 
-        # 1) Frozen teacher 4-step Midpoint endpoint couplings ONLY for the endpoint slice (fast!)
+        # Compute exact noise-free interval-averaged velocities via frozen teacher Midpoint integration
         with torch.inference_mode():
-            cond_t = teacher.encode_observations(lat_b[b_inst + b_mf :], st_b[b_inst + b_mf :], training=False)
-            x_cur = x0[b_inst + b_mf :].clone()
-            dt_t = 1.0 / float(teacher_ode_steps)
-            for k in range(teacher_ode_steps):
-                tc = torch.full((b_end,), k * dt_t, device=dev, dtype=x_cur.dtype)
-                tm = torch.full((b_end,), (k + 0.5) * dt_t, device=dev, dtype=x_cur.dtype)
-                v1 = teacher.predict_velocity(x_cur, tc, cond_t)
-                v2 = teacher.predict_velocity(x_cur + 0.5 * dt_t * v1, tm, cond_t)
-                x_cur = x_cur + dt_t * v2
-            a1_teacher = x_cur.clamp(-1.05, 1.05)
+            cond_t_all = teacher.encode_observations(lat_b[b_inst:], st_b[b_inst:], training=False)
+            cond_sub = cond_t_all[:b_sub]
+            cond_end = cond_t_all[b_sub:]
+
+            # Sub-interval slice: dt in {0.25, 0.5}, starting from teacher trajectory at t_sub
+            dt_choices = torch.tensor([0.25, 0.5], device=dev)
+            dt_sub = dt_choices[torch.randint(0, 2, (b_sub,), device=dev)]
+            t_sub = torch.rand(b_sub, device=dev) * (1.0 - dt_sub)
+            x_sub_0 = (1.0 - t_sub.view(-1, 1, 1)) * x0[b_inst : b_inst + b_sub] + t_sub.view(-1, 1, 1) * a1_real[b_inst : b_inst + b_sub]
+            x_sub_1 = _teacher_integrate_interval(x_sub_0, t_sub, dt_sub, cond_sub, n_sub=2)
+            tgt_sub = (x_sub_1 - x_sub_0) / dt_sub.view(-1, 1, 1)
+
+            # Full 1-NFE slice: t = 0, dt = 1.0 (exact 4-step Midpoint teacher transport map!)
+            t_end = torch.zeros(b_end, device=dev)
+            dt_end = torch.ones(b_end, device=dev)
+            x_end_0 = x0[b_inst + b_sub :]
+            x_end_1 = _teacher_integrate_interval(x_end_0, t_end, dt_end, cond_end, n_sub=teacher_ode_steps)
+            tgt_end = x_end_1 - x_end_0
 
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(use_bf16 and dev.type == "cuda")):
             cond_s = student.encode_observations(lat_b, st_b, training=True)
 
-            # Slice A: Instantaneous real-data OT-CFM anchor (dt = 0)
+            # Instantaneous real-data OT-CFM anchor (dt = 0)
             t_a = torch.rand(b_inst, device=dev).clamp(1e-4, 1.0 - 1e-4)
             dt_a = torch.zeros_like(t_a)
             x_a = (1.0 - t_a.view(-1, 1, 1)) * x0[:b_inst] + t_a.view(-1, 1, 1) * a1_real[:b_inst]
             tgt_a = a1_real[:b_inst] - x0[:b_inst]
 
-            # Slice B: MeanFlow Identity on random intervals [r, t] via centered FD directional derivative
-            u1 = torch.rand(b_mf, device=dev)
-            u2 = torch.rand(b_mf, device=dev)
-            r_b = torch.minimum(u1, u2).clamp(0.0, 0.96)
-            t_b = torch.maximum(u1, u2).clamp(0.04, 1.0 - fd_eps - 1e-4)
-            dt_b = (t_b - r_b).clamp(min=fd_eps + 1e-4)
-            v_b = a1_real[b_inst : b_inst + b_mf] - x0[b_inst : b_inst + b_mf]
-            x_b = (1.0 - t_b.view(-1, 1, 1)) * x0[b_inst : b_inst + b_mf] + t_b.view(-1, 1, 1) * a1_real[b_inst : b_inst + b_mf]
-            with torch.no_grad():
-                cond_ema = ema_student.encode_observations(
-                    lat_b[b_inst : b_inst + b_mf], st_b[b_inst : b_inst + b_mf], training=False
-                )
-                u_plus = ema_student.predict_velocity(x_b + fd_eps * v_b, t_b + fd_eps, cond_ema, dt=dt_b + fd_eps)
-                u_minus = ema_student.predict_velocity(x_b - fd_eps * v_b, t_b - fd_eps, cond_ema, dt=(dt_b - fd_eps).clamp(min=0.0))
-                dudt = ((u_plus - u_minus) / (2.0 * fd_eps)).clamp(-10.0, 10.0)
-                tgt_b = (v_b - dt_b.view(-1, 1, 1) * dudt).detach()
-
-            # Slice C: Full-interval 1-NFE endpoint (t = 0, dt = 1) directly targeting 4-step Midpoint teacher
-            t_c = torch.zeros(b_end, device=dev)
-            dt_c = torch.ones(b_end, device=dev)
-            x_c = x0[b_inst + b_mf :]
-            tgt_c = a1_teacher - x_c
-
-            x_all = torch.cat([x_a, x_b, x_c], dim=0)
-            t_all = torch.cat([t_a, t_b, t_c], dim=0)
-            dt_all = torch.cat([dt_a, dt_b, dt_c], dim=0)
-            tgt_all = torch.cat([tgt_a, tgt_b, tgt_c], dim=0)
+            x_all = torch.cat([x_a, x_sub_0, x_end_0], dim=0)
+            t_all = torch.cat([t_a, t_sub, t_end], dim=0)
+            dt_all = torch.cat([dt_a, dt_sub, dt_end], dim=0)
+            tgt_all = torch.cat([tgt_a, tgt_sub, tgt_end], dim=0)
 
             pred = student.predict_velocity(x_all, t_all, cond_s, dt=dt_all)
             l_mse = F.mse_loss(pred, tgt_all)
@@ -1009,7 +1013,6 @@ def train_latent_meanflow(
                 if mf_cfg.horizon > 1
                 else torch.tensor(0.0, device=dev)
             )
-            # Directional cosine velocity alignment (OMP): scale-invariant angle supervision
             pred_flat = pred.reshape(b_sz, -1).to(torch.float32)
             tgt_flat = tgt_all.reshape(b_sz, -1).to(torch.float32)
             l_cos = (1.0 - F.cosine_similarity(pred_flat, tgt_flat, dim=-1, eps=1e-6)).mean()
@@ -1045,7 +1048,7 @@ def train_latent_meanflow(
         last_loss = loss_val
         if step == 1 or step % 2000 == 0 or step == steps:
             print(
-                f"  [LatentMeanFlow step {step}/{steps}] loss={last_loss:.4f} "
+                f"  [LatentMeanFlow-EX step {step}/{steps}] loss={last_loss:.4f} "
                 f"mse={float(l_mse.item()):.4f} cos={float(l_cos.item()):.4f}",
                 flush=True,
             )
@@ -1062,9 +1065,8 @@ def train_latent_meanflow(
         "peak_train_mem_gb": round(peak_gb, 4),
         "final_loss": round(last_loss, 6),
         "dir_align_weight": dir_align_weight,
-        "fd_eps": fd_eps,
         "skipped_spikes": skipped_spikes,
-        "stage": "stage2_latent_meanflow_dir_aligned",
+        "stage": "stage2_latent_meanflow_ex_dir_aligned",
     }
     (out / "train_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return ema_student, meta

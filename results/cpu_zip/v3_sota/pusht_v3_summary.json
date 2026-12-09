@@ -1,0 +1,112 @@
+{
+  "v3_s1_mid2_DA_N8": {
+    "sr_pct": 52.67,
+    "sr_std_pct": 8.99,
+    "max_reward": 0.9483,
+    "hz": 166.93333,
+    "p95_ms": 41.192,
+    "dl50_pct": 87.31667,
+    "dl100_pct": 87.31333,
+    "vram_mb": 64.29,
+    "wire_bytes": 674.0
+  },
+  "v3_2r_1nfe_N1_ov_fp32": {
+    "sr_pct": 49.33,
+    "sr_std_pct": 6.6,
+    "max_reward": 0.9245,
+    "hz": 398.5,
+    "p95_ms": 17.44,
+    "dl50_pct": 97.56,
+    "dl100_pct": 87.32333,
+    "vram_mb": 63.6,
+    "wire_bytes": 674.0
+  },
+  "v3_2r_mid2_DA_N8_ov_fp32": {
+    "sr_pct": 52.0,
+    "sr_std_pct": 4.9,
+    "max_reward": 0.9225,
+    "hz": 179.2,
+    "p95_ms": 42.82067,
+    "dl50_pct": 87.30667,
+    "dl100_pct": 87.30667,
+    "vram_mb": 64.29,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_1nfe_N1_ov_fp32": {
+    "sr_pct": 0.67,
+    "sr_std_pct": 0.94,
+    "max_reward": 0.2795,
+    "hz": 378.83333,
+    "p95_ms": 18.52233,
+    "dl50_pct": 96.38,
+    "dl100_pct": 87.33,
+    "vram_mb": 64.92,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_1nfe_N1_ov_int8_sq": {
+    "sr_pct": 0.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.3072,
+    "hz": 376.4,
+    "p95_ms": 18.33767,
+    "dl50_pct": 96.58667,
+    "dl100_pct": 87.33,
+    "vram_mb": 64.92,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_1nfe_DA_N8_ov_int8_sq": {
+    "sr_pct": 0.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.2743,
+    "hz": 374.1,
+    "p95_ms": 18.49833,
+    "dl50_pct": 96.34333,
+    "dl100_pct": 87.33,
+    "vram_mb": 65.61,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_mid2_DA_N8_ov_fp32": {
+    "sr_pct": 3.33,
+    "sr_std_pct": 3.4,
+    "max_reward": 0.5621,
+    "hz": 166.56667,
+    "p95_ms": 46.472,
+    "dl50_pct": 87.33333,
+    "dl100_pct": 87.33333,
+    "vram_mb": 65.61,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_mid2_DA_N8_ov_int8_sq": {
+    "sr_pct": 3.33,
+    "sr_std_pct": 3.4,
+    "max_reward": 0.485,
+    "hz": 168.93333,
+    "p95_ms": 45.96967,
+    "dl50_pct": 87.33,
+    "dl100_pct": 87.33,
+    "vram_mb": 65.61,
+    "wire_bytes": 674.0
+  },
+  "v3_mf_1nfe_deltacodec_p4": {
+    "sr_pct": 0.67,
+    "sr_std_pct": 0.94,
+    "max_reward": 0.2832,
+    "hz": 420.86667,
+    "p95_ms": 17.469,
+    "dl50_pct": 97.09667,
+    "dl100_pct": 87.33,
+    "vram_mb": 64.93,
+    "wire_bytes": 383.0
+  },
+  "v3_mf_1nfe_full_ov_cpu_edge": {
+    "sr_pct": 0.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.3105,
+    "hz": 1272.8,
+    "p95_ms": 4.463,
+    "dl50_pct": 100.0,
+    "dl100_pct": 100.0,
+    "vram_mb": 0.0,
+    "wire_bytes": 674.0
+  }
+}

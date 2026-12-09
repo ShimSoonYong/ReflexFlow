@@ -1,0 +1,12 @@
+{
+  "stageB_sr_pct": 11.67,
+  "stageB_max_reward": 1.983,
+  "stageB_hz": 481.96667,
+  "mf_1nfe_sr_pct": 26.67,
+  "mf_1nfe_max_reward": 2.2,
+  "mf_1nfe_hz": 901.23333,
+  "deltacodec_sr_pct": 20.0,
+  "deltacodec_max_reward": 2.017,
+  "deltacodec_wire_bytes": 381.0,
+  "deltacodec_compression_ratio": 2418.90333
+}

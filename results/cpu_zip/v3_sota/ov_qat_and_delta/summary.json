@@ -1,0 +1,98 @@
+{
+  "v2_ov_int8_sq_1nfe": {
+    "sr_pct": 58.67,
+    "sr_std_pct": 7.72,
+    "max_reward": 0.9343,
+    "hz": 376.43333,
+    "p95_ms": 16.16567,
+    "dl50_pct": 98.98,
+    "dl100_pct": 87.44,
+    "vram_mb": 54.82,
+    "wire_bytes": 674.0,
+    "delta_codec": null,
+    "ov_fidelity": {
+      "cosine_sim_vs_pt": 0.982324,
+      "kp_mae_vs_pt": 0.1059
+    }
+  },
+  "v2_ov_int8_sq_mid2": {
+    "sr_pct": 63.33,
+    "sr_std_pct": 4.99,
+    "max_reward": 0.9545,
+    "hz": 173.26667,
+    "p95_ms": 44.479,
+    "dl50_pct": 87.28333,
+    "dl100_pct": 87.28333,
+    "vram_mb": 55.51,
+    "wire_bytes": 674.0,
+    "delta_codec": null,
+    "ov_fidelity": {
+      "cosine_sim_vs_pt": 0.982324,
+      "kp_mae_vs_pt": 0.1059
+    }
+  },
+  "v2_deltacodec_gop8_p4_1nfe": {
+    "sr_pct": 56.67,
+    "sr_std_pct": 13.7,
+    "max_reward": 0.922,
+    "hz": 452.9,
+    "p95_ms": 15.83467,
+    "dl50_pct": 98.15333,
+    "dl100_pct": 87.36333,
+    "vram_mb": 54.83,
+    "wire_bytes": 383.33333,
+    "delta_codec": {
+      "i_frames": 388.0,
+      "p_frames": 2499.3333,
+      "skip_frames": 0.0,
+      "mean_wire_bytes": 383.1667,
+      "lag1_corr_rho": 0.9837,
+      "residual_var_ratio": 0.0326,
+      "theoretical_snr_gain_db": 15.1833
+    },
+    "ov_fidelity": {
+      "cosine_sim_vs_pt": 0.982324,
+      "kp_mae_vs_pt": 0.1059
+    }
+  },
+  "v2_deltacodec_gop8_p4_mid2": {
+    "sr_pct": 64.67,
+    "sr_std_pct": 3.4,
+    "max_reward": 0.9515,
+    "hz": 196.6,
+    "p95_ms": 39.634,
+    "dl50_pct": 87.32,
+    "dl100_pct": 87.32,
+    "vram_mb": 55.52,
+    "wire_bytes": 383.0,
+    "delta_codec": {
+      "i_frames": 374.6667,
+      "p_frames": 2407.3333,
+      "skip_frames": 0.0,
+      "mean_wire_bytes": 383.2667,
+      "lag1_corr_rho": 0.9828,
+      "residual_var_ratio": 0.0344,
+      "theoretical_snr_gain_db": 15.0
+    },
+    "ov_fidelity": {
+      "cosine_sim_vs_pt": 0.982324,
+      "kp_mae_vs_pt": 0.1059
+    }
+  },
+  "v2_full_ov_cpu_edge_1nfe": {
+    "sr_pct": 59.33,
+    "sr_std_pct": 3.4,
+    "max_reward": 0.9217,
+    "hz": 1318.66667,
+    "p95_ms": 4.36533,
+    "dl50_pct": 100.0,
+    "dl100_pct": 100.0,
+    "vram_mb": 0.0,
+    "wire_bytes": 674.0,
+    "delta_codec": null,
+    "ov_fidelity": {
+      "cosine_sim_vs_pt": 0.982324,
+      "kp_mae_vs_pt": 0.1059
+    }
+  }
+}

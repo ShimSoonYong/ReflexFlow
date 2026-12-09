@@ -1506,15 +1506,19 @@ class AsymmetricCompressorModel(nn.Module):
         return_latent: bool = False,
     ) -> tuple[torch.Tensor, dict[str, float]] | tuple[torch.Tensor, dict[str, float], torch.Tensor]:
         """Compute combined asymmetric reconstruction + edge + inverse/forward dynamics + KD loss."""
-        f_fine_t, f_coarse_t = self.encoder.forward_features(img_t)
-        if self.encoder.naive_flat:
-            assert self.encoder.flat_proj is not None
-            flat_raw = self.encoder.flat_proj(f_coarse_t.mean(dim=(-2, -1)))
-            pkt_t = LatentPacket.from_flat(flat_raw, self.cfg)
-            pkt_t = LatentPacket(kp_xy=torch.tanh(pkt_t.kp_xy), feat_tokens=pkt_t.feat_tokens, global_vec=pkt_t.global_vec)
+        if isinstance(self.encoder, PRISMRepDWCPUEncoder):
+            f_hi_t, f_fine_t, f_coarse_t = self.encoder.forward_pyramid(img_t)
+            pkt_t = self.encoder.bottleneck(f_hi_t, f_fine_t, f_coarse_t)
         else:
-            assert self.encoder.bottleneck is not None
-            pkt_t = self.encoder.bottleneck(f_fine_t, f_coarse_t)
+            f_fine_t, f_coarse_t = self.encoder.forward_features(img_t)
+            if self.encoder.naive_flat:
+                assert self.encoder.flat_proj is not None
+                flat_raw = self.encoder.flat_proj(f_coarse_t.mean(dim=(-2, -1)))
+                pkt_t = LatentPacket.from_flat(flat_raw, self.cfg)
+                pkt_t = LatentPacket(kp_xy=torch.tanh(pkt_t.kp_xy), feat_tokens=pkt_t.feat_tokens, global_vec=pkt_t.global_vec)
+            else:
+                assert self.encoder.bottleneck is not None
+                pkt_t = self.encoder.bottleneck(f_fine_t, f_coarse_t)
         z_t = pkt_t.to_flat()
 
         total = torch.tensor(0.0, device=img_t.device, dtype=z_t.dtype)
