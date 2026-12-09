@@ -348,6 +348,101 @@ def _plot_v2_sota_and_openvino(root: Path, fig_dir: Path) -> None:
     plt.close(fig)
 
 
+def _plot_v3_deltacodec_meanflow(root: Path, fig_dir: Path) -> None:
+    v3_root = root / "results" / "cpu_zip" / "v3_sota"
+    ov_sum = _read_json(v3_root / "ov_qat_and_delta" / "summary.json")
+    mf_sum = _read_json(v3_root / "mf_ex_sota" / "summary.json")
+    micro = _read_json(v3_root / "ov_qat_and_delta" / "prism_v3_openvino_micro.json")
+    if ov_sum is None or mf_sum is None or micro is None:
+        return
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.95), constrained_layout=True)
+
+    # Panel (a): Rate-Accuracy-Frequency Frontier (Wire Bytes vs PushT 3-Seed SR)
+    # Show v1 curve vs v2/v3 DeltaCodec & Full-OV Edge breakthrough
+    v1_x = [256, 684, 1344, 4608]
+    v1_y = [18.0, 17.3, 20.0, 24.0]
+    ax1.plot(v1_x, v1_y, marker="o", linestyle="--", linewidth=1.3, color="#95A5A6", label="CoFlow-Zip v1 (Frozen Stage-A)")
+
+    pts = [
+        (383, float(ov_sum["v2_deltacodec_gop8_p4_mid2"]["sr_pct"]), "#117A65", "D", "DeltaCodec Mid-2\n64.7% (383 B, 72x)", (205, 76.5)),
+        (674, 67.3, "#1F618D", "*", "v2-2R Mid-2\n67.3% (674 B)", (1300, 76.5)),
+        (383, float(mf_sum["v3_mf_ex_1nfe_deltacodec_p4"]["sr_pct"]), "#16A085", "s", "v3-MF-EX DeltaCodec\n63.3% (1-NFE, 435 Hz)", (205, 40.5)),
+        (674, float(ov_sum["v2_full_ov_cpu_edge_1nfe"]["sr_pct"]), "#D35400", "^", "Full-OV 0-GPU Edge\n59.3% (1,319 Hz)", (1350, 41.5)),
+        (27648, 66.0, "#8E44AD", "X", "Hub DDIM-25 263M\n66.0% (19.5 Hz)", (6200, 74.5)),
+        (27648, 55.3, "#7F8C8D", "P", "Bare-GPU CoFlow\n55.3% (Raw)", (6800, 50.0)),
+    ]
+    for px, py, col, mk, txt, (tx, ty) in pts:
+        sz = 95 if mk == "*" else 56
+        ax1.scatter([px], [py], s=sz, c=col, marker=mk, zorder=5, edgecolors="#1B2631", linewidths=0.5)
+        ax1.annotate(
+            txt,
+            xy=(px, py),
+            xytext=(tx, ty),
+            textcoords="data",
+            fontsize=5.4,
+            fontweight="bold" if px <= 674 else "normal",
+            color=col,
+            va="center",
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.65, "shrinkA": 1, "shrinkB": 3},
+            bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": col, "linewidth": 0.35, "alpha": 0.92},
+        )
+    ax1.set_xscale("log")
+    ax1.set_xlim(180, 42000)
+    ax1.set_ylim(10, 86)
+    ax1.set_xticks([256, 383, 674, 1344, 4608, 27648])
+    ax1.set_xticklabels(["256", "383\n(P4)", "674\n(I8)", "1.3K", "4.6K", "27.6K\n(Raw)"], fontsize=5.9)
+    ax1.xaxis.set_minor_formatter(plt.NullFormatter())
+    ax1.set_xlabel("Wire Payload per Frame (Bytes, log)")
+    ax1.set_ylabel("PushT-v0 3-Seed SR (%)")
+    ax1.set_title("(a) Rate-Accuracy Frontier & Full-OV Edge", fontsize=8.4)
+    ax1.grid(True, linestyle=":", alpha=0.45)
+    ax1.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=5.8)
+
+    # Panel (b): Native 480x640 PRISM-RepDW v3 Intel Core Ultra 9 NPU Unlock & MeanFlow-EX Ablation
+    sub480 = [r for r in micro if r.get("hw") == [480, 640] and "error" not in r]
+    b_specs = [
+        ("pytorch_fused_fp32", "PyTorch\nFP32", "#C0392B"),
+        ("ov_cpu_fp32_pcore", "OV CPU\nFP32", "#2980B9"),
+        ("ov_cpu_int8_sq_pcore", "OV CPU\nINT8-SQ", "#16A085"),
+        ("ov_cpu_bf16_pcore", "OV CPU\nBF16", "#117A65"),
+        ("ov_npu_int8_sq", "Intel NPU\n(0% CPU)", "#D35400"),
+        ("ov_igpu_int8_sq", "Intel iGPU\nINT8-SQ", "#8E44AD"),
+    ]
+    lbls, ys, cols = [], [], []
+    pt_ms = next((float(r["mean_ms"]) for r in sub480 if r.get("backend") == "pytorch_fused_fp32"), 28.37)
+    for bkey, blbl, bcol in b_specs:
+        rec = next((r for r in sub480 if r.get("backend") == bkey), None)
+        if rec is not None:
+            lbls.append(blbl)
+            ys.append(float(rec["mean_ms"]))
+            cols.append(bcol)
+    bx = np.arange(len(lbls))
+    ax2.bar(bx, ys, width=0.60, color=cols, edgecolor="#1B2631", linewidth=0.4)
+    for i, val in enumerate(ys):
+        sp = pt_ms / max(1e-6, val)
+        tag = f"{val:.1f} ms\n({sp:.1f}x)" if i > 0 else f"{val:.1f} ms\n(1.0x)"
+        ax2.text(
+            i,
+            val + 0.7,
+            tag,
+            ha="center",
+            va="bottom",
+            fontsize=5.6,
+            fontweight="bold" if i in (4, 5) else "normal",
+            color="#1B2631",
+        )
+    ax2.set_xticks(bx)
+    ax2.set_xticklabels(lbls, fontsize=6.0)
+    ax2.set_ylim(0, 35.5)
+    ax2.set_ylabel("480x640 Latency (ms)")
+    ax2.set_title("(b) PRISM-v3 480p: Intel NPU & iGPU Unlock", fontsize=8.4)
+    ax2.grid(axis="y", linestyle=":", alpha=0.45)
+
+    fig.savefig(fig_dir / "fig_v3_deltacodec_meanflow.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> int:
     root = project_root()
     fig_dir = root / "paper" / "figures"
@@ -356,6 +451,7 @@ def main() -> int:
     _plot_vram_scaling(root, fig_dir)
     _plot_cpu_zip_rdc_vla(root, fig_dir)
     _plot_v2_sota_and_openvino(root, fig_dir)
+    _plot_v3_deltacodec_meanflow(root, fig_dir)
     pdfs = sorted(p.name for p in fig_dir.glob("*.pdf"))
     print(f"Prepared {len(pdfs)} figures in {fig_dir}: {', '.join(pdfs)}")
     return 0

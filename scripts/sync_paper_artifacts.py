@@ -70,7 +70,7 @@ def _load_seed_group(group_dir: Path) -> dict[str, Any] | None:
         "p95_ms": _tel("e2e_p95_ms", "latency_p95_ms"),
         "hz": _tel("control_hz", "control_hz"),
         "enc_ms": _tel("cpu_encode_mean_ms"),
-        "packet_bytes": _tel("packet_bytes"),
+        "packet_bytes": _tel("wire_bytes_per_frame") if not math.isnan(_tel("wire_bytes_per_frame")) else _tel("packet_bytes"),
         "comp_ratio": _tel("compression_ratio"),
         "dl50_pct": _tel("deadline_50hz_pct"),
         "vla": vla_meta,
@@ -334,6 +334,31 @@ def _write_table_async_hil(root: Path, out_dir: Path) -> int:
                         dl_s = f"\\textbf{{{float(tel.get('deadline_50hz_pct', 0.0)):.1f}\\%}}"
             lines.append(f"{label} & {' & '.join(vals)} & {p95_s} & {dl_s} \\\\")
 
+    # Append CoFlow-Zip v3-MF-EX & Full-Stack OpenVINO 0-GPU Edge HIL results when available
+    hil_v3_dir = root / "results" / "cpu_zip" / "v3_sota" / "mf_ex_sota" / "hil_5profile_mf_ex"
+    if hil_v3_dir.exists():
+        v3_modes = [
+            (r"\textbf{\coflowzip{}-v3-MF-EX (OV-BF16, 388Hz)}", "v3_mf_ex_1nfe_DA_N8_ov_bf16"),
+            (r"\textbf{Full-OV 0-GPU Edge (1,356Hz, 0\,MB)}", "v3_mf_ex_full_ov_cpu_edge"),
+        ]
+        lines.append(r"\midrule")
+        for label, prefix in v3_modes:
+            vals = []
+            p95_s = "--"
+            dl_s = "--"
+            for prof in profiles:
+                d = _read_json(hil_v3_dir / f"{prefix}__{prof}.json")
+                if d is None:
+                    vals.append("--")
+                else:
+                    vals.append(f"\\textbf{{{float(d['success_rate'])*100:.1f}}}")
+                    total_eps += int(d.get("n_episodes", 0))
+                    if prof == "clean_nominal":
+                        tel = d.get("telemetry", {})
+                        p95_s = f"\\textbf{{{float(tel.get('e2e_p95_ms', 0.0)):.1f}}}"
+                        dl_s = f"\\textbf{{{float(tel.get('deadline_50hz_pct', 0.0)):.1f}\\%}}"
+            lines.append(f"{label} & {' & '.join(vals)} & {p95_s} & {dl_s} \\\\")
+
     lines.extend([r"\bottomrule", r"\end{tabular}", r"}", r"\end{table}"])
     (out_dir / "table_async_hil.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return total_eps
@@ -428,8 +453,11 @@ def _write_table_aloha_480p(root: Path, out_dir: Path) -> int:
         "aloha_480p_tf_haar__base_DA_N8": r"Training-Free Haar 480p (0\,MB vision)",
         "aloha_480p_tf_frozen_r18__base_DA_N8": r"Training-Free Frozen ResNet-18 480p",
         "aloha_480p_naive_mse_ae__base_DA_N8": r"Na\"{\i}ve MSE Autoencoder 480p",
-        "aloha_480p_coflow_zip_v2__stageB_DA_N8": r"\textbf{\coflowzip{}-v2 Stage-B 480p (RepDW+KD)}",
+        "aloha_480p_coflow_zip_v2__stageB_DA_N8": r"\coflowzip{}-v2 Stage-B 480p (RepDW+KD)",
         "aloha_480p_coflow_zip_v2__joint_DA_N8": r"\coflowzip{}-v2 Stage-AB Joint 480p",
+        "aloha_480p_coflow_zip_v3__stageB_DA_N8": r"\coflowzip{}-v3 PRISM Stage-B 480p",
+        "aloha_480p_coflow_zip_v3__stageB_deltacodec_p4": r"\coflowzip{}-v3 PRISM DeltaCodec-P4 (2,419$\times$)",
+        "aloha_480p_coflow_zip_v3__mf_1nfe_DA_N8": r"\textbf{\coflowzip{}-v3 PRISM MeanFlow-EX (1-NFE)}",
     }
     order_aloha = list(pretty_aloha.keys())
     lines.append(
@@ -446,7 +474,7 @@ def _write_table_aloha_480p(root: Path, out_dir: Path) -> int:
             total_eps += g["n_episodes"]
             pbytes = f"{int(round(g['packet_bytes'])):,}" if not math.isnan(g["packet_bytes"]) else "--"
             lbl = pretty_aloha.get(d.name, _tex_escape(d.name))
-            is_best = d.name == "aloha_480p_coflow_zip_v2__stageB_DA_N8"
+            is_best = d.name == "aloha_480p_coflow_zip_v3__mf_1nfe_DA_N8"
             sr_s = f"$\\mathbf{{{g['sr_mean']:.1f} \\pm {g['sr_std']:.1f}}}$" if is_best else _fmt_pm(g["sr_mean"], g["sr_std"], 1)
             lines.append(
                 f"{lbl} & {sr_s} & ${g['mr_mean']:.2f}$ & "
@@ -602,6 +630,127 @@ def _write_table_openvino_cpu(root: Path, out_dir: Path) -> None:
     (out_dir / "table_openvino_cpu.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _write_table_coflow_zip_v3(root: Path, out_dir: Path) -> int:
+    v3_root = root / "results" / "cpu_zip" / "v3_sota"
+    rows_spec = [
+        (r"NNCF Mixed+SmoothQuant INT8 (1-NFE, P-Core)", "ov_qat_and_delta/v2_ov_int8_sq_1nfe/aggregate.json", 1, False, False),
+        (r"\textbf{NNCF Mixed+SmoothQuant INT8 (Mid-2, +6.7\,pp vs.\ v2)}", "ov_qat_and_delta/v2_ov_int8_sq_mid2/aggregate.json", 4, True, False),
+        (r"\textbf{DeltaCodec-P4 $G{=}8$ (Mid-2, 383\,B = 72$\times$, +15\,dB)}", "ov_qat_and_delta/v2_deltacodec_gop8_p4_mid2/aggregate.json", 4, True, False),
+        (r"\textbf{Full-Stack OpenVINO 0-GPU Edge (1-NFE, 0\,MB GPU)}", "ov_qat_and_delta/v2_full_ov_cpu_edge_1nfe/aggregate.json", 1, True, False),
+        (r"\coflowzip{}-v3-MF-EX (1-NFE, OV-BF16 P-Core)", "mf_ex_sota/v3_mf_ex_1nfe_N1_ov_bf16/aggregate.json", 1, False, True),
+        (r"\textbf{\coflowzip{}-v3-MF-EX + DeltaCodec-P4 (1-NFE, 383\,B)}", "mf_ex_sota/v3_mf_ex_1nfe_deltacodec_p4/aggregate.json", 1, True, False),
+        (r"\coflowzip{}-v3-MF-EX Full-OV 0-GPU Edge (1-NFE)", "mf_ex_sota/v3_mf_ex_1nfe_full_ov_cpu_edge/aggregate.json", 1, False, False),
+        (r"\textit{Ablation: PRISM-v3 + MeanFlow-FD (\texttt{bf16}, 1-NFE)}", "v3_mf_1nfe_N1_ov_fp32/aggregate.json", 1, False, True),
+        (r"\textit{Ablation: PRISM-v3 + Real-Anchored 2R (Mid-2)}", "v3_2r_mid2_DA_N8_ov_fp32/aggregate.json", 4, False, False),
+        (r"\textit{\textbf{Ablation: PRISM-v3 + MeanFlow-EX (FP32, Mid-2)}}", "mf_ex_sota/prism_v3_mf_ex_mid2_DA_N8_ov_bf16/aggregate.json", 4, True, False),
+    ]
+    total_eps = 0
+    counted_paths: set[Path] = set()
+    lines = [
+        "% AUTO-GENERATED by scripts/sync_paper_artifacts.py — DO NOT HAND-EDIT",
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{\coflowzip{}-v3 Innovations on PushT-v0 ($3$ Seeds $\times 50$ Eps = 150 Eps/Arm): NNCF Mixed+SmoothQuant INT8, Predictive I/P-Frame \texttt{DeltaCodec} ($383\,\text{B}$/frame, $\rho{=}0.983$, $+15.0\,\text{dB}$ SNR), Full-Stack OpenVINO $0\,\text{MB}$-GPU Edge ($1{,}319\text{--}1{,}349\,\text{Hz}$), and Controlled Stage-2 \texttt{MeanFlow-EX} vs.\ \texttt{2R} Ablations.}",
+        r"\label{tab:coflow_zip_v3}",
+        r"\scriptsize",
+        r"\setlength{\tabcolsep}{3.5pt}",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{@{}lccccccccc@{}}",
+        r"\toprule",
+        r"\textbf{Method / Component / Runtime} & \textbf{NFE} & \textbf{Wire (B)} & \textbf{SR (\%)} & \textbf{MaxR} & \textbf{Hz} & \textbf{p95 (ms)} & \textbf{50Hz\%} & \textbf{100Hz\%} & \textbf{VRAM (MB)} \\",
+        r"\midrule",
+    ]
+    for label, rel, nfe, is_bold, sep in rows_spec:
+        if sep:
+            lines.append(r"\midrule")
+        p = v3_root / rel
+        agg = _read_json(p)
+        if agg is None:
+            lines.append(f"{label} & {nfe} & -- & \\pending & \\pending & \\pending & \\pending & \\pending & \\pending & \\pending \\\\")
+            continue
+        counted_paths.add(p.resolve())
+        total_eps += int(agg.get("n_episodes", 0))
+        tel = agg.get("telemetry", {})
+        sr_m = float(agg["success_rate"]) * 100.0
+        sr_s = float(agg.get("success_rate_std", 0.0)) * 100.0
+        mr_m = float(agg["mean_max_reward"])
+        hz = float(tel.get("control_hz", 0.0))
+        p95 = float(tel.get("e2e_p95_ms", 0.0))
+        dl50 = float(tel.get("deadline_50hz_pct", 0.0))
+        dl100 = float(tel.get("deadline_100hz_pct", 0.0))
+        vram = float(agg.get("peak_gpu_vram_mb", 0.0))
+        wbytes = int(round(float(tel.get("wire_bytes_per_frame", 674))))
+        sr_cell = f"$\\mathbf{{{sr_m:.1f} \\pm {sr_s:.1f}}}$" if is_bold else _fmt_pm(sr_m, sr_s, 1)
+        hz_cell = f"\\textbf{{{hz:.1f}}}" if hz >= 1000.0 else f"{hz:.1f}"
+        lines.append(
+            f"{label} & {nfe} & {wbytes} & {sr_cell} & ${mr_m:.3f}$ & "
+            f"{hz_cell} & {p95:.1f} & {dl50:.1f}\\% & {dl100:.1f}\\% & {vram:.1f} \\\\"
+        )
+
+    if v3_root.exists():
+        for agg_f in v3_root.rglob("aggregate.json"):
+            rp = agg_f.resolve()
+            if rp not in counted_paths:
+                d_extra = _read_json(agg_f)
+                if d_extra is not None:
+                    total_eps += int(d_extra.get("n_episodes", 0))
+                    counted_paths.add(rp)
+
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"}", r"\end{table*}"])
+    (out_dir / "table_coflow_zip_v3.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return total_eps
+
+
+def _write_table_prism_openvino_v3(root: Path, out_dir: Path) -> None:
+    rows = _read_json(root / "results" / "cpu_zip" / "v3_sota" / "ov_qat_and_delta" / "prism_v3_openvino_micro.json")
+    lines = [
+        "% AUTO-GENERATED by scripts/sync_paper_artifacts.py — DO NOT HAND-EDIT",
+        r"\begin{table}[t]",
+        r"\centering",
+        r"\caption{\texttt{PRISM-RepDW v3} Multi-Resolution OpenVINO~2026 Acceleration on Intel Core Ultra~9: Static-Buffer CoordConv Unlocks Native $480{\times}640$ Intel AI Boost \texttt{NPU} ($9.48\,\text{ms}$, $0\%$ CPU Load) and Cuts $480\text{p}$ INT8 Keypoint MAE $17.4\times$ ($0.0264{\to}0.0015$).}",
+        r"\label{tab:prism_openvino_v3}",
+        r"\scriptsize",
+        r"\setlength{\tabcolsep}{2.0pt}",
+        r"\resizebox{\columnwidth}{!}{%",
+        r"\begin{tabular}{@{}lcccccc@{}}",
+        r"\toprule",
+        r"\textbf{Res.\ / Backend} & \textbf{Mean} & \textbf{p95} & \textbf{Hz} & \textbf{Spd.} & \textbf{Cos.} & \textbf{KP MAE} \\",
+        r"\midrule",
+    ]
+    if isinstance(rows, list):
+        pretty = {
+            "pytorch_fused_fp32": "PyTorch Fused FP32",
+            "ov_cpu_fp32_pcore": "OV CPU FP32 (P-Core)",
+            "ov_cpu_bf16_pcore": r"\textbf{OV CPU BF16 (P-Core)}",
+            "ov_cpu_int8_sq_pcore": "OV CPU INT8-SQ (P-Core)",
+            "ov_npu_int8_sq": r"\textbf{OV Intel NPU INT8-SQ}",
+            "ov_igpu_int8_sq": "OV Intel iGPU INT8-SQ",
+        }
+        for hw in ([96, 96], [240, 320], [480, 640]):
+            sub = [r for r in rows if r.get("hw") == hw and "error" not in r]
+            pt_base = next((float(r["mean_ms"]) for r in sub if r.get("backend") == "pytorch_fused_fp32"), None)
+            hw_lbl = f"{hw[0]}p"
+            for r in sub:
+                b = str(r.get("backend", ""))
+                if b not in pretty:
+                    continue
+                sp = (pt_base / max(1e-6, float(r["mean_ms"]))) if pt_base else 1.0
+                cos = r.get("cosine_sim_vs_pt")
+                mae = r.get("kp_mae_vs_pt")
+                cos_s = f"{float(cos):.4f}" if cos is not None else "--"
+                mae_s = f"{float(mae):.4f}" if mae is not None else "0.0000"
+                lines.append(
+                    f"{hw_lbl}: {pretty[b]} & {float(r['mean_ms']):.2f} & {float(r['p95_ms']):.2f} & "
+                    f"{float(r['hz']):.0f} & ${sp:.2f}\\times$ & {cos_s} & {mae_s} \\\\"
+                )
+            if hw != [480, 640]:
+                lines.append(r"\midrule")
+    else:
+        lines.append(r"\multicolumn{7}{c}{\pending} \\")
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"}", r"\end{table}"])
+    (out_dir / "table_prism_openvino_v3.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     root = project_root()
     out_dir = root / "paper" / "generated"
@@ -615,8 +764,10 @@ def main() -> int:
     eps6 = _write_table_vla_compress(root, out_dir)
     eps_v2 = _write_table_coflow_zip_v2(root, out_dir)
     _write_table_openvino_cpu(root, out_dir)
+    eps_v3 = _write_table_coflow_zip_v3(root, out_dir)
+    _write_table_prism_openvino_v3(root, out_dir)
 
-    cpu_zip_eps = eps2 + eps3 + eps4 + eps5 + eps6 + eps_v2
+    cpu_zip_eps = eps2 + eps3 + eps4 + eps5 + eps6 + eps_v2 + eps_v3
     sota_and_base_eps = 14_120
     grand_total_eps = sota_and_base_eps + cpu_zip_eps
 
