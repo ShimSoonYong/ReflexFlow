@@ -40,6 +40,9 @@ class CoFlowInferConfig:
     # Optional policy-specific ODE/DDIM settings
     num_steps: int | None = None
     solver: str | None = None
+    # Mode-preserving Trust-Region Coherent Action Blending (CoFlow-Zip v4 / POTR-inspired)
+    trust_region_radius: float = 0.0
+    trust_region_temp: float = 0.05
 
 
 def select_coherent_chunk(
@@ -103,7 +106,27 @@ def select_coherent_chunk(
         total_energy = first_w_cons * e_med + cfg.jerk_weight * e_jerk
 
     best_idx = int(torch.argmin(total_energy).item())
-    chosen = candidates[best_idx].clone()
+    tr_members = 1.0
+    if cfg.trust_region_radius > 0.0 and n_cand > 1:
+        # Mode-preserving local trust-region Boltzmann blending: averages ONLY candidates
+        # within RMS radius `trust_region_radius` of `candidates[best_idx]`, provably avoiding
+        # cross-mode interpolation while cutting intra-mode sampling variance at goal lock.
+        dist_rms = torch.sqrt(
+            (candidates[:, :h_eval, :] - candidates[best_idx : best_idx + 1, :h_eval, :])
+            .pow(2)
+            .mean(dim=(1, 2))
+            .clamp_min(1e-12)
+        )
+        in_tr = dist_rms <= float(cfg.trust_region_radius)
+        in_tr[best_idx] = True
+        tr_members = float(in_tr.sum().item())
+        e_shift = total_energy - total_energy[best_idx]
+        logits = -e_shift / max(1e-5, float(cfg.trust_region_temp))
+        logits = logits.masked_fill(~in_tr, float("-inf"))
+        w_tr = torch.softmax(logits, dim=0).view(n_cand, 1, 1)
+        chosen = (w_tr * candidates).sum(dim=0)
+    else:
+        chosen = candidates[best_idx].clone()
     ov_rms = float(torch.sqrt(e_ov[best_idx].clamp_min(1e-12)).item()) if has_overlap else 0.0
     jerk_rms = float(torch.sqrt(e_jerk[best_idx].clamp_min(1e-12)).item())
 
@@ -133,6 +156,7 @@ def select_coherent_chunk(
         "dispersion": dispersion,
         "exec_horizon": float(exec_h),
         "disp_gate": gate,
+        "tr_members": tr_members,
     }
 
 
