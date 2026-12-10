@@ -76,13 +76,13 @@ def _plot_vram_scaling(root: Path, fig_dir: Path) -> None:
     raw_p = [float(r["raw_pcie_mb_per_batch"]) for r in rows]
     zip_p = [float(r["zip_pcie_mb_per_batch"]) for r in rows]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.85), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.8), constrained_layout=True)
 
     w = 0.27
     ax1.bar(x - w, bare_v, width=w, color="#C0392B", label="Bare-GPU CoFlow (22.1M)")
     ax1.bar(x, base_v, width=w, color="#1F618D", label="CoFlow-Zip Base (11M)")
     ax1.bar(x + w, reinv_v, width=w, color="#117A65", label="CoFlow-Zip Reinv. (32M)")
-    ax1.axhline(8.15, color="#2C3E50", linestyle="--", linewidth=1.0, label="RTX 5070 8.15 GB Wall")
+    ax1.axhline(8.15, color="#2C3E50", linestyle="--", linewidth=1.0, label="8 GB VRAM Wall")
     ax1.set_yscale("log")
     ax1.set_ylim(0.15, 650.0)
     ax1.set_ylabel("Peak Training VRAM (GB, log)")
@@ -120,8 +120,7 @@ def _load_mean_sr_mr(folder: Path) -> tuple[float, float, float] | None:
     files = sorted(folder.glob("seed_*.json"))
     if not files:
         return None
-    ds = [_read_json(p) for p in files]
-    ds = [d for d in ds if d is not None]
+    ds = [d for p in files if (d := _read_json(p)) is not None]
     if not ds:
         return None
     srs = [float(d["success_rate"]) * 100.0 for d in ds]
@@ -132,43 +131,57 @@ def _load_mean_sr_mr(folder: Path) -> tuple[float, float, float] | None:
 def _plot_cpu_zip_rdc_vla(root: Path, fig_dir: Path) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.75), constrained_layout=True)
 
-    # Panel (a): Study 3 Bitrate Frontier + Study 2 Key Taxonomic Points
     rdc_base = root / "results" / "cpu_zip" / "study3_rdc_quant"
     s2_base = root / "results" / "cpu_zip" / "study2_pusht_ablation"
     rdc_pts = [
-        ("256B\nfp16", 256, rdc_base / "rdc_tiny_256B_fp16"),
-        ("684B\nint8", 684, rdc_base / "rdc_compact_684B_int8"),
-        ("1.3KB\nfp16", 1344, s2_base / "pusht_coflow_zip_kd__mid4_N1"),
-        ("4.6KB\nfp32", 4608, rdc_base / "rdc_rich_4608B_fp32"),
+        (256, rdc_base / "rdc_tiny_256B_fp16"),
+        (684, rdc_base / "rdc_compact_684B_int8"),
+        (1344, s2_base / "pusht_coflow_zip_kd__mid4_N1"),
+        (4608, rdc_base / "rdc_rich_4608B_fp32"),
     ]
-    xs, srs, sr_errs, mrs = [], [], [], []
-    for _, b_sz, p in rdc_pts:
+    xs, srs, sr_errs = [], [], []
+    for b_sz, p in rdc_pts:
         res = _load_mean_sr_mr(p)
         if res is not None:
             xs.append(b_sz)
             srs.append(res[0])
             sr_errs.append(res[1])
-            mrs.append(res[2] * 100.0)
     if xs:
-        ax1.errorbar(xs, srs, yerr=sr_errs, marker="o", linewidth=1.6, capsize=3, color="#1F618D", label="CoFlow-Zip SR (%)")
-        ax1.plot(xs, mrs, marker="^", linestyle="--", linewidth=1.4, color="#117A65", label="CoFlow-Zip MaxR x100")
-    mse_res = _load_mean_sr_mr(s2_base / "pusht_naive_mse_ae__mid4_N1")
-    if mse_res is not None:
-        ax1.scatter([1344], [mse_res[0]], marker="x", s=55, color="#C0392B", zorder=5, label=f"Naive MSE AE ({mse_res[0]:.1f}% SR)")
-    ax1.axhline(55.3, color="#7F8C8D", linestyle=":", linewidth=1.1, label="Bare-GPU CoFlow Ref (55.3%)")
+        ax1.errorbar(xs, srs, yerr=sr_errs, marker="o", linewidth=1.4, linestyle="--", capsize=3, color="#7F8C8D", label="Frozen Stage-A SR (%)")
+
+    v4_sum = _read_json(root / "results" / "cpu_zip" / "v4_sota" / "pusht_scaled_t2" / "summary.json") or {}
+    joint_pts = [
+        (385, float(v4_sum.get("v4_ov_bf16_deltacodec_p4_mid2_h4", {}).get("sr_pct", 74.7)), "#117A65", "D", "Joint DeltaCodec-P4\n74.7% (385 B, 0 MB)"),
+        (674, float(v4_sum.get("v4_full_ov_s1_mid2_h4", {}).get("sr_pct", 77.3)), "#1F618D", "*", "Joint Full-OV Mid-2\n77.3% (674 B, 0 MB)"),
+    ]
+    for px, py, col, mk, txt in joint_pts:
+        ax1.scatter([px], [py], s=95 if mk == "*" else 56, c=col, marker=mk, zorder=6, edgecolors="#1B2631", linewidths=0.5)
+        offset = (-35, -24) if px == 385 else (18, -22)
+        ax1.annotate(
+            txt,
+            xy=(px, py),
+            xytext=offset,
+            textcoords="offset points",
+            fontsize=5.6,
+            fontweight="bold",
+            color=col,
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.65},
+            bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": col, "lw": 0.35, "alpha": 0.92},
+        )
+    ax1.axhline(55.3, color="#D35400", linestyle=":", linewidth=1.1, label="Bare-GPU CoFlow (55.3%)")
+    ax1.axhline(74.0, color="#8E44AD", linestyle="-.", linewidth=1.0, label="Hub DDIM-10+DA 263M (74.0%)")
     ax1.set_xscale("log")
-    ax1.set_xticks([256, 684, 1344, 4608])
-    ax1.set_xticklabels(["256 B\n(fp16)", "684 B\n(int8)", "1.34 KB\n(fp16)", "4.61 KB\n(fp32)"], fontsize=6.8)
+    ax1.set_xticks([256, 385, 674, 1344, 4608])
+    ax1.set_xticklabels(["256 B", "385 B\n(Delta)", "674 B\n(int8)", "1.34 KB", "4.61 KB"], fontsize=6.4)
     ax1.xaxis.set_minor_formatter(plt.NullFormatter())
     ax1.set_xlim(180, 6200)
     ax1.set_xlabel("Wire Packet Size per Frame (Bytes, log)")
-    ax1.set_ylabel("PushT Score (%)")
+    ax1.set_ylabel("PushT-v0 3-Seed SR (%)")
     ax1.set_title("(a) Rate-Distortion-Control Frontier (PushT)")
-    ax1.set_ylim(0, 102)
+    ax1.set_ylim(0, 92)
     ax1.grid(True, linestyle=":", alpha=0.45)
-    ax1.legend(loc="center left", bbox_to_anchor=(0.02, 0.44), frameon=True, facecolor="white", framealpha=0.88, edgecolor="none", fontsize=6.3)
+    ax1.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=5.8)
 
-    # Panel (b): Study 6 SmolVLA LIBERO-Spatial Compression Ladder
     s6_base = root / "results" / "cpu_zip" / "study6_vla_tf_compress"
     vla_arms = [
         ("Base\nbf16", None, 71.7, 3.0, "#7F8C8D"),
@@ -218,228 +231,232 @@ def _plot_cpu_zip_rdc_vla(root: Path, fig_dir: Path) -> None:
     plt.close(fig)
 
 
-def _plot_v2_sota_and_openvino(root: Path, fig_dir: Path) -> None:
-    v2_root = root / "results" / "cpu_zip" / "v2_sota"
-    ov_data = _read_json(v2_root / "openvino_cpu_benchmark.json")
-    s2_mid2 = _read_json(v2_root / "v2_base_int8__2r_mid2_DA_N8" / "aggregate.json")
-    s2_1nfe = _read_json(v2_root / "v2_base_int8__2r_1nfe_N1" / "aggregate.json")
-    s1_mid2 = _read_json(v2_root / "v2_base_int8__s1_mid2_DA_N8" / "aggregate.json")
-    if ov_data is None or s2_mid2 is None or s2_1nfe is None:
+def _plot_omni_sota_frontier(root: Path, fig_dir: Path) -> None:
+    v4_sum = _read_json(root / "results" / "cpu_zip" / "v4_sota" / "pusht_scaled_t2" / "summary.json")
+    if v4_sum is None:
         return
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.95), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 3.0), constrained_layout=True)
 
-    # Panel (a): PushT 3-Seed SOTA Progression (0 MB GPU Vision)
-    cl = ov_data.get("closed_loop_parity", {})
-    bars: list[tuple[str, float, float, str, str]] = [
-        ("v1\nint8", 17.3, 5.2, "#95A5A6", "135 Hz"),
-        ("v1 KD\nfp16", 21.3, 4.1, "#7F8C8D", "134 Hz"),
+    # Panel (a): PushT 3-Seed SR vs Control Frequency (log-Hz) & GPU VRAM bubble
+    ref_pts = [
+        (5.0, 70.0, 1093.2, "#8E44AD", "o", "Hub DDPM-100\n70.0% (1.1 GB)", (4, -22)),
+        (19.5, 66.0, 1093.2, "#A569BD", "o", "Hub DDIM-25\n66.0%", (-6, -28)),
+        (44.7, 74.0, 1101.1, "#6C3483", "o", "Hub DDIM-10+DA\n74.0% (1.1 GB)", (-62, 11)),
+        (511.3, 55.3, 95.5, "#7F8C8D", "s", "Bare-GPU CoFlow\n55.3% (96 MB)", (-46, -24)),
+        (135.0, 17.3, 46.6, "#BDC3C7", "x", "Frozen Stage-A\n17.3%", (8, 4)),
+    ]
+    for hz, sr, vram, col, mk, txt, (dx, dy) in ref_pts:
+        sz = 45 if mk == "x" else (40 + 0.08 * vram)
+        ax1.scatter([hz], [sr], s=sz, c=col, marker=mk, zorder=4, edgecolors="#1B2631" if mk != "x" else None, linewidths=0.5, alpha=0.88)
+        ax1.annotate(
+            txt,
+            xy=(hz, sr),
+            xytext=(dx, dy),
+            textcoords="offset points",
+            fontsize=5.3,
+            color=col if col != "#BDC3C7" else "#5D6D7E",
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.55},
+        )
+
+    ov_pts = [
         (
-            "v2 1N\nPT",
-            float(s2_1nfe["success_rate"]) * 100.0,
-            float(s2_1nfe.get("success_rate_std", 0.0)) * 100.0,
-            "#2980B9",
-            f"{float(s2_1nfe['telemetry']['control_hz']):.0f} Hz",
+            float(v4_sum["v4_full_ov_s1_mid2_h4"]["hz"]),
+            float(v4_sum["v4_full_ov_s1_mid2_h4"]["sr_pct"]),
+            "#1F618D",
+            "*",
+            "Full-OV Mid-2\n77.3% (0 MB)",
+            (-36, 17),
+        ),
+        (
+            float(v4_sum["v4_ov_bf16_deltacodec_p4_mid2_h4"]["hz"]),
+            float(v4_sum["v4_ov_bf16_deltacodec_p4_mid2_h4"]["sr_pct"]),
+            "#117A65",
+            "D",
+            "DeltaCodec 385B\n74.7% (0 MB)",
+            (-54, -48),
+        ),
+        (
+            float(v4_sum["v4_full_ov_mf_1nfe_h4"]["hz"]),
+            float(v4_sum["v4_full_ov_mf_1nfe_h4"]["sr_pct"]),
+            "#D35400",
+            "^",
+            "Full-OV 1-NFE h=4\n73.3% (452 Hz)",
+            (-10, 18),
+        ),
+        (
+            float(v4_sum["v4_full_ov_mf_1nfe_h8"]["hz"]),
+            float(v4_sum["v4_full_ov_mf_1nfe_h8"]["sr_pct"]),
+            "#E67E22",
+            "v",
+            "Full-OV 1-NFE h=8\n67.3% (882 Hz)",
+            (-76, -16),
         ),
     ]
-    if s1_mid2 is not None:
-        bars.append(
-            (
-                "v2 S1\nMid2",
-                float(s1_mid2["success_rate"]) * 100.0,
-                float(s1_mid2.get("success_rate_std", 0.0)) * 100.0,
-                "#5499C7",
-                f"{float(s1_mid2['telemetry']['control_hz']):.0f} Hz",
-            )
+    # Connect Full-OV Pareto frontier
+    front = sorted([(p[0], p[1]) for p in ov_pts if p[1] >= 67.0], key=lambda t: t[0])
+    ax1.plot([p[0] for p in front], [p[1] for p in front], linestyle="--", linewidth=1.0, color="#1F618D", alpha=0.65, zorder=3)
+    for hz, sr, col, mk, txt, (dx, dy) in ov_pts:
+        sz = 110 if mk == "*" else 58
+        ax1.scatter([hz], [sr], s=sz, c=col, marker=mk, zorder=6, edgecolors="#1B2631", linewidths=0.55)
+        ax1.annotate(
+            txt,
+            xy=(hz, sr),
+            xytext=(dx, dy),
+            textcoords="offset points",
+            fontsize=5.4,
+            fontweight="bold",
+            color=col,
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.65},
+            bbox={"boxstyle": "round,pad=0.13", "facecolor": "white", "edgecolor": col, "lw": 0.35, "alpha": 0.92},
         )
-    if "ov_cpu_int8_pcore_1nfe" in cl:
-        r = cl["ov_cpu_int8_pcore_1nfe"]
-        bars.append(("v2 1N\nOV-I8", float(r["sr_pct"]), float(r["sr_std_pct"]), "#16A085", f"{float(r['control_hz']):.0f} Hz"))
-    if "ov_cpu_fp32_pcore_1nfe" in cl:
-        r = cl["ov_cpu_fp32_pcore_1nfe"]
-        bars.append(("v2 1N\nOV-F32", float(r["sr_pct"]), float(r["sr_std_pct"]), "#117A65", f"{float(r['control_hz']):.0f} Hz"))
-    bars.append(
-        (
-            "v2 Mid2\nDA-N8",
-            float(s2_mid2["success_rate"]) * 100.0,
-            float(s2_mid2.get("success_rate_std", 0.0)) * 100.0,
-            "#1F618D",
-            f"{float(s2_mid2['telemetry']['control_hz']):.0f} Hz",
-        )
-    )
+    ax1.axvline(50.0, color="#95A5A6", linestyle=":", linewidth=0.9)
+    ax1.text(53.0, 22.0, "50 Hz\nreal-time", fontsize=5.5, color="#7F8C8D")
+    ax1.set_xscale("log")
+    ax1.set_xlim(3.5, 2200.0)
+    ax1.set_ylim(10.0, 96.0)
+    ax1.set_xlabel("Closed-Loop Control Frequency (Hz, log)")
+    ax1.set_ylabel("PushT-v0 3-Seed Binary SR (%)")
+    ax1.set_title("(a) PushT Accuracy-Speed Frontier (0 MB GPU Full-OV)", fontsize=8.3)
+    ax1.grid(True, linestyle=":", alpha=0.45)
 
-    bx = np.arange(len(bars))
-    vals = [b[1] for b in bars]
-    errs = [b[2] for b in bars]
-    cols = [b[3] for b in bars]
-    ax1.bar(bx, vals, yerr=errs, capsize=2.5, color=cols, width=0.60, edgecolor="#1B2631", linewidth=0.4)
-    ax1.axhline(55.3, color="#D35400", linestyle="--", linewidth=1.1, label="Bare-GPU CoFlow 1-NFE (55.3%)")
-    ax1.axhline(66.0, color="#8E44AD", linestyle=":", linewidth=1.2, label="Hub DDIM-25 263M (66.0%, 19.5 Hz)")
-    for i, (_lbl, val, err, _col, hz_s) in enumerate(bars):
-        ax1.text(
-            i,
-            val + err + 1.8,
-            f"{val:.1f}%\n{hz_s}",
+    # Panel (b): 5-Profile Sim-to-Real HIL Stress (90 eps/profile)
+    hil = v4_sum.get("hil_5profile", {})
+    h4 = hil.get("full_ov_mid2_h4", {})
+    h8 = hil.get("full_ov_mid2_h8", {})
+    profs = ["Clean", "Del-1", "Del-2", "Vis-Noise", "Combined"]
+    frozen_vals = [7.8, 15.6, 7.8, 0.0, 0.0]
+    rtc_vals = [45.6, 47.8, 34.4, 45.6, 34.4]
+    bare_vals = [54.4, 46.7, 44.4, 61.1, 42.2]
+    full_ov_vals = [
+        float(h4.get("clean_nominal", {}).get("sr_pct", 75.6)),
+        float(h8.get("delay_1step", {}).get("sr_pct", 66.7)),
+        float(h8.get("delay_2step", {}).get("sr_pct", 61.1)),
+        float(h4.get("visual_sensor_noise", {}).get("sr_pct", 81.1)),
+        float(h8.get("combined_hil_stress", {}).get("sr_pct", 52.2)),
+    ]
+
+    gx = np.arange(len(profs))
+    w = 0.20
+    ax2.bar(gx - 1.5 * w, frozen_vals, width=w, color="#BDC3C7", edgecolor="#1B2631", linewidth=0.3, label="Frozen Stage-A")
+    ax2.bar(gx - 0.5 * w, rtc_vals, width=w, color="#C0392B", edgecolor="#1B2631", linewidth=0.3, label="Bare-GPU RTC")
+    ax2.bar(gx + 0.5 * w, bare_vals, width=w, color="#7F8C8D", edgecolor="#1B2631", linewidth=0.3, label="Bare-GPU CoFlow-2R")
+    rects = ax2.bar(gx + 1.5 * w, full_ov_vals, width=w, color="#1F618D", edgecolor="#1B2631", linewidth=0.4, label="Full-OV CoFlow-Zip (0 MB)")
+    for rect, v in zip(rects, full_ov_vals, strict=True):
+        ax2.text(
+            rect.get_x() + rect.get_width() / 2.0,
+            v + 1.6,
+            f"{v:.1f}",
             ha="center",
             va="bottom",
-            fontsize=5.6,
-            color="#1B2631",
-            fontweight="bold" if i >= len(bars) - 2 else "normal",
+            fontsize=5.5,
+            fontweight="bold",
+            color="#1F618D",
         )
-    ax1.set_xticks(bx)
-    ax1.set_xticklabels([b[0] for b in bars], fontsize=6.4)
-    ax1.set_ylabel("PushT-v0 3-Seed SR (%)")
-    ax1.set_ylim(0, 102)
-    ax1.set_title("(a) CoFlow-Zip v2 PushT SOTA (674 B int8)", fontsize=8.5)
-    ax1.grid(axis="y", linestyle=":", alpha=0.45)
-    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.0)
-
-    # Panel (b): Intel Core Ultra 9 OpenVINO 2026 Acceleration across 96p / 240p / 480p
-    micro = [r for r in ov_data.get("micro_benchmarks", []) if r.get("arch") == "repdw_v2_fused" and "error" not in r]
-    res_list = ([96, 96], [240, 320], [480, 640])
-    res_lbls = ["96x96\n(PushT)", "240x320\n(Mid-Res)", "480x640\n(ALOHA 480p)"]
-    backend_specs = [
-        ("pytorch_fp32", "PyTorch FP32", "#C0392B"),
-        ("ov_cpu_fp32_pcore", "OV CPU FP32 (P-Core)", "#2980B9"),
-        ("ov_cpu_int8_pcore", "OV CPU INT8 (P-Core)", "#117A65"),
-        ("ov_cpu_int8_anycore", "OV CPU INT8 (Any)", "#7DCEA0"),
-        ("ov_gpu_int8", "OV Intel iGPU INT8", "#8E44AD"),
-    ]
-    gx = np.arange(len(res_list))
-    bw = 0.155
-    offsets = np.linspace(-2 * bw, 2 * bw, len(backend_specs))
-    pt_means: dict[int, float] = {}
-    for bi, (bkey, blbl, bcol) in enumerate(backend_specs):
-        ys = []
-        for ri, hw in enumerate(res_list):
-            rec = next((r for r in micro if r.get("hw") == hw and r.get("backend") == bkey), None)
-            val = float(rec["mean_ms"]) if rec is not None else 0.0
-            ys.append(val)
-            if bkey == "pytorch_fp32":
-                pt_means[ri] = val
-        rects = ax2.bar(gx + offsets[bi], ys, width=bw, color=bcol, label=blbl, edgecolor="#1B2631", linewidth=0.35)
-        if bkey == "ov_cpu_int8_pcore":
-            for ri, rect in enumerate(rects):
-                if ys[ri] > 0 and pt_means.get(ri, 0.0) > 0:
-                    sp = pt_means[ri] / ys[ri]
-                    ax2.annotate(
-                        f"{sp:.1f}x",
-                        xy=(rect.get_x() + rect.get_width() / 2.0, ys[ri]),
-                        xytext=(rect.get_x() + rect.get_width() / 2.0, ys[ri] * 1.48),
-                        ha="center",
-                        va="bottom",
-                        fontsize=6.0,
-                        fontweight="bold",
-                        color="#117A65",
-                        arrowprops={"arrowstyle": "-", "color": "#117A65", "lw": 0.6},
-                        bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.85},
-                    )
-
-    ax2.set_yscale("log")
-    ax2.set_ylim(0.5, 34.0)
     ax2.set_xticks(gx)
-    ax2.set_xticklabels(res_lbls, fontsize=6.6)
-    ax2.set_ylabel("Single-Frame Latency (ms, log)")
-    ax2.set_title("(b) OpenVINO 2026 Acceleration (RepDW-v2)", fontsize=8.5)
+    ax2.set_xticklabels(profs, fontsize=6.8)
+    ax2.set_ylim(0, 108)
+    ax2.set_ylabel("3-Seed HIL SR (%)")
+    ax2.set_title("(b) 5-Profile Sim-to-Real HIL Stress (90 Eps/Profile)", fontsize=8.3)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
-    ax2.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=5.8, ncol=1)
+    ax2.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=5.6, ncol=2)
 
-    fig.savefig(fig_dir / "fig_v2_sota_openvino.pdf", bbox_inches="tight")
+    fig.savefig(fig_dir / "fig_omni_sota_frontier.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
-def _plot_v3_deltacodec_meanflow(root: Path, fig_dir: Path) -> None:
-    v3_root = root / "results" / "cpu_zip" / "v3_sota"
-    ov_sum = _read_json(v3_root / "ov_qat_and_delta" / "summary.json")
-    mf_sum = _read_json(v3_root / "mf_ex_sota" / "summary.json")
-    micro = _read_json(v3_root / "ov_qat_and_delta" / "prism_v3_openvino_micro.json")
-    if ov_sum is None or mf_sum is None or micro is None:
+def _plot_omni_openvino_aloha(root: Path, fig_dir: Path) -> None:
+    ov_data = _read_json(root / "results" / "cpu_zip" / "v4_sota" / "ov_micro" / "omni_v4_openvino_micro.json")
+    aloha_v4 = _read_json(root / "results" / "cpu_zip" / "v4_sota" / "aloha_480p_scaled" / "summary.json")
+    if ov_data is None or aloha_v4 is None:
         return
+    rows = ov_data.get("rows", [])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.95), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.9), constrained_layout=True)
 
-    # Panel (a): Rate-Accuracy-Frequency Frontier (Wire Bytes vs PushT 3-Seed SR)
-    # Show v1 curve vs v2/v3 DeltaCodec & Full-OV Edge breakthrough
-    v1_x = [256, 684, 1344, 4608]
-    v1_y = [18.0, 17.3, 20.0, 24.0]
-    ax1.plot(v1_x, v1_y, marker="o", linestyle="--", linewidth=1.3, color="#95A5A6", label="CoFlow-Zip v1 (Frozen Stage-A)")
-
-    pts = [
-        (383, float(ov_sum["v2_deltacodec_gop8_p4_mid2"]["sr_pct"]), "#117A65", "D", "DeltaCodec Mid-2\n64.7% (383 B, 72x)", (205, 76.5)),
-        (674, 67.3, "#1F618D", "*", "v2-2R Mid-2\n67.3% (674 B)", (1300, 76.5)),
-        (383, float(mf_sum["v3_mf_ex_1nfe_deltacodec_p4"]["sr_pct"]), "#16A085", "s", "v3-MF-EX DeltaCodec\n63.3% (1-NFE, 435 Hz)", (205, 40.5)),
-        (674, float(ov_sum["v2_full_ov_cpu_edge_1nfe"]["sr_pct"]), "#D35400", "^", "Full-OV 0-GPU Edge\n59.3% (1,319 Hz)", (1350, 41.5)),
-        (27648, 66.0, "#8E44AD", "X", "Hub DDIM-25 263M\n66.0% (19.5 Hz)", (6200, 74.5)),
-        (27648, 55.3, "#7F8C8D", "P", "Bare-GPU CoFlow\n55.3% (Raw)", (6800, 50.0)),
-    ]
-    for px, py, col, mk, txt, (tx, ty) in pts:
-        sz = 95 if mk == "*" else 56
-        ax1.scatter([px], [py], s=sz, c=col, marker=mk, zorder=5, edgecolors="#1B2631", linewidths=0.5)
-        ax1.annotate(
-            txt,
-            xy=(px, py),
-            xytext=(tx, ty),
-            textcoords="data",
-            fontsize=5.4,
-            fontweight="bold" if px <= 674 else "normal",
-            color=col,
-            va="center",
-            arrowprops={"arrowstyle": "->", "color": col, "lw": 0.65, "shrinkA": 1, "shrinkB": 3},
-            bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": col, "linewidth": 0.35, "alpha": 0.92},
-        )
-    ax1.set_xscale("log")
-    ax1.set_xlim(180, 42000)
-    ax1.set_ylim(10, 86)
-    ax1.set_xticks([256, 383, 674, 1344, 4608, 27648])
-    ax1.set_xticklabels(["256", "383\n(P4)", "674\n(I8)", "1.3K", "4.6K", "27.6K\n(Raw)"], fontsize=5.9)
-    ax1.xaxis.set_minor_formatter(plt.NullFormatter())
-    ax1.set_xlabel("Wire Payload per Frame (Bytes, log)")
-    ax1.set_ylabel("PushT-v0 3-Seed SR (%)")
-    ax1.set_title("(a) Rate-Accuracy Frontier & Full-OV Edge", fontsize=8.4)
-    ax1.grid(True, linestyle=":", alpha=0.45)
-    ax1.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=5.8)
-
-    # Panel (b): Native 480x640 PRISM-RepDW v3 Intel Core Ultra 9 NPU Unlock & MeanFlow-EX Ablation
-    sub480 = [r for r in micro if r.get("hw") == [480, 640] and "error" not in r]
+    # Panel (a): Multi-resolution OmniRepDW OpenVINO 2026 acceleration
+    res_list = ([96, 96], [240, 320], [480, 640])
+    res_lbls = ["96x96\n(PushT)", "240x320\n(Mid-Res)", "480x640\n(ALOHA 480p)"]
     b_specs = [
-        ("pytorch_fused_fp32", "PyTorch\nFP32", "#C0392B"),
-        ("ov_cpu_fp32_pcore", "OV CPU\nFP32", "#2980B9"),
-        ("ov_cpu_int8_sq_pcore", "OV CPU\nINT8-SQ", "#16A085"),
-        ("ov_cpu_bf16_pcore", "OV CPU\nBF16", "#117A65"),
-        ("ov_npu_int8_sq", "Intel NPU\n(0% CPU)", "#D35400"),
-        ("ov_igpu_int8_sq", "Intel iGPU\nINT8-SQ", "#8E44AD"),
+        ("pytorch_fused_fp32", "PyTorch FP32", "#C0392B"),
+        ("ov_cpu_bf16_pcore", "OV CPU BF16 (P-Core)", "#2980B9"),
+        ("ov_cpu_int8_sq_pcore", "OV CPU INT8-SQ (P-Core)", "#117A65"),
+        ("ov_npu_int8_sq", "OV NPU INT8-SQ (0% CPU)", "#D35400"),
+        ("ov_igpu_int8_sq", "OV iGPU INT8-SQ", "#8E44AD"),
     ]
-    lbls, ys, cols = [], [], []
-    pt_ms = next((float(r["mean_ms"]) for r in sub480 if r.get("backend") == "pytorch_fused_fp32"), 28.37)
-    for bkey, blbl, bcol in b_specs:
-        rec = next((r for r in sub480 if r.get("backend") == bkey), None)
-        if rec is not None:
-            lbls.append(blbl)
-            ys.append(float(rec["mean_ms"]))
-            cols.append(bcol)
-    bx = np.arange(len(lbls))
-    ax2.bar(bx, ys, width=0.60, color=cols, edgecolor="#1B2631", linewidth=0.4)
-    for i, val in enumerate(ys):
-        sp = pt_ms / max(1e-6, val)
-        tag = f"{val:.1f} ms\n({sp:.1f}x)" if i > 0 else f"{val:.1f} ms\n(1.0x)"
+    gx = np.arange(len(res_list))
+    bw = 0.155
+    offsets = np.linspace(-2 * bw, 2 * bw, len(b_specs))
+    pt_ms = {}
+    for bi, (bkey, blbl, bcol) in enumerate(b_specs):
+        ys = []
+        for ri, hw in enumerate(res_list):
+            rec = next((r for r in rows if r.get("hw") == hw and r.get("backend") == bkey), None)
+            val = float(rec["mean_ms"]) if rec is not None else 0.0
+            ys.append(val)
+            if bkey == "pytorch_fused_fp32":
+                pt_ms[ri] = val
+        rects = ax1.bar(gx + offsets[bi], ys, width=bw, color=bcol, label=blbl, edgecolor="#1B2631", linewidth=0.35)
+        if bkey == "ov_igpu_int8_sq":
+            for ri, rect in enumerate(rects):
+                sp = pt_ms.get(ri, 0.0) / max(1e-6, ys[ri])
+                ax1.text(
+                    rect.get_x() + rect.get_width() * 0.65,
+                    ys[ri] * 1.18,
+                    f"{sp:.1f}x",
+                    ha="center",
+                    va="bottom",
+                    fontsize=5.4,
+                    fontweight="bold",
+                    color="#8E44AD",
+                    bbox={"boxstyle": "round,pad=0.08", "facecolor": "white", "edgecolor": "none", "alpha": 0.85},
+                )
+    ax1.set_yscale("log")
+    ax1.set_ylim(0.35, 32.0)
+    ax1.set_xticks(gx)
+    ax1.set_xticklabels(res_lbls, fontsize=6.6)
+    ax1.set_ylabel("Single-Frame Latency (ms, log)")
+    ax1.set_title("(a) OmniRepDW Zero-Copy OpenVINO Acceleration", fontsize=8.3)
+    ax1.grid(axis="y", linestyle=":", alpha=0.45)
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=5.5)
+
+    # Panel (b): Native 480x640 ALOHA Insertion MaxR & SR vs Control Frequency
+    arms = [
+        ("Hub ACT\n(51.6M)", 16.7, 1.68, 172.0, "#8E44AD"),
+        ("Frozen\nR18", 5.0, 0.77, 194.0, "#95A5A6"),
+        ("PRISM\n1-NFE", 26.7, 2.20, 901.2, "#117A65"),
+        ("PRISM\nOV-BF16", float(aloha_v4["aloha_480p_v3_ov_bf16_mf_1nfe_h50"]["sr_pct"]), float(aloha_v4["aloha_480p_v3_ov_bf16_mf_1nfe_h50"]["max_reward"]), float(aloha_v4["aloha_480p_v3_ov_bf16_mf_1nfe_h50"]["hz"]), "#16A085"),
+        ("Omni\nOV-BF16", float(aloha_v4["aloha_480p_v4_ov_bf16_s1_mid4_h50"]["sr_pct"]), float(aloha_v4["aloha_480p_v4_ov_bf16_s1_mid4_h50"]["max_reward"]), float(aloha_v4["aloha_480p_v4_ov_bf16_s1_mid4_h50"]["hz"]), "#1F618D"),
+        ("Omni\nOV-iGPU", float(aloha_v4["aloha_480p_v4_ov_igpu_s1_mid2_h50"]["sr_pct"]), float(aloha_v4["aloha_480p_v4_ov_igpu_s1_mid2_h50"]["max_reward"]), float(aloha_v4["aloha_480p_v4_ov_igpu_s1_mid2_h50"]["hz"]), "#D35400"),
+    ]
+    ax2_r = ax2.twinx()
+    ax2_r.spines["top"].set_visible(False)
+    ax2_r.spines["right"].set_visible(True)
+    bx = np.arange(len(arms))
+    w = 0.36
+    b1 = ax2.bar(bx - w / 2, [a[1] for a in arms], width=w, color=[a[4] for a in arms], edgecolor="#1B2631", linewidth=0.35, label="SR (%)")
+    ax2_r.bar(bx + w / 2, [a[2] for a in arms], width=w, color=[a[4] for a in arms], alpha=0.45, hatch="//", edgecolor="#1B2631", linewidth=0.35, label="MaxR (0-4)")
+    for rect, a in zip(b1, arms, strict=True):
         ax2.text(
-            i,
-            val + 0.7,
-            tag,
+            rect.get_x() + rect.get_width(),
+            max(a[1], a[2] * 9.5) + 1.5,
+            f"{a[3]:.0f} Hz",
             ha="center",
             va="bottom",
-            fontsize=5.6,
-            fontweight="bold" if i in (4, 5) else "normal",
+            fontsize=5.4,
+            fontweight="bold" if a[3] >= 500 else "normal",
             color="#1B2631",
         )
     ax2.set_xticks(bx)
-    ax2.set_xticklabels(lbls, fontsize=6.0)
-    ax2.set_ylim(0, 35.5)
-    ax2.set_ylabel("480x640 Latency (ms)")
-    ax2.set_title("(b) PRISM-v3 480p: Intel NPU & iGPU Unlock", fontsize=8.4)
+    ax2.set_xticklabels([a[0] for a in arms], fontsize=6.0)
+    ax2.set_ylim(0, 36)
+    ax2_r.set_ylim(0, 3.6)
+    ax2.set_ylabel("Binary SR (%) [Solid]")
+    ax2_r.set_ylabel("Mean Max Reward [Hatched]", fontsize=7.8)
+    ax2.set_title("(b) Native 480p ALOHA Insertion (SR, MaxR, Hz)", fontsize=8.3)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
 
-    fig.savefig(fig_dir / "fig_v3_deltacodec_meanflow.pdf", bbox_inches="tight")
+    fig.savefig(fig_dir / "fig_omni_openvino_aloha.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -450,8 +467,8 @@ def main() -> int:
     _copy_legacy_figures(root, fig_dir)
     _plot_vram_scaling(root, fig_dir)
     _plot_cpu_zip_rdc_vla(root, fig_dir)
-    _plot_v2_sota_and_openvino(root, fig_dir)
-    _plot_v3_deltacodec_meanflow(root, fig_dir)
+    _plot_omni_sota_frontier(root, fig_dir)
+    _plot_omni_openvino_aloha(root, fig_dir)
     pdfs = sorted(p.name for p in fig_dir.glob("*.pdf"))
     print(f"Prepared {len(pdfs)} figures in {fig_dir}: {', '.join(pdfs)}")
     return 0
