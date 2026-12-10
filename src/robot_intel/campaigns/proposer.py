@@ -1,4 +1,4 @@
-"""Adaptive bottleneck-aware hypothesis/hyperparameter proposer for overnight upgrading loops."""
+"""Adaptive bottleneck-aware hyperparameter proposer for automated campaigns."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from robot_intel.overnight.campaign import ProposerSpec, TrialSpec
+from robot_intel.campaigns.spec import ProposerSpec, TrialSpec
 
 
 def _param_fingerprint(params: dict[str, Any]) -> str:
@@ -18,14 +18,7 @@ def _param_fingerprint(params: dict[str, Any]) -> str:
 
 
 class AdaptiveUpgradeProposer:
-    """Proposes bounded next-iteration challenger trials using ledger diagnostics + seeded UCB.
-
-    Diagnostic rules prioritize targeted upgrades before exploring the bounded search space:
-      1. High chunk-boundary overlap (`mean_overlap_rms > 0.065`) -> increase DA candidates / tune gate.
-      2. High tail latency (`e2e_p95_ms > 20.0` or `deadline_50hz_pct < 98%`) -> lower NFE / switch `int8` wire.
-      3. Low HIL noise robustness -> raise Stage-A photometric jitter & sensor noise augmentation.
-      4. Residual exploration -> deterministic UCB-like scoring over untested search-space combinations.
-    """
+    """Proposes bounded next-iteration challenger trials from ledger diagnostics."""
 
     def __init__(self, spec: ProposerSpec) -> None:
         self.spec = spec
@@ -61,7 +54,7 @@ class AdaptiveUpgradeProposer:
         champion: dict[str, Any] | None,
         ledger_records: list[dict[str, Any]],
     ) -> TrialSpec | None:
-        """Return the next bounded TrialSpec, or None if search space is exhausted."""
+        """Return the next bounded TrialSpec, or None if the search space is exhausted."""
         self.register_existing(ledger_records)
         space = self.spec.search_space
         if not space:
@@ -70,20 +63,13 @@ class AdaptiveUpgradeProposer:
         bottlenecks = self._diagnose_bottleneck(champion)
         base = copy.deepcopy(self.spec.base_params)
         if champion and isinstance(champion.get("params"), dict):
-            # Warm-start from current champion's parameters when present
             for k, v in champion["params"].items():
                 if k in space or k in base:
                     base[k] = v
 
-        # Generate candidate mutations prioritized by diagnosed bottleneck
         candidates: list[tuple[str, dict[str, Any]]] = []
-
         if "latency" in bottlenecks:
-            for key, prefer in [
-                ("num_steps", [1, 2]),
-                ("latent_dtype", ["int8", "fp16"]),
-                ("cpu_threads", [4, 6, 8]),
-            ]:
+            for key, prefer in [("num_steps", [1, 2]), ("latent_dtype", ["int8", "fp16"]), ("cpu_threads", [4, 6, 8])]:
                 for val in prefer:
                     if key in space and val in space[key]:
                         p = dict(base)
@@ -91,10 +77,7 @@ class AdaptiveUpgradeProposer:
                         candidates.append((f"latency:{key}={val}", p))
 
         if "coherence" in bottlenecks:
-            for key, prefer in [
-                ("num_candidates", [8, 16, 4]),
-                ("disp_gate_center", [0.015, 0.025, 0.04]),
-            ]:
+            for key, prefer in [("num_candidates", [8, 16, 4]), ("disp_gate_center", [0.015, 0.025, 0.04])]:
                 for val in prefer:
                     if key in space and val in space[key]:
                         p = dict(base)
@@ -114,7 +97,6 @@ class AdaptiveUpgradeProposer:
                         p[key] = val
                         candidates.append((f"accuracy:{key}={val}", p))
 
-        # Single-coordinate sweeps and randomized bounded combinations for full coverage
         keys = sorted(space.keys())
         for k in keys:
             for val in space[k]:

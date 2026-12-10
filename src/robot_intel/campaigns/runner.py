@@ -1,4 +1,4 @@
-"""Fault-isolated overnight Champion-Challenger campaign runner."""
+"""Fault-isolated Champion-Challenger experiment campaign runner."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from typing import Any
 import numpy as np
 import torch
 
-from robot_intel.env_paths import configure_local_env, project_root
-from robot_intel.overnight.campaign import OvernightCampaign, TrialSpec
-from robot_intel.overnight.gates import evaluate_promotion_gate
-from robot_intel.overnight.io_utils import (
+from robot_intel.campaigns.gates import evaluate_promotion_gate
+from robot_intel.campaigns.proposer import AdaptiveUpgradeProposer
+from robot_intel.campaigns.spec import ExperimentCampaign, TrialSpec
+from robot_intel.campaigns.storage import (
     FileLock,
     append_jsonl,
     atomic_write_json,
@@ -24,7 +24,7 @@ from robot_intel.overnight.io_utils import (
     read_json_safe,
     read_jsonl,
 )
-from robot_intel.overnight.proposer import AdaptiveUpgradeProposer
+from robot_intel.env_paths import configure_local_env, project_root
 from robot_intel.provenance import capture_provenance, create_git_tag
 
 
@@ -35,15 +35,11 @@ def _cleanup_gpu() -> None:
 
 
 def _exec_synthetic_smoke(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
-    """Fast deterministic smoke executor exercising real CPU compressor + GPU/CPU LatentCoFlow."""
-    from robot_intel.coflow.async_runtime import HeterogeneousCoFlowController
-    from robot_intel.coflow.cpu_compressor import (
-        CPUCompressorConfig,
-        DeployedCPUEncoder,
-        build_raw_cpu_encoder,
-    )
+    """Deterministic smoke executor exercising CPU compressor and LatentCoFlow runtime."""
+    from robot_intel.coflow.compressors import CPUCompressorConfig, DeployedCPUEncoder, build_raw_cpu_encoder
     from robot_intel.coflow.inference import CoFlowInferConfig
-    from robot_intel.coflow.latent_policy import LatentCoFlowConfig, LatentCoFlowPolicy
+    from robot_intel.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
+    from robot_intel.coflow.runtimes import HeterogeneousCoFlowController
 
     params = trial.params
     if params.get("inject_failure"):
@@ -144,11 +140,11 @@ def _exec_synthetic_smoke(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
 
 
 def _exec_cpu_zip_eval(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
-    """Evaluate an existing DeployedCPUEncoder + LatentCoFlowPolicy checkpoint across seeds."""
-    from robot_intel.coflow.async_runtime import evaluate_heterogeneous_env
-    from robot_intel.coflow.cpu_compressor import DeployedCPUEncoder
+    """Evaluate a DeployedCPUEncoder + LatentCoFlowPolicy checkpoint across seeds."""
+    from robot_intel.coflow.compressors import DeployedCPUEncoder
     from robot_intel.coflow.inference import CoFlowInferConfig
-    from robot_intel.coflow.latent_policy import LatentCoFlowPolicy
+    from robot_intel.coflow.policies import LatentCoFlowPolicy
+    from robot_intel.coflow.runtimes import evaluate_heterogeneous_env
     from robot_intel.coflow.sim2real_bench import STRESS_PROFILES
 
     p = trial.params
@@ -219,17 +215,10 @@ def _exec_cpu_zip_eval(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
 
 
 def _exec_cpu_zip_joint_upgrade(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
-    """Train Stage-AB joint CoFlow-Zip (CPU DWConv + GPU LatentCoFlow) and evaluate closed-loop."""
-    from robot_intel.coflow.cpu_compressor import (
-        CompressorAugConfig,
-        CPUCompressorConfig,
-        DeployedCPUEncoder,
-    )
-    from robot_intel.coflow.latent_policy import (
-        LatentCoFlowConfig,
-        LatentCoFlowPolicy,
-        train_joint_coflow_zip,
-    )
+    """Train Stage-AB joint CoFlow-Zip and evaluate closed-loop."""
+    from robot_intel.coflow.compressors import CompressorAugConfig, CPUCompressorConfig, DeployedCPUEncoder
+    from robot_intel.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
+    from robot_intel.coflow.trainers import train_joint_coflow_zip
 
     p = trial.params
     seeds = [int(s) for s in p.get("seeds", [42])]
@@ -298,66 +287,26 @@ def _exec_cpu_zip_joint_upgrade(trial: TrialSpec, trial_dir: Path) -> dict[str, 
         trial_id=trial.trial_id,
         executor="cpu_zip_eval",
         benchmark=trial.benchmark,
-        params={
-            **p,
-            "encoder_dir": str(ckpt_dir / "cpu_encoder"),
-            "policy_dir": str(eval_pol_dir),
-        },
+        params={**p, "encoder_dir": str(ckpt_dir / "cpu_encoder"), "policy_dir": str(eval_pol_dir)},
     )
     res = _exec_cpu_zip_eval(eval_trial, trial_dir)
     res["train_meta"] = train_meta
     return res
 
 
-def _exec_cpu_zip_study(trial: TrialSpec, trial_dir: Path) -> dict[str, Any]:
-    """Invoke a targeted study from `scripts/run_cpu_compressor_ablation.py` in an isolated subprocess."""
-    p = trial.params
-    study = str(p["study"])
-    cmd = [sys.executable, str(project_root() / "scripts" / "run_cpu_compressor_ablation.py"), "--study", study]
-    if p.get("smoke_test"):
-        cmd.append("--smoke-test")
-    t0 = time.perf_counter()
-    proc = subprocess.run(
-        cmd,
-        cwd=project_root(),
-        timeout=int(trial.timeout_minutes * 60),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(
-            f"Study {study} failed (rc={proc.returncode}):\n{proc.stderr[-1500:] or proc.stdout[-1500:]}"
-        )
-    return {
-        "trial_id": trial.trial_id,
-        "benchmark": trial.benchmark,
-        "executor": trial.executor,
-        "params": p,
-        "success_rate": 1.0,
-        "mean_max_reward": 1.0,
-        "peak_gpu_vram_mb": 0.0,
-        "wall_seconds": round(time.perf_counter() - t0, 2),
-        "telemetry": {"e2e_p95_ms": 0.0, "deadline_50hz_pct": 100.0},
-        "episodes": [],
-        "provenance": capture_provenance(config_obj=p),
-    }
-
-
 EXECUTORS = {
     "synthetic_smoke": _exec_synthetic_smoke,
     "cpu_zip_eval": _exec_cpu_zip_eval,
     "cpu_zip_joint_upgrade": _exec_cpu_zip_joint_upgrade,
-    "cpu_zip_study": _exec_cpu_zip_study,
 }
 
 
-def render_campaign_summary(campaign: OvernightCampaign, campaign_dir: Path) -> str:
-    """Render Markdown progress and champion-challenger decision table for a campaign."""
+def render_campaign_summary(campaign: ExperimentCampaign, campaign_dir: Path) -> str:
+    """Render Markdown progress and champion-challenger decision table."""
     ledger = read_jsonl(campaign_dir / "ledger.jsonl")
     failures = read_jsonl(campaign_dir / "failures.jsonl")
     lines = [
-        f"# Overnight Campaign Summary: `{campaign.campaign_id}`",
+        f"# Experiment Campaign Summary: `{campaign.campaign_id}`",
         "",
         f"- **Description:** {campaign.description or 'N/A'}",
         f"- **Completed Trials:** {len(ledger)} | **Failures:** {len(failures)}",
@@ -381,15 +330,15 @@ def render_campaign_summary(campaign: OvernightCampaign, campaign_dir: Path) -> 
     return "\n".join(lines) + "\n"
 
 
-def run_overnight_campaign(
-    campaign: OvernightCampaign,
+def run_campaign(
+    campaign: ExperimentCampaign,
     *,
     max_hours: float | None = None,
     git_tag: bool = False,
     sync_paper: bool = False,
     root: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute declarative trials + adaptive proposer rounds with fault isolation and gating."""
+    """Execute declarative trials and adaptive proposer rounds with fault isolation."""
     base = (root or project_root()).resolve()
     configure_local_env(base)
 
@@ -425,13 +374,13 @@ def run_overnight_campaign(
 
             trial_dir.mkdir(parents=True, exist_ok=True)
             print(
-                f"\n[Overnight] Running trial `{trial.trial_id}` "
+                f"\n[Campaign] Running trial `{trial.trial_id}` "
                 f"(executor={trial.executor}, benchmark={trial.benchmark}, origin={trial.origin})",
                 flush=True,
             )
             exec_fn = EXECUTORS.get(trial.executor)
             if exec_fn is None:
-                raise ValueError(f"Unknown overnight executor: {trial.executor}")
+                raise ValueError(f"Unknown campaign executor: {trial.executor}")
 
             try:
                 result = exec_fn(trial, trial_dir)
@@ -444,9 +393,7 @@ def run_overnight_campaign(
                 result["gate_decision"] = decision.to_dict()
                 atomic_write_json(result_path, result)
 
-                ledger_entry = {
-                    k: v for k, v in result.items() if k not in ("episodes", "seed_results")
-                }
+                ledger_entry = {k: v for k, v in result.items() if k not in ("episodes", "seed_results")}
                 append_jsonl(ledger_path, ledger_entry)
 
                 if decision.promoted:
@@ -454,18 +401,9 @@ def run_overnight_campaign(
                     print(f"  [PROMOTED] {trial.trial_id}: {decision.reason}", flush=True)
                     if git_tag:
                         tag = f"champion/{trial.benchmark}/{trial.trial_id}"
-                        create_git_tag(
-                            tag,
-                            f"Promoted {trial.trial_id}: {decision.reason}",
-                            root=base,
-                            force=True,
-                        )
+                        create_git_tag(tag, f"Promoted {trial.trial_id}: {decision.reason}", root=base, force=True)
                     if sync_paper:
-                        subprocess.run(
-                            [sys.executable, str(base / "scripts" / "sync_paper_artifacts.py")],
-                            cwd=base,
-                            check=False,
-                        )
+                        subprocess.run([sys.executable, str(base / "scripts" / "paper.py"), "--sync"], cwd=base, check=False)
                 else:
                     print(f"  [REJECTED] {trial.trial_id}: {decision.reason}", flush=True)
             except Exception as exc:
@@ -483,30 +421,25 @@ def run_overnight_campaign(
                 print(f"  [FAULT-ISOLATED] Trial `{trial.trial_id}` failed: {exc}", flush=True)
             finally:
                 _cleanup_gpu()
-                atomic_write_text(
-                    campaign_dir / "SUMMARY.md",
-                    render_campaign_summary(campaign, campaign_dir),
-                )
+                atomic_write_text(campaign_dir / "SUMMARY.md", render_campaign_summary(campaign, campaign_dir))
 
-        # Phase 1: Deterministic declarative trials
         for trial in campaign.trials:
             if time.perf_counter() - t_start >= budget_s:
-                print("[Overnight] Time budget reached during declarative trials.", flush=True)
+                print("[Campaign] Time budget reached during declarative trials.", flush=True)
                 break
             _run_single(trial)
 
-        # Phase 2: Adaptive proposer upgrading rounds
         if campaign.proposer.enabled and campaign.proposer.max_rounds > 0:
             proposer = AdaptiveUpgradeProposer(campaign.proposer)
             for r_idx in range(1, campaign.proposer.max_rounds + 1):
                 if time.perf_counter() - t_start >= budget_s:
-                    print("[Overnight] Time budget reached during adaptive loop.", flush=True)
+                    print("[Campaign] Time budget reached during adaptive loop.", flush=True)
                     break
                 champ = read_json_safe(_champion_path(campaign.proposer.benchmark))
                 ledger_now = read_jsonl(ledger_path)
                 next_trial = proposer.propose_next(r_idx, champ, ledger_now)
                 if next_trial is None:
-                    print("[Overnight] Adaptive search space exhausted.", flush=True)
+                    print("[Campaign] Adaptive search space exhausted.", flush=True)
                     break
                 _run_single(next_trial)
 

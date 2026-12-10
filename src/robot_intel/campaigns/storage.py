@@ -72,7 +72,7 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 class FileLock:
-    """Lightweight exclusive lockfile preventing duplicate concurrent overnight runners."""
+    """Lightweight exclusive lockfile preventing duplicate concurrent campaign runners."""
 
     def __init__(self, lock_path: Path) -> None:
         self.lock_path = lock_path
@@ -81,12 +81,10 @@ class FileLock:
     def __enter__(self) -> FileLock:
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            self._fd = os.open(
-                str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY
-            )
+            self._fd = os.open(str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError as exc:
             raise RuntimeError(
-                f"Overnight lockfile already exists: {self.lock_path}. "
+                f"Campaign lockfile already exists: {self.lock_path}. "
                 "Stop the running campaign or remove stale lockfile."
             ) from exc
         os.write(self._fd, f"pid={os.getpid()}\n".encode())

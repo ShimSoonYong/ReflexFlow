@@ -20,7 +20,6 @@ from robot_intel.reporting import (
 )
 from robot_intel.trainer import build_train_command
 
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -34,7 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
     ],
 )
 def test_load_all_shipped_configs(config_name: str) -> None:
-    cfg = load_config(REPO_ROOT / "configs" / config_name)
+    cfg = load_config(REPO_ROOT / "configs" / "benchmarks" / config_name)
     assert cfg.name
     assert cfg.protocol.episodes_for("fast") == 10
     assert cfg.protocol.seeds_for("fast") == [42]
@@ -125,7 +124,7 @@ def test_reporting_and_multi_seed_aggregation(tmp_path: Path) -> None:
 
 
 def test_build_train_command_includes_subset_and_vram_flags(tmp_path: Path) -> None:
-    cfg = load_config(REPO_ROOT / "configs" / "libero_smolvla.yaml")
+    cfg = load_config(REPO_ROOT / "configs" / "benchmarks" / "libero_smolvla.yaml")
     cmd = build_train_command(
         cfg,
         output_dir=tmp_path / "run",

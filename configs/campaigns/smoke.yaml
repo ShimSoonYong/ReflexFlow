@@ -1,6 +1,6 @@
-campaign_id: smoke_upgrade_v1
-description: Fast deterministic smoke campaign verifying CPU-compressor + GPU/CPU LatentCoFlow, fault isolation, statistical gating, and adaptive proposer.
-output_root: results/overnight
+campaign_id: smoke_campaign
+description: Fast deterministic smoke campaign verifying CPU-compressor + LatentCoFlow, fault isolation, statistical gating, and adaptive proposer.
+output_root: results/campaigns
 champions_root: results/champions
 max_hours: 0.25
 

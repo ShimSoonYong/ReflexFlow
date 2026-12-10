@@ -1,4 +1,4 @@
-"""Statistical Champion-Challenger regression & promotion gates for overnight loops."""
+"""Statistical Champion-Challenger regression and promotion gates."""
 
 from __future__ import annotations
 
@@ -10,13 +10,13 @@ import numpy as np
 
 @dataclass
 class PromotionGateSpec:
-    """Multi-metric statistical & SLA constraints required to promote a challenger."""
+    """Multi-metric statistical and SLA constraints required to promote a challenger."""
 
-    min_sr_delta: float = 0.01  # +1.0 pp absolute SR gain for strict improvement
+    min_sr_delta: float = 0.01
     min_max_reward_delta: float = 0.01
     allow_pareto_promotion: bool = True
     alpha: float = 0.05
-    require_stat_sig: bool = False  # If True, requires Holm-adjusted p <= alpha for SR promotion
+    require_stat_sig: bool = False
     max_vram_mb: float = 7500.0
     min_deadline_50hz_pct: float = 95.0
     max_p95_ms: float = 250.0
@@ -53,7 +53,7 @@ def permutation_test_two_sided(
     n_perm: int = 10_000,
     seed: int = 42,
 ) -> float:
-    """Exact-style Monte Carlo two-sided permutation test for mean(b) - mean(a)."""
+    """Two-sided Monte Carlo permutation test for mean(b) - mean(a)."""
     if len(a) == 0 or len(b) == 0:
         return 1.0
     obs = abs(float(np.mean(b) - np.mean(a)))
@@ -78,7 +78,7 @@ def bootstrap_ci_diff(
     n_boot: int = 2_000,
     seed: int = 42,
 ) -> tuple[float, float]:
-    """Percentile bootstrap 95% CI for mean(b) - mean(a)."""
+    """Percentile bootstrap 95% confidence interval for mean(b) - mean(a)."""
     if len(a) == 0 or len(b) == 0:
         return (0.0, 0.0)
     rng = np.random.default_rng(seed)
@@ -118,7 +118,7 @@ def evaluate_promotion_gate(
     challenger: dict[str, Any],
     spec: PromotionGateSpec,
 ) -> GateDecision:
-    """Decide whether `challenger` should replace `champion` under SLA & statistical gates."""
+    """Decide whether `challenger` should replace `champion` under SLA and statistical gates."""
     ch_sr = float(challenger.get("success_rate", 0.0))
     ch_mr = float(challenger.get("mean_max_reward", 0.0))
     ch_vram = float(challenger.get("peak_gpu_vram_mb", 0.0))
@@ -188,7 +188,6 @@ def evaluate_promotion_gate(
         holm_p_sr = holm_bonferroni([p_sr, p_mr])[0]
         ci_sr = bootstrap_ci_diff(a_sr, b_sr, n_boot=spec.n_bootstrap, seed=spec.seed)
 
-    # Check Pareto dominance on (SR higher, p95 lower, VRAM lower, wire bytes lower)
     no_worse = (
         ch_sr >= base_sr - 1e-6
         and ch_p95 <= base_p95 + 0.5
@@ -203,7 +202,6 @@ def evaluate_promotion_gate(
     )
     pareto_dom = bool(no_worse and strictly_better_axis)
 
-    # Decision rule
     if sr_delta >= spec.min_sr_delta:
         if spec.require_stat_sig and holm_p_sr is not None and holm_p_sr > spec.alpha:
             return GateDecision(

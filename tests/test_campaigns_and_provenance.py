@@ -1,4 +1,4 @@
-"""Unit and integration tests for provenance, statistical gates, adaptive proposer, and overnight runner."""
+"""Unit and integration tests for provenance, statistical gates, adaptive proposer, and campaign runner."""
 
 from __future__ import annotations
 
@@ -9,17 +9,19 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robot_intel.env_paths import configure_local_env
-from robot_intel.overnight.campaign import OvernightCampaign, ProposerSpec, load_campaign
-from robot_intel.overnight.gates import (
+from robot_intel.campaigns import (
+    AdaptiveUpgradeProposer,
+    ExperimentCampaign,
     PromotionGateSpec,
+    ProposerSpec,
     evaluate_promotion_gate,
     holm_bonferroni,
+    load_campaign,
     permutation_test_two_sided,
+    run_campaign,
 )
-from robot_intel.overnight.io_utils import FileLock, atomic_write_json, read_json_safe, read_jsonl
-from robot_intel.overnight.proposer import AdaptiveUpgradeProposer
-from robot_intel.overnight.runner import run_overnight_campaign
+from robot_intel.campaigns.storage import FileLock, atomic_write_json, read_json_safe, read_jsonl
+from robot_intel.env_paths import configure_local_env
 from robot_intel.provenance import capture_provenance, sha256_json
 
 
@@ -71,13 +73,11 @@ def test_statistical_gates_holm_and_pareto() -> None:
         "episodes": [{"success": i < 8, "max_reward": 0.7} for i in range(20)],
     }
 
-    # 1. SLA violation (VRAM > budget) must reject even if SR is higher
     bad_vram = {**champ, "success_rate": 0.90, "peak_gpu_vram_mb": 900.0}
     dec_bad = evaluate_promotion_gate(champ, bad_vram, spec)
     assert not dec_bad.promoted
     assert not dec_bad.sla_checks["vram_within_budget"]
 
-    # 2. Clear SR win passes
     better_sr = {
         **champ,
         "success_rate": 0.75,
@@ -88,7 +88,6 @@ def test_statistical_gates_holm_and_pareto() -> None:
     assert dec_win.promoted
     assert dec_win.sr_delta == pytest.approx(0.35)
 
-    # 3. Pareto promotion: equal SR, 2x smaller wire bytes and lower p95
     pareto_ch = {
         **champ,
         "telemetry": {"e2e_p95_ms": 12.0, "deadline_50hz_pct": 99.5, "wire_bytes_per_frame": 684},
@@ -106,11 +105,7 @@ def test_adaptive_proposer_deduplication_and_bottleneck_targeting() -> None:
         benchmark="pusht_cpu_zip",
         executor="synthetic_smoke",
         base_params={"num_steps": 4, "latent_dtype": "fp16", "num_candidates": 4},
-        search_space={
-            "num_steps": [1, 2, 4],
-            "latent_dtype": ["fp16", "int8"],
-            "num_candidates": [4, 8],
-        },
+        search_space={"num_steps": [1, 2, 4], "latent_dtype": ["fp16", "int8"], "num_candidates": [4, 8]},
     )
     prop = AdaptiveUpgradeProposer(spec)
     champ = {
@@ -125,21 +120,21 @@ def test_adaptive_proposer_deduplication_and_bottleneck_targeting() -> None:
     assert "latency" in t1.description
 
 
-def test_overnight_smoke_campaign_fault_isolation_and_promotion(tmp_path: Path) -> None:
-    campaign = load_campaign("configs/overnight/smoke_upgrade.yaml")
-    campaign = OvernightCampaign(
+def test_campaign_smoke_fault_isolation_and_promotion(tmp_path: Path) -> None:
+    campaign = load_campaign("configs/campaigns/smoke.yaml")
+    campaign = ExperimentCampaign(
         campaign_id="pytest_smoke",
         description=campaign.description,
-        output_root=str(tmp_path / "overnight"),
+        output_root=str(tmp_path / "campaigns"),
         champions_root=str(tmp_path / "champions"),
         max_hours=0.1,
         gate=campaign.gate,
         proposer=campaign.proposer,
         trials=campaign.trials,
     )
-    summary = run_overnight_campaign(campaign, root=tmp_path)
-    assert summary["failed_trials"] == 1  # Injected fault isolated
-    assert summary["completed_trials"] >= 3  # 2 valid declarative + adaptive rounds
+    summary = run_campaign(campaign, root=tmp_path)
+    assert summary["failed_trials"] == 1
+    assert summary["completed_trials"] >= 3
     cdir = Path(summary["campaign_dir"])
     assert (cdir / "SUMMARY.md").exists()
     assert len(read_jsonl(cdir / "failures.jsonl")) == 1

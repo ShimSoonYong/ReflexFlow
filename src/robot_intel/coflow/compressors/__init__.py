@@ -35,11 +35,14 @@ from robot_intel.coflow.compressors.training_free import (
     TrainingFreeFrozenR18Encoder,
     TrainingFreeHaarEncoder,
 )
+from robot_intel.coflow.core.types import CompressorAugConfig, CPUCompressorConfig
 
 __all__ = [
     "AsymmetricCompressorModel",
     "AsymmetricPixelDecoder",
     "AttendedKeypointBottleneck",
+    "CPUCompressorConfig",
+    "CompressorAugConfig",
     "DWConvBlock",
     "DWConvCPUEncoder",
     "DeployedCPUEncoder",

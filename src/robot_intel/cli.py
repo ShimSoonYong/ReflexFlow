@@ -9,12 +9,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+from robot_intel.campaigns.runner import render_campaign_summary, run_campaign
+from robot_intel.campaigns.spec import load_campaign
+from robot_intel.campaigns.storage import read_jsonl
 from robot_intel.config import load_config
 from robot_intel.env_paths import configure_local_env, local_tex_bin, project_root
 from robot_intel.evaluator import evaluate_experiment
-from robot_intel.overnight.campaign import load_campaign
-from robot_intel.overnight.io_utils import read_jsonl
-from robot_intel.overnight.runner import render_campaign_summary, run_overnight_campaign
 from robot_intel.provenance import capture_provenance
 from robot_intel.reporting import render_markdown_summary
 from robot_intel.trainer import run_training
@@ -38,7 +38,18 @@ def _cmd_doctor() -> int:
         info["cuda_version"] = torch.version.cuda
 
     packages = {}
-    for mod in ("lerobot", "gym_pusht", "gym_aloha", "mujoco", "libero", "tensorboard", "wandb", "openvino", "nncf"):
+    for mod in (
+        "lerobot",
+        "gym_pusht",
+        "gym_aloha",
+        "metaworld",
+        "mujoco",
+        "libero",
+        "tensorboard",
+        "wandb",
+        "openvino",
+        "nncf",
+    ):
         try:
             loaded = importlib.import_module(mod)
             packages[mod] = getattr(loaded, "__version__", "installed")
@@ -46,7 +57,7 @@ def _cmd_doctor() -> int:
             packages[mod] = "not installed"
     info["packages"] = packages
     try:
-        from robot_intel.coflow.openvino_compressor import probe_openvino_devices
+        from robot_intel.coflow.runtimes import probe_openvino_devices
 
         ov_info = probe_openvino_devices()
         if ov_info.get("openvino_available"):
@@ -157,10 +168,10 @@ def _cmd_provenance() -> int:
     return 0
 
 
-def _cmd_overnight(args: argparse.Namespace) -> int:
-    if args.overnight_cmd == "run":
+def _cmd_campaign(args: argparse.Namespace) -> int:
+    if args.campaign_cmd == "run":
         campaign = load_campaign(args.campaign)
-        summary = run_overnight_campaign(
+        summary = run_campaign(
             campaign,
             max_hours=args.max_hours,
             git_tag=args.git_tag,
@@ -168,7 +179,7 @@ def _cmd_overnight(args: argparse.Namespace) -> int:
         )
         print(json.dumps(summary, indent=2))
         return 0
-    if args.overnight_cmd == "status":
+    if args.campaign_cmd == "status":
         cdir = Path(args.campaign_dir)
         ledger = read_jsonl(cdir / "ledger.jsonl")
         failures = read_jsonl(cdir / "failures.jsonl")
@@ -184,7 +195,7 @@ def _cmd_overnight(args: argparse.Namespace) -> int:
             )
         )
         return 0
-    if args.overnight_cmd == "report":
+    if args.campaign_cmd == "report":
         campaign = load_campaign(args.campaign)
         cdir = Path(args.campaign_dir) if args.campaign_dir else (
             project_root() / campaign.output_root / campaign.campaign_id
@@ -196,20 +207,30 @@ def _cmd_overnight(args: argparse.Namespace) -> int:
 
 def _cmd_paper(args: argparse.Namespace) -> int:
     root = project_root()
-    scripts = {
-        "sync": [sys.executable, str(root / "scripts" / "sync_paper_artifacts.py")],
-        "figures": [sys.executable, str(root / "scripts" / "generate_unified_figures.py")],
-        "build": [sys.executable, str(root / "scripts" / "build_paper.py")],
-        "audit": [sys.executable, str(root / "scripts" / "audit_pdf.py")],
-    }
-    cmd = list(scripts[args.paper_cmd])
-    if args.paper_cmd == "build":
+    cmd = [sys.executable, str(root / "scripts" / "paper.py")]
+    if args.paper_cmd == "sync":
+        cmd.append("--sync")
+    elif args.paper_cmd == "figures":
+        cmd.append("--figures")
+    elif args.paper_cmd == "audit":
+        cmd.append("--audit")
+    elif args.paper_cmd == "build":
+        cmd.append("--build")
         if args.audit_pages:
-            cmd.append("--audit-pages")
+            cmd.append("--audit")
         if args.check:
             cmd.append("--check")
-    proc = subprocess.run(cmd, cwd=root, check=False)
-    return int(proc.returncode)
+    return int(subprocess.run(cmd, cwd=root, check=False).returncode)
+
+
+def _cmd_analyze(args: argparse.Namespace) -> int:
+    root = project_root()
+    cmd = [sys.executable, str(root / "scripts" / "analyze.py"), "--suite", args.suite]
+    if args.failure_forensics:
+        cmd.append("--failure-forensics")
+    if args.out:
+        cmd.extend(["--out", args.out])
+    return int(subprocess.run(cmd, cwd=root, check=False).returncode)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -223,95 +244,60 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_eval = sub.add_parser("eval", help="Run closed-loop simulation evaluation.")
     p_eval.add_argument("--config", required=True, help="Path to experiment YAML config.")
-    p_eval.add_argument(
-        "--mode",
-        choices=("fast", "benchmark"),
-        default="fast",
-        help="Evaluation protocol mode (fast or benchmark).",
-    )
-    p_eval.add_argument("--policy-path", default=None, help="Override pretrained policy path/repo.")
-    p_eval.add_argument("--episodes", type=int, default=None, help="Override episodes per task.")
-    p_eval.add_argument(
-        "--seeds",
-        default=None,
-        help="Comma-separated seed list override (e.g. 42,100,2026).",
-    )
-    p_eval.add_argument(
-        "--data-fraction",
-        type=float,
-        default=None,
-        help="Tag the run with a dataset training fraction (e.g. 0.1, 0.25, 1.0).",
-    )
-    p_eval.add_argument("--name", default=None, help="Override experiment name tag.")
-    p_eval.add_argument("--task", default=None, help="Override env task name.")
-    p_eval.add_argument(
-        "--task-ids",
-        default=None,
-        help="Comma-separated LIBERO task IDs subset (e.g. 0,1,2).",
-    )
-    p_eval.add_argument(
-        "--policy-override",
-        action="append",
-        default=None,
-        help="Override policy config field (repeatable, e.g. num_inference_steps=10).",
-    )
-    p_eval.add_argument("--wandb", action="store_true", help="Enable W&B logging for this run.")
+    p_eval.add_argument("--mode", choices=("fast", "benchmark"), default="fast")
+    p_eval.add_argument("--policy-path", default=None)
+    p_eval.add_argument("--episodes", type=int, default=None)
+    p_eval.add_argument("--seeds", default=None)
+    p_eval.add_argument("--data-fraction", type=float, default=None)
+    p_eval.add_argument("--name", default=None)
+    p_eval.add_argument("--task", default=None)
+    p_eval.add_argument("--task-ids", default=None)
+    p_eval.add_argument("--policy-override", action="append", default=None)
+    p_eval.add_argument("--wandb", action="store_true")
 
     p_train = sub.add_parser("train", help="Run LeRobot training with data-efficiency subsets.")
-    p_train.add_argument("--config", required=True, help="Path to experiment YAML config.")
-    p_train.add_argument("--seed", type=int, default=42, help="Random seed.")
-    p_train.add_argument(
-        "--data-fraction",
-        type=float,
-        default=None,
-        help="Fraction of dataset episodes to use (e.g. 0.10, 0.25, 1.0).",
-    )
-    p_train.add_argument("--steps", type=int, default=None, help="Override training steps.")
-    p_train.add_argument("--batch-size", type=int, default=None, help="Override batch size.")
-    p_train.add_argument("--wandb", action="store_true", help="Enable W&B logging.")
-    p_train.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print the resolved lerobot-train command without executing.",
-    )
+    p_train.add_argument("--config", required=True)
+    p_train.add_argument("--seed", type=int, default=42)
+    p_train.add_argument("--data-fraction", type=float, default=None)
+    p_train.add_argument("--steps", type=int, default=None)
+    p_train.add_argument("--batch-size", type=int, default=None)
+    p_train.add_argument("--wandb", action="store_true")
+    p_train.add_argument("--dry-run", action="store_true")
 
     p_sum = sub.add_parser("summarize", help="Render benchmark summary table from CSV.")
-    p_sum.add_argument(
-        "--summary-csv",
-        default="results/benchmark_summary.csv",
-        help="Path to benchmark summary CSV.",
-    )
-    p_sum.add_argument(
-        "--output-md",
-        default=None,
-        help="Output path for Markdown table (defaults to <summary-csv>.md).",
-    )
+    p_sum.add_argument("--summary-csv", default="results/benchmark_summary.csv")
+    p_sum.add_argument("--output-md", default=None)
 
     sub.add_parser("provenance", help="Print Git, uv.lock, and hardware provenance JSON.")
 
-    p_ov = sub.add_parser("overnight", help="Overnight performance testing & upgrading loop.")
-    ov_sub = p_ov.add_subparsers(dest="overnight_cmd", required=True)
-    p_ov_run = ov_sub.add_parser("run", help="Run a declarative + adaptive overnight campaign.")
-    p_ov_run.add_argument("--campaign", required=True, help="Path to campaign YAML file.")
-    p_ov_run.add_argument("--max-hours", type=float, default=None, help="Override time budget (hours).")
-    p_ov_run.add_argument("--git-tag", action="store_true", help="Create annotated Git tag on champion promotion.")
-    p_ov_run.add_argument("--sync-paper", action="store_true", help="Sync paper tables after each promotion.")
+    p_camp = sub.add_parser("campaign", help="Automated Champion-Challenger experiment campaigns.")
+    camp_sub = p_camp.add_subparsers(dest="campaign_cmd", required=True)
+    p_camp_run = camp_sub.add_parser("run", help="Run a declarative + adaptive campaign.")
+    p_camp_run.add_argument("--campaign", required=True, help="Path to campaign YAML file.")
+    p_camp_run.add_argument("--max-hours", type=float, default=None)
+    p_camp_run.add_argument("--git-tag", action="store_true")
+    p_camp_run.add_argument("--sync-paper", action="store_true")
 
-    p_ov_st = ov_sub.add_parser("status", help="Inspect overnight campaign ledger status.")
-    p_ov_st.add_argument("--campaign-dir", required=True, help="Path to campaign output directory.")
+    p_camp_st = camp_sub.add_parser("status", help="Inspect campaign ledger status.")
+    p_camp_st.add_argument("--campaign-dir", required=True)
 
-    p_ov_rep = ov_sub.add_parser("report", help="Render Markdown report for an overnight campaign.")
-    p_ov_rep.add_argument("--campaign", required=True, help="Path to campaign YAML file.")
-    p_ov_rep.add_argument("--campaign-dir", default=None, help="Optional override campaign output dir.")
+    p_camp_rep = camp_sub.add_parser("report", help="Render Markdown report for a campaign.")
+    p_camp_rep.add_argument("--campaign", required=True)
+    p_camp_rep.add_argument("--campaign-dir", default=None)
 
-    p_pap = sub.add_parser("paper", help="Sync data tables, generate figures, and build unified LaTeX paper.")
+    p_an = sub.add_parser("analyze", help="Statistical hypothesis testing and failure forensics.")
+    p_an.add_argument("--suite", choices=("all", "pusht", "aloha", "metaworld"), default="all")
+    p_an.add_argument("--failure-forensics", action="store_true")
+    p_an.add_argument("--out", default=None)
+
+    p_pap = sub.add_parser("paper", help="Sync data tables, generate figures, and build LaTeX paper.")
     pap_sub = p_pap.add_subparsers(dest="paper_cmd", required=True)
-    pap_sub.add_parser("sync", help="Generate paper/generated/ LaTeX tables & macros from results/.")
-    pap_sub.add_parser("figures", help="Generate unified publication-grade PDF figures under paper/figures/.")
+    pap_sub.add_parser("sync", help="Generate paper/generated/ LaTeX tables and macros.")
+    pap_sub.add_parser("figures", help="Generate publication PDF figures under paper/figures/.")
     p_pap_build = pap_sub.add_parser("build", help="Compile paper/main.tex with strict warning audit.")
-    p_pap_build.add_argument("--audit-pages", action="store_true", help="Render PDF pages to PNG via pypdfium2.")
-    p_pap_build.add_argument("--check", action="store_true", help="Strict CI check mode (fail on >6pt overfull).")
-    pap_sub.add_parser("audit", help="Render compiled paper/main.pdf pages to PNG for visual inspection.")
+    p_pap_build.add_argument("--audit-pages", action="store_true")
+    p_pap_build.add_argument("--check", action="store_true")
+    pap_sub.add_parser("audit", help="Render compiled paper/main.pdf pages to PNG.")
     return parser
 
 
@@ -328,8 +314,10 @@ def main(argv: list[str] | None = None) -> None:
         code = _cmd_summarize(args)
     elif args.command == "provenance":
         code = _cmd_provenance()
-    elif args.command == "overnight":
-        code = _cmd_overnight(args)
+    elif args.command == "campaign":
+        code = _cmd_campaign(args)
+    elif args.command == "analyze":
+        code = _cmd_analyze(args)
     elif args.command == "paper":
         code = _cmd_paper(args)
     else:

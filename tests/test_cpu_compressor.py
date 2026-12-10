@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import torch
 
-from robot_intel.coflow.async_runtime import HeterogeneousCoFlowController
-from robot_intel.coflow.cpu_compressor import (
+from robot_intel.coflow.codecs import dequantize_flat_int8, quantize_flat_int8
+from robot_intel.coflow.compressors import (
     AsymmetricCompressorModel,
     CPUCompressorConfig,
     DeployedCPUEncoder,
     build_raw_cpu_encoder,
-    dequantize_flat_int8,
-    quantize_flat_int8,
 )
 from robot_intel.coflow.inference import CoFlowInferConfig
-from robot_intel.coflow.latent_policy import LatentCoFlowConfig, LatentCoFlowPolicy
+from robot_intel.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
+from robot_intel.coflow.runtimes import HeterogeneousCoFlowController
 from robot_intel.coflow.vla_cpu_compress import compress_visual_tokens_training_free
 
 
@@ -275,11 +274,11 @@ def test_vla_int4_nibble_pack_and_patch_unpatch() -> None:
 def test_repdw_v2_reparameterization_exact_equivalence_and_qat_ste() -> None:
     """Verify RepDWCPUEncoder structural reparameterization fuses multi-branch blocks with <1e-5 error,
     QAT-STE preserves gradients through int8/fp16 wire, and DrQ-v2 shift preserves temporal consistency."""
-    from robot_intel.coflow.cpu_compressor import (
+    from robot_intel.coflow.codecs import ste_quantize_wire
+    from robot_intel.coflow.compressors import (
         CompressorAugConfig,
         RepDWCPUEncoder,
         apply_temporal_drq_augmentation,
-        ste_quantize_wire,
     )
 
     torch.manual_seed(0)
