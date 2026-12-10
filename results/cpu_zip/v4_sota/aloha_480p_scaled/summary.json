@@ -1,0 +1,92 @@
+{
+  "aloha_480p_v4_ov_bf16_s1_mid2_h20": {
+    "sr_pct": 20.0,
+    "sr_std_pct": 7.07,
+    "max_reward": 2.4,
+    "hz": 196.36667,
+    "p95_ms": 46.02833,
+    "vram_mb": 116.12,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v4_ov_bf16_mf_1nfe_h20": {
+    "sr_pct": 10.0,
+    "sr_std_pct": 4.08,
+    "max_reward": 2.133,
+    "hz": 369.63333,
+    "p95_ms": 22.17133,
+    "vram_mb": 118.12,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v4_ov_bf16_mf_1nfe_h50": {
+    "sr_pct": 20.0,
+    "sr_std_pct": 4.08,
+    "max_reward": 2.183,
+    "hz": 755.26667,
+    "p95_ms": 16.96367,
+    "vram_mb": 118.12,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v4_ov_bf16_deltacodec_p4_h20": {
+    "sr_pct": 15.0,
+    "sr_std_pct": 4.08,
+    "max_reward": 2.217,
+    "hz": 419.06667,
+    "p95_ms": 19.55033,
+    "vram_mb": 118.12,
+    "wire_bytes": 383.0,
+    "compression_ratio": 2407.31
+  },
+  "aloha_480p_v4_ov_bf16_s1_mid2_h50": {
+    "sr_pct": 13.33,
+    "sr_std_pct": 4.71,
+    "max_reward": 2.317,
+    "hz": 566.6,
+    "p95_ms": 8.97,
+    "vram_mb": 107.08,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v4_ov_bf16_s1_mid4_h50": {
+    "sr_pct": 21.67,
+    "sr_std_pct": 11.79,
+    "max_reward": 2.417,
+    "hz": 502.06667,
+    "p95_ms": 9.02433,
+    "vram_mb": 107.08,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v4_ov_igpu_s1_mid2_h50": {
+    "sr_pct": 13.33,
+    "sr_std_pct": 4.71,
+    "max_reward": 2.25,
+    "hz": 861.73333,
+    "p95_ms": 5.35367,
+    "vram_mb": 107.08,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v3_ov_bf16_mf_1nfe_h50": {
+    "sr_pct": 18.33,
+    "sr_std_pct": 2.36,
+    "max_reward": 2.05,
+    "hz": 1145.1,
+    "p95_ms": 8.72533,
+    "vram_mb": 59.31,
+    "wire_bytes": 1344.0,
+    "compression_ratio": 685.71
+  },
+  "aloha_480p_v3_ov_bf16_mf_deltacodec_p4_h50": {
+    "sr_pct": 13.33,
+    "sr_std_pct": 12.47,
+    "max_reward": 2.017,
+    "hz": 1128.53333,
+    "p95_ms": 9.38333,
+    "vram_mb": 59.32,
+    "wire_bytes": 380.66667,
+    "compression_ratio": 2419.75667
+  }
+}

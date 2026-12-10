@@ -485,7 +485,7 @@ class CoFlowWrapper:
     ) -> torch.Tensor:
         """Select a single action (1, A) using CoFlow-Infer overlap-coherent chunking."""
         if self.backend == "coflow":
-            # Always keep obs queue fresh on every step!
+            # Keep observation queues synchronized on every step.
             assert state is not None
             n_obs = self.policy.config.n_obs_steps
             if len(self._obs_img_queue) == 0:

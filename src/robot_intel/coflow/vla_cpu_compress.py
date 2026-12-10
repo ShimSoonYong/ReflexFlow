@@ -147,7 +147,7 @@ def compress_visual_tokens_training_free(
         salience = (tf - mean_tok).pow(2).sum(dim=-1)  # (B, N)
 
         order = salience.argsort(dim=-1, descending=True)
-        # Keep top-n_fg indices sorted in original spatial order to preserve positional coherence!
+        # Preserve original spatial order of top-n_fg tokens.
         fg_idx, _ = torch.sort(order[:, :n_fg], dim=-1)
         bg_idx, _ = torch.sort(order[:, n_fg:], dim=-1)
 
@@ -159,7 +159,7 @@ def compress_visual_tokens_training_free(
 
     if method.startswith("svd_r"):
         # Position-preserving training-free truncated SVD on (B, N, D):
-        # Keeps all N RoPE spatial positions intact while compressing matrix rank N x D -> r*(N + D)!
+        # Retain all N RoPE spatial positions while compressing matrix rank N x D -> r*(N + D).
         rank = int(method.split("svd_r")[1])
         rank = max(1, min(rank, n, d))
         tf = tokens.float()
@@ -266,7 +266,7 @@ class SmolVLACPUCompressorPatch:
             b_sz, n_in, d_h = hidden.shape
 
             if patch.cfg.method.startswith("svd_r"):
-                # True CPU low-rank SVD factor transfer (U*S, Vh) -> GPU single-GEMM reconstruction!
+                # Transfer low-rank SVD factors (U*S, Vh) and reconstruct via single GEMM on device.
                 # Running small (64x960) SVD on CPU takes ~2 ms (vs ~78 ms cuSOLVER sync on GPU).
                 rank = max(1, min(int(patch.cfg.method.split("svd_r")[1]), n_in, d_h))
                 h_cpu = hidden.detach().to("cpu", dtype=torch.float32)

@@ -1,0 +1,353 @@
+{
+  "devices": {
+    "openvino_available": true,
+    "openvino_version": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+    "nncf_available": true,
+    "nncf_version": "3.5.0",
+    "devices": {
+      "CPU": "Intel(R) Core(TM) Ultra 9 386H",
+      "GPU.0": "Intel(R) Graphics (iGPU)",
+      "GPU.1": "NVIDIA GeForce RTX 5070 Laptop GPU (dGPU)",
+      "NPU": "Intel(R) AI Boost"
+    }
+  },
+  "rows": [
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "pytorch_fused_fp32",
+      "params": 169352,
+      "fusion_max_diff": 1.1e-06,
+      "speedup_vs_pt": 1.0,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 2.206,
+      "p50_ms": 2.018,
+      "p95_ms": 3.043,
+      "hz": 453.3
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_cpu_fp32_pcore",
+      "params": 169352,
+      "speedup_vs_pt": 2.84,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 0.778,
+      "p50_ms": 0.715,
+      "p95_ms": 1.037,
+      "hz": 1285.5
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_cpu_bf16_pcore",
+      "params": 169352,
+      "speedup_vs_pt": 2.88,
+      "cosine_sim_vs_pt": 0.999988,
+      "kp_mae_vs_pt": 0.000973,
+      "mean_ms": 0.765,
+      "p50_ms": 0.714,
+      "p95_ms": 1.007,
+      "hz": 1307.5
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_cpu_int8_sq_pcore",
+      "params": 169352,
+      "speedup_vs_pt": 2.65,
+      "cosine_sim_vs_pt": 0.999879,
+      "kp_mae_vs_pt": 0.004501,
+      "mean_ms": 0.834,
+      "p50_ms": 0.781,
+      "p95_ms": 1.076,
+      "hz": 1199.0
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_cpu_int8_sq_any",
+      "params": 169352,
+      "speedup_vs_pt": 2.36,
+      "cosine_sim_vs_pt": 0.999879,
+      "kp_mae_vs_pt": 0.004501,
+      "mean_ms": 0.935,
+      "p50_ms": 0.929,
+      "p95_ms": 1.14,
+      "hz": 1069.4
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_npu_int8_sq",
+      "params": 169352,
+      "speedup_vs_pt": 1.98,
+      "cosine_sim_vs_pt": 0.999908,
+      "kp_mae_vs_pt": 0.004077,
+      "mean_ms": 1.112,
+      "p50_ms": 1.105,
+      "p95_ms": 1.286,
+      "hz": 899.5
+    },
+    {
+      "hw": [
+        96,
+        96
+      ],
+      "backend": "ov_igpu_int8_sq",
+      "params": 169352,
+      "speedup_vs_pt": 3.76,
+      "cosine_sim_vs_pt": 0.999864,
+      "kp_mae_vs_pt": 0.00498,
+      "mean_ms": 0.587,
+      "p50_ms": 0.505,
+      "p95_ms": 0.904,
+      "hz": 1704.2
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "pytorch_fused_fp32",
+      "params": 176648,
+      "fusion_max_diff": 7e-07,
+      "speedup_vs_pt": 1.0,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 6.467,
+      "p50_ms": 6.32,
+      "p95_ms": 7.439,
+      "hz": 154.6
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_cpu_fp32_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 2.31,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 2.804,
+      "p50_ms": 2.665,
+      "p95_ms": 3.41,
+      "hz": 356.6
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_cpu_bf16_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 2.25,
+      "cosine_sim_vs_pt": 0.99999,
+      "kp_mae_vs_pt": 0.000361,
+      "mean_ms": 2.88,
+      "p50_ms": 2.732,
+      "p95_ms": 3.529,
+      "hz": 347.2
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_cpu_int8_sq_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 2.31,
+      "cosine_sim_vs_pt": 0.999943,
+      "kp_mae_vs_pt": 0.001869,
+      "mean_ms": 2.799,
+      "p50_ms": 2.733,
+      "p95_ms": 3.316,
+      "hz": 357.3
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_cpu_int8_sq_any",
+      "params": 176648,
+      "speedup_vs_pt": 1.82,
+      "cosine_sim_vs_pt": 0.999943,
+      "kp_mae_vs_pt": 0.001869,
+      "mean_ms": 3.55,
+      "p50_ms": 3.495,
+      "p95_ms": 4.017,
+      "hz": 281.7
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_npu_int8_sq",
+      "params": 176648,
+      "speedup_vs_pt": 2.0,
+      "cosine_sim_vs_pt": 0.999944,
+      "kp_mae_vs_pt": 0.00187,
+      "mean_ms": 3.236,
+      "p50_ms": 3.144,
+      "p95_ms": 3.85,
+      "hz": 309.0
+    },
+    {
+      "hw": [
+        240,
+        320
+      ],
+      "backend": "ov_igpu_int8_sq",
+      "params": 176648,
+      "speedup_vs_pt": 4.41,
+      "cosine_sim_vs_pt": 0.999947,
+      "kp_mae_vs_pt": 0.001874,
+      "mean_ms": 1.466,
+      "p50_ms": 1.398,
+      "p95_ms": 1.707,
+      "hz": 681.9
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "pytorch_fused_fp32",
+      "params": 176648,
+      "fusion_max_diff": 5e-07,
+      "speedup_vs_pt": 1.0,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 16.536,
+      "p50_ms": 16.321,
+      "p95_ms": 18.405,
+      "hz": 60.5
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_cpu_fp32_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 1.49,
+      "cosine_sim_vs_pt": 1.0,
+      "kp_mae_vs_pt": 0.0,
+      "mean_ms": 11.126,
+      "p50_ms": 10.972,
+      "p95_ms": 12.236,
+      "hz": 89.9
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_cpu_bf16_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 1.63,
+      "cosine_sim_vs_pt": 0.999991,
+      "kp_mae_vs_pt": 0.000263,
+      "mean_ms": 10.162,
+      "p50_ms": 9.3,
+      "p95_ms": 15.749,
+      "hz": 98.4
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_cpu_int8_sq_pcore",
+      "params": 176648,
+      "speedup_vs_pt": 1.71,
+      "cosine_sim_vs_pt": 0.99995,
+      "kp_mae_vs_pt": 0.001535,
+      "mean_ms": 9.662,
+      "p50_ms": 8.948,
+      "p95_ms": 15.015,
+      "hz": 103.5
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_cpu_int8_sq_any",
+      "params": 176648,
+      "speedup_vs_pt": 1.49,
+      "cosine_sim_vs_pt": 0.99995,
+      "kp_mae_vs_pt": 0.001535,
+      "mean_ms": 11.094,
+      "p50_ms": 11.115,
+      "p95_ms": 11.834,
+      "hz": 90.1
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_npu_int8_sq",
+      "params": 176648,
+      "speedup_vs_pt": 1.94,
+      "cosine_sim_vs_pt": 0.998843,
+      "kp_mae_vs_pt": 0.004744,
+      "mean_ms": 8.524,
+      "p50_ms": 8.495,
+      "p95_ms": 8.75,
+      "hz": 117.3
+    },
+    {
+      "hw": [
+        480,
+        640
+      ],
+      "backend": "ov_igpu_int8_sq",
+      "params": 176648,
+      "speedup_vs_pt": 3.29,
+      "cosine_sim_vs_pt": 0.999946,
+      "kp_mae_vs_pt": 0.001462,
+      "mean_ms": 5.027,
+      "p50_ms": 4.995,
+      "p95_ms": 5.332,
+      "hz": 198.9
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-09T04:42:14.237143+00:00",
+    "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+    "git_short_sha": "280ef0f",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+    "config_sha256": null,
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

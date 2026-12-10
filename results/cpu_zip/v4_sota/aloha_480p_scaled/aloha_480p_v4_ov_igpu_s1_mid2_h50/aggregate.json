@@ -1,0 +1,760 @@
+{
+  "trial_id": "aloha_480p_v4_ov_igpu_s1_mid2_h50",
+  "benchmark": "aloha_480p",
+  "executor": "coflow_zip_v4_sota",
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
+  "n_episodes": 60,
+  "success_rate": 0.13333333333333333,
+  "success_rate_std": 0.04714045207910317,
+  "mean_max_reward": 2.25,
+  "mean_max_reward_std": 0.2943920288775948,
+  "peak_gpu_vram_mb": 107.08,
+  "telemetry": {
+    "e2e_mean_ms": 1.161,
+    "e2e_p50_ms": 0.00367,
+    "e2e_p95_ms": 5.35367,
+    "control_hz": 861.73333,
+    "cpu_encode_mean_ms": 0.424,
+    "cpu_encode_active_mean_ms": 7.09633,
+    "cpu_encode_p95_ms": 6.61333,
+    "cpu_encode_calls": 467.0,
+    "h2d_mean_ms": 0.01157,
+    "gpu_flow_active_mean_ms": 37.613,
+    "deadline_50hz_pct": 97.99,
+    "deadline_100hz_pct": 97.99,
+    "mean_overlap_rms": 0.04189,
+    "mean_overlap_mse": 0.04189,
+    "mean_boundary_jerk": 0.01351,
+    "packet_bytes": 1344.0,
+    "wire_bytes_per_frame": 1344.0,
+    "raw_frame_bytes": 921600.0,
+    "compression_ratio": 685.71
+  },
+  "seed_results": [
+    {
+      "run_id": "aloha_480p_v4_ov_igpu_s1_mid2_h50_s42_20261210_034230",
+      "experiment_name": "aloha_480p_v4_ov_igpu_s1_mid2_h50",
+      "arch": "coflow_zip_v4",
+      "mode": "async_pipelined",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "stress_profile": "clean_nominal",
+      "seed": 42,
+      "n_episodes": 20,
+      "success_rate": 0.2,
+      "mean_max_reward": 2.55,
+      "peak_gpu_vram_mb": 107.08,
+      "eval_wall_seconds": 83.7,
+      "telemetry": {
+        "e2e_mean_ms": 1.168,
+        "e2e_p50_ms": 0.004,
+        "e2e_p95_ms": 5.337,
+        "control_hz": 856.1,
+        "cpu_encode_mean_ms": 0.422,
+        "cpu_encode_active_mean_ms": 7.102,
+        "cpu_encode_p95_ms": 6.631,
+        "cpu_encode_calls": 457,
+        "h2d_mean_ms": 0.0115,
+        "gpu_flow_active_mean_ms": 38.038,
+        "deadline_50hz_pct": 97.99,
+        "deadline_100hz_pct": 97.99,
+        "mean_overlap_rms": 0.04187,
+        "mean_overlap_mse": 0.04187,
+        "mean_boundary_jerk": 0.0131,
+        "packet_bytes": 1344,
+        "wire_bytes_per_frame": 1344,
+        "raw_frame_bytes": 921600,
+        "compression_ratio": 685.71
+      },
+      "provenance": {
+        "timestamp_utc": "2026-12-10T03:43:54.183515+00:00",
+        "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+        "git_short_sha": "280ef0f",
+        "git_branch": "master",
+        "git_dirty": true,
+        "git_tag_head": null,
+        "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+        "config_sha256": "5399602f1e7dc8c5990c6a71e891356ddf131c6198c6829eb671c7136c151136",
+        "hostname": "Ultra6soonyong",
+        "os_platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.12.9",
+        "cpu_count": 16,
+        "torch_version": "2.11.0+cu128",
+        "cuda_version": "12.8",
+        "cuda_available": true,
+        "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "gpu_vram_gb": 7.93
+      },
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 42,
+          "success": false,
+          "sum_reward": 456.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 1,
+          "seed": 43,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 2,
+          "seed": 44,
+          "success": true,
+          "sum_reward": 163.0,
+          "max_reward": 4.0,
+          "steps": 287
+        },
+        {
+          "episode_idx": 3,
+          "seed": 45,
+          "success": false,
+          "sum_reward": 347.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 4,
+          "seed": 46,
+          "success": false,
+          "sum_reward": 411.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 5,
+          "seed": 47,
+          "success": false,
+          "sum_reward": 395.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 6,
+          "seed": 48,
+          "success": false,
+          "sum_reward": 366.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 7,
+          "seed": 49,
+          "success": false,
+          "sum_reward": 61.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 8,
+          "seed": 50,
+          "success": false,
+          "sum_reward": 60.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 9,
+          "seed": 51,
+          "success": true,
+          "sum_reward": 165.0,
+          "max_reward": 4.0,
+          "steps": 274
+        },
+        {
+          "episode_idx": 10,
+          "seed": 52,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 11,
+          "seed": 53,
+          "success": false,
+          "sum_reward": 286.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 12,
+          "seed": 54,
+          "success": true,
+          "sum_reward": 382.0,
+          "max_reward": 4.0,
+          "steps": 344
+        },
+        {
+          "episode_idx": 13,
+          "seed": 55,
+          "success": false,
+          "sum_reward": 484.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 14,
+          "seed": 56,
+          "success": false,
+          "sum_reward": 292.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 15,
+          "seed": 57,
+          "success": true,
+          "sum_reward": 301.0,
+          "max_reward": 4.0,
+          "steps": 390
+        },
+        {
+          "episode_idx": 16,
+          "seed": 58,
+          "success": false,
+          "sum_reward": 249.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 17,
+          "seed": 59,
+          "success": false,
+          "sum_reward": 396.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 18,
+          "seed": 60,
+          "success": false,
+          "sum_reward": 50.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 19,
+          "seed": 61,
+          "success": false,
+          "sum_reward": 311.0,
+          "max_reward": 3.0,
+          "steps": 400
+        }
+      ],
+      "ov_fidelity": {
+        "xml_path": "outputs\\cpu_zip_v4\\aloha_480p_omni_21m\\seed_42\\ov_ov_igpu\\encoder_ov.xml",
+        "arch": "coflow_zip_v4",
+        "image_size": [
+          480,
+          640
+        ],
+        "device": "GPU",
+        "precision": "int8",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 0.999782,
+        "kp_mae_vs_pt": 0.019438,
+        "flat_rmse_vs_pt": 0.015247,
+        "max_abs_err_vs_pt": 0.131803
+      }
+    },
+    {
+      "run_id": "aloha_480p_v4_ov_igpu_s1_mid2_h50_s100_20261210_034359",
+      "experiment_name": "aloha_480p_v4_ov_igpu_s1_mid2_h50",
+      "arch": "coflow_zip_v4",
+      "mode": "async_pipelined",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "stress_profile": "clean_nominal",
+      "seed": 100,
+      "n_episodes": 20,
+      "success_rate": 0.1,
+      "mean_max_reward": 2.35,
+      "peak_gpu_vram_mb": 107.08,
+      "eval_wall_seconds": 82.66,
+      "telemetry": {
+        "e2e_mean_ms": 1.184,
+        "e2e_p50_ms": 0.004,
+        "e2e_p95_ms": 5.402,
+        "control_hz": 844.6,
+        "cpu_encode_mean_ms": 0.434,
+        "cpu_encode_active_mean_ms": 7.228,
+        "cpu_encode_p95_ms": 6.734,
+        "cpu_encode_calls": 476,
+        "h2d_mean_ms": 0.0118,
+        "gpu_flow_active_mean_ms": 38.364,
+        "deadline_50hz_pct": 97.98,
+        "deadline_100hz_pct": 97.98,
+        "mean_overlap_rms": 0.04289,
+        "mean_overlap_mse": 0.04289,
+        "mean_boundary_jerk": 0.01308,
+        "packet_bytes": 1344,
+        "wire_bytes_per_frame": 1344,
+        "raw_frame_bytes": 921600,
+        "compression_ratio": 685.71
+      },
+      "provenance": {
+        "timestamp_utc": "2026-12-10T03:45:22.306665+00:00",
+        "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+        "git_short_sha": "280ef0f",
+        "git_branch": "master",
+        "git_dirty": true,
+        "git_tag_head": null,
+        "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+        "config_sha256": "5399602f1e7dc8c5990c6a71e891356ddf131c6198c6829eb671c7136c151136",
+        "hostname": "Ultra6soonyong",
+        "os_platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.12.9",
+        "cpu_count": 16,
+        "torch_version": "2.11.0+cu128",
+        "cuda_version": "12.8",
+        "cuda_available": true,
+        "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "gpu_vram_gb": 7.93
+      },
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 100,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 1,
+          "seed": 101,
+          "success": false,
+          "sum_reward": 328.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 2,
+          "seed": 102,
+          "success": false,
+          "sum_reward": 392.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 3,
+          "seed": 103,
+          "success": false,
+          "sum_reward": 20.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 4,
+          "seed": 104,
+          "success": false,
+          "sum_reward": 499.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 5,
+          "seed": 105,
+          "success": false,
+          "sum_reward": 409.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 6,
+          "seed": 106,
+          "success": false,
+          "sum_reward": 25.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 7,
+          "seed": 107,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 8,
+          "seed": 108,
+          "success": true,
+          "sum_reward": 297.0,
+          "max_reward": 4.0,
+          "steps": 378
+        },
+        {
+          "episode_idx": 9,
+          "seed": 109,
+          "success": false,
+          "sum_reward": 425.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 10,
+          "seed": 110,
+          "success": false,
+          "sum_reward": 6.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 11,
+          "seed": 111,
+          "success": false,
+          "sum_reward": 486.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 12,
+          "seed": 112,
+          "success": false,
+          "sum_reward": 367.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 13,
+          "seed": 113,
+          "success": false,
+          "sum_reward": 35.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 14,
+          "seed": 114,
+          "success": false,
+          "sum_reward": 438.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 15,
+          "seed": 115,
+          "success": false,
+          "sum_reward": 481.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 16,
+          "seed": 116,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 17,
+          "seed": 117,
+          "success": false,
+          "sum_reward": 495.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 18,
+          "seed": 118,
+          "success": true,
+          "sum_reward": 264.0,
+          "max_reward": 4.0,
+          "steps": 355
+        },
+        {
+          "episode_idx": 19,
+          "seed": 119,
+          "success": false,
+          "sum_reward": 65.0,
+          "max_reward": 1.0,
+          "steps": 400
+        }
+      ],
+      "ov_fidelity": {
+        "xml_path": "outputs\\cpu_zip_v4\\aloha_480p_omni_21m\\seed_100\\ov_ov_igpu\\encoder_ov.xml",
+        "arch": "coflow_zip_v4",
+        "image_size": [
+          480,
+          640
+        ],
+        "device": "GPU",
+        "precision": "int8",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 0.99579,
+        "kp_mae_vs_pt": 0.032835,
+        "flat_rmse_vs_pt": 0.069736,
+        "max_abs_err_vs_pt": 0.279815
+      }
+    },
+    {
+      "run_id": "aloha_480p_v4_ov_igpu_s1_mid2_h50_s2026_20261210_034528",
+      "experiment_name": "aloha_480p_v4_ov_igpu_s1_mid2_h50",
+      "arch": "coflow_zip_v4",
+      "mode": "async_pipelined",
+      "env_type": "aloha",
+      "env_task": "AlohaInsertion-v0",
+      "stress_profile": "clean_nominal",
+      "seed": 2026,
+      "n_episodes": 20,
+      "success_rate": 0.1,
+      "mean_max_reward": 1.85,
+      "peak_gpu_vram_mb": 107.08,
+      "eval_wall_seconds": 80.66,
+      "telemetry": {
+        "e2e_mean_ms": 1.131,
+        "e2e_p50_ms": 0.003,
+        "e2e_p95_ms": 5.322,
+        "control_hz": 884.5,
+        "cpu_encode_mean_ms": 0.416,
+        "cpu_encode_active_mean_ms": 6.959,
+        "cpu_encode_p95_ms": 6.475,
+        "cpu_encode_calls": 468,
+        "h2d_mean_ms": 0.0114,
+        "gpu_flow_active_mean_ms": 36.437,
+        "deadline_50hz_pct": 98.0,
+        "deadline_100hz_pct": 98.0,
+        "mean_overlap_rms": 0.04092,
+        "mean_overlap_mse": 0.04092,
+        "mean_boundary_jerk": 0.01434,
+        "packet_bytes": 1344,
+        "wire_bytes_per_frame": 1344,
+        "raw_frame_bytes": 921600,
+        "compression_ratio": 685.71
+      },
+      "provenance": {
+        "timestamp_utc": "2026-12-10T03:46:48.919320+00:00",
+        "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+        "git_short_sha": "280ef0f",
+        "git_branch": "master",
+        "git_dirty": true,
+        "git_tag_head": null,
+        "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+        "config_sha256": "5399602f1e7dc8c5990c6a71e891356ddf131c6198c6829eb671c7136c151136",
+        "hostname": "Ultra6soonyong",
+        "os_platform": "Windows-11-10.0.26300-SP0",
+        "python_version": "3.12.9",
+        "cpu_count": 16,
+        "torch_version": "2.11.0+cu128",
+        "cuda_version": "12.8",
+        "cuda_available": true,
+        "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+        "gpu_vram_gb": 7.93
+      },
+      "episodes": [
+        {
+          "episode_idx": 0,
+          "seed": 2026,
+          "success": false,
+          "sum_reward": 92.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 1,
+          "seed": 2027,
+          "success": false,
+          "sum_reward": 330.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 2,
+          "seed": 2028,
+          "success": false,
+          "sum_reward": 424.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 3,
+          "seed": 2029,
+          "success": false,
+          "sum_reward": 77.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 4,
+          "seed": 2030,
+          "success": false,
+          "sum_reward": 63.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 5,
+          "seed": 2031,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 6,
+          "seed": 2032,
+          "success": false,
+          "sum_reward": 59.0,
+          "max_reward": 1.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 7,
+          "seed": 2033,
+          "success": false,
+          "sum_reward": 372.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 8,
+          "seed": 2034,
+          "success": false,
+          "sum_reward": 425.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 9,
+          "seed": 2035,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 10,
+          "seed": 2036,
+          "success": false,
+          "sum_reward": 350.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 11,
+          "seed": 2037,
+          "success": true,
+          "sum_reward": 228.0,
+          "max_reward": 4.0,
+          "steps": 336
+        },
+        {
+          "episode_idx": 12,
+          "seed": 2038,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 13,
+          "seed": 2039,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 14,
+          "seed": 2040,
+          "success": false,
+          "sum_reward": 420.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 15,
+          "seed": 2041,
+          "success": false,
+          "sum_reward": 503.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 16,
+          "seed": 2042,
+          "success": false,
+          "sum_reward": 436.0,
+          "max_reward": 3.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 17,
+          "seed": 2043,
+          "success": true,
+          "sum_reward": 176.0,
+          "max_reward": 4.0,
+          "steps": 299
+        },
+        {
+          "episode_idx": 18,
+          "seed": 2044,
+          "success": false,
+          "sum_reward": 23.0,
+          "max_reward": 2.0,
+          "steps": 400
+        },
+        {
+          "episode_idx": 19,
+          "seed": 2045,
+          "success": false,
+          "sum_reward": 0.0,
+          "max_reward": 0.0,
+          "steps": 400
+        }
+      ],
+      "ov_fidelity": {
+        "xml_path": "outputs\\cpu_zip_v4\\aloha_480p_omni_21m\\seed_2026\\ov_ov_igpu\\encoder_ov.xml",
+        "arch": "coflow_zip_v4",
+        "image_size": [
+          480,
+          640
+        ],
+        "device": "GPU",
+        "precision": "int8",
+        "core_type": "PCORE_ONLY",
+        "num_threads": 6,
+        "protect_keypoint_head": true,
+        "cosine_sim_vs_pt": 0.999831,
+        "kp_mae_vs_pt": 0.007457,
+        "flat_rmse_vs_pt": 0.013187,
+        "max_abs_err_vs_pt": 0.141437
+      }
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-10T03:46:49.287883+00:00",
+    "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+    "git_short_sha": "280ef0f",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+    "config_sha256": null,
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

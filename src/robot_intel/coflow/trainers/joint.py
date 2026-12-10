@@ -211,6 +211,16 @@ class JointCoFlowZipTrainer(PolicyTrainer):
             torch.cuda.reset_peak_memory_stats()
 
         rng = np.random.default_rng(self.seed)
+        # Keep compact image datasets (e.g. PushT ~708 MB uint8) resident on GPU to eliminate H2D bottleneck
+        gpu_images: torch.Tensor | None = None
+        if (
+            dev.type == "cuda"
+            and isinstance(ds.images, torch.Tensor)
+            and ds.images.numel() * ds.images.element_size() < 1_200_000_000
+        ):
+            gpu_images = ds.images.to(dev)
+        gpu_states = ds.states.to(dev) if dev.type == "cuda" else ds.states
+        gpu_actions = ds.actions.to(dev) if dev.type == "cuda" else ds.actions
         ema_enc_p, cur_enc_p = list(ema_encoder.parameters()), list(encoder.parameters())
         ema_pol_p, cur_pol_p = list(ema_policy.parameters()), list(policy.parameters())
         t0 = time.perf_counter()
@@ -239,14 +249,19 @@ class JointCoFlowZipTrainer(PolicyTrainer):
                 ai = np.clip(ch[:, None] + act_off, starts, ends - 1)
 
                 b_sz, t_obs = oi.shape
-                imgs_flat = ds.get_images(oi.reshape(-1)).to(dev, dtype=torch.float32, non_blocking=True) / 255.0
+                oi_t = torch.from_numpy(oi)
+                ai_t = torch.from_numpy(ai)
+                if gpu_images is not None:
+                    imgs_flat = gpu_images[oi_t.reshape(-1).to(dev)].to(dtype=torch.float32) / 255.0
+                else:
+                    imgs_flat = ds.get_images(oi.reshape(-1)).to(dev, dtype=torch.float32, non_blocking=True) / 255.0
                 if self.aug.enabled:
                     imgs_seq = apply_temporal_drq_augmentation(
                         imgs_flat.reshape(b_sz, t_obs, *imgs_flat.shape[1:]), self.aug
                     )
                     imgs_flat = imgs_seq.reshape(b_sz * t_obs, *imgs_flat.shape[1:])
-                st_b = ds.states[torch.from_numpy(oi)].to(dev, non_blocking=True)
-                act_b = ds.actions[torch.from_numpy(ai)].to(dev, non_blocking=True)
+                st_b = gpu_states[oi_t.to(dev)] if dev.type == "cuda" else ds.states[oi_t]
+                act_b = gpu_actions[ai_t.to(dev)] if dev.type == "cuda" else ds.actions[ai_t]
 
                 with torch.autocast(
                     device_type=dev.type, dtype=torch.bfloat16, enabled=(self.use_bf16 and dev.type == "cuda")

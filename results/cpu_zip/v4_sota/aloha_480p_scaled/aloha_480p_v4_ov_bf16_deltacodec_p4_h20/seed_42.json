@@ -1,0 +1,243 @@
+{
+  "run_id": "aloha_480p_v4_ov_bf16_deltacodec_p4_h20_s42_20261210_032626",
+  "experiment_name": "aloha_480p_v4_ov_bf16_deltacodec_p4_h20",
+  "arch": "coflow_zip_v4",
+  "mode": "async_pipelined",
+  "env_type": "aloha",
+  "env_task": "AlohaInsertion-v0",
+  "stress_profile": "clean_nominal",
+  "seed": 42,
+  "n_episodes": 20,
+  "success_rate": 0.1,
+  "mean_max_reward": 2.45,
+  "peak_gpu_vram_mb": 118.12,
+  "eval_wall_seconds": 102.0,
+  "telemetry": {
+    "e2e_mean_ms": 2.367,
+    "e2e_p50_ms": 0.004,
+    "e2e_p95_ms": 19.964,
+    "control_hz": 422.6,
+    "cpu_encode_mean_ms": 1.7,
+    "cpu_encode_active_mean_ms": 11.343,
+    "cpu_encode_p95_ms": 11.39,
+    "cpu_encode_calls": 1190,
+    "h2d_mean_ms": 0.0363,
+    "gpu_flow_active_mean_ms": 13.883,
+    "deadline_50hz_pct": 95.0,
+    "deadline_100hz_pct": 89.1,
+    "mean_overlap_rms": 0.04038,
+    "mean_overlap_mse": 0.04038,
+    "mean_boundary_jerk": 0.01207,
+    "packet_bytes": 1344,
+    "wire_bytes_per_frame": 383,
+    "raw_frame_bytes": 921600,
+    "compression_ratio": 2406.89,
+    "delta_codec": {
+      "i_frames": 159,
+      "p_frames": 1031,
+      "skip_frames": 0,
+      "mean_wire_bytes": 382.9,
+      "lag1_corr_rho": 0.9991,
+      "residual_var_ratio": 0.00186,
+      "theoretical_snr_gain_db": 27.31
+    }
+  },
+  "provenance": {
+    "timestamp_utc": "2026-12-10T03:28:08.864702+00:00",
+    "git_sha": "280ef0f75e6d0c6ce634feef83a57d6bd5e2f12a",
+    "git_short_sha": "280ef0f",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "72e9ccb173b015e11d32ec1a977bb681ba5acda79045aafdbe8db0a8c9fd9c52",
+    "config_sha256": "1cbfc23a6ab6ee3e335d7c32b035d20f276e32148d71a0540f95ddc45dc407ec",
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  },
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 42,
+      "success": false,
+      "sum_reward": 395.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 1,
+      "seed": 43,
+      "success": false,
+      "sum_reward": 447.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 2,
+      "seed": 44,
+      "success": false,
+      "sum_reward": 267.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 3,
+      "seed": 45,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 4,
+      "seed": 46,
+      "success": false,
+      "sum_reward": 266.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 5,
+      "seed": 47,
+      "success": false,
+      "sum_reward": 424.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 6,
+      "seed": 48,
+      "success": false,
+      "sum_reward": 368.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 7,
+      "seed": 49,
+      "success": true,
+      "sum_reward": 297.0,
+      "max_reward": 4.0,
+      "steps": 389
+    },
+    {
+      "episode_idx": 8,
+      "seed": 50,
+      "success": false,
+      "sum_reward": 68.0,
+      "max_reward": 1.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 9,
+      "seed": 51,
+      "success": false,
+      "sum_reward": 349.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 10,
+      "seed": 52,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 11,
+      "seed": 53,
+      "success": false,
+      "sum_reward": 405.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 12,
+      "seed": 54,
+      "success": false,
+      "sum_reward": 0.0,
+      "max_reward": 0.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 13,
+      "seed": 55,
+      "success": false,
+      "sum_reward": 469.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 14,
+      "seed": 56,
+      "success": false,
+      "sum_reward": 315.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 15,
+      "seed": 57,
+      "success": true,
+      "sum_reward": 186.0,
+      "max_reward": 4.0,
+      "steps": 350
+    },
+    {
+      "episode_idx": 16,
+      "seed": 58,
+      "success": false,
+      "sum_reward": 224.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 17,
+      "seed": 59,
+      "success": false,
+      "sum_reward": 6.0,
+      "max_reward": 2.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 18,
+      "seed": 60,
+      "success": false,
+      "sum_reward": 395.0,
+      "max_reward": 3.0,
+      "steps": 400
+    },
+    {
+      "episode_idx": 19,
+      "seed": 61,
+      "success": false,
+      "sum_reward": 228.0,
+      "max_reward": 2.0,
+      "steps": 400
+    }
+  ],
+  "ov_fidelity": {
+    "xml_path": "outputs\\cpu_zip_v4\\aloha_480p_omni_21m\\seed_42\\joint_ab\\openvino_ov_bf16\\encoder_ov.xml",
+    "arch": "coflow_zip_v4",
+    "image_size": [
+      480,
+      640
+    ],
+    "device": "CPU",
+    "precision": "bf16",
+    "core_type": "PCORE_ONLY",
+    "num_threads": 6,
+    "protect_keypoint_head": true,
+    "cosine_sim_vs_pt": 0.999997,
+    "kp_mae_vs_pt": 0.00093,
+    "flat_rmse_vs_pt": 0.0019,
+    "max_abs_err_vs_pt": 0.015807
+  }
+}

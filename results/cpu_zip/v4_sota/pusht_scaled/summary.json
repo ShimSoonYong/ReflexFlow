@@ -1,0 +1,94 @@
+{
+  "v4_ov_bf16_mid2_h4_tr": {
+    "sr_pct": 74.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9803,
+    "hz": 63.0,
+    "p95_ms": 61.195,
+    "dl50_pct": 74.87,
+    "dl100_pct": 74.87,
+    "vram_mb": 114.72,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  },
+  "v4_ov_bf16_1nfe_h4_tr": {
+    "sr_pct": 64.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9836,
+    "hz": 153.7,
+    "p95_ms": 22.895,
+    "dl50_pct": 80.14,
+    "dl100_pct": 74.92,
+    "vram_mb": 114.71,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  },
+  "v4_ov_bf16_1nfe_h8_tr": {
+    "sr_pct": 66.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9274,
+    "hz": 292.1,
+    "p95_ms": 21.403,
+    "dl50_pct": 90.62,
+    "dl100_pct": 87.29,
+    "vram_mb": 114.71,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  },
+  "v4_ov_int8_sq_1nfe_h4_tr": {
+    "sr_pct": 72.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9269,
+    "hz": 153.3,
+    "p95_ms": 22.975,
+    "dl50_pct": 80.73,
+    "dl100_pct": 74.88,
+    "vram_mb": 114.71,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  },
+  "v4_ov_bf16_deltacodec_p4_1nfe_h4": {
+    "sr_pct": 70.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9604,
+    "hz": 139.0,
+    "p95_ms": 23.245,
+    "dl50_pct": 78.14,
+    "dl100_pct": 74.88,
+    "vram_mb": 114.73,
+    "wire_bytes": 381.0,
+    "delta_codec": {
+      "i_frames": 1372.0,
+      "p_frames": 9415.0,
+      "skip_frames": 0.0,
+      "mean_wire_bytes": 380.7,
+      "lag1_corr_rho": 0.9946,
+      "residual_var_ratio": 0.0107,
+      "theoretical_snr_gain_db": 19.72
+    }
+  },
+  "v4_full_ov_edge_1nfe_h8_N1": {
+    "sr_pct": 74.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9578,
+    "hz": 805.5,
+    "p95_ms": 5.39,
+    "dl50_pct": 99.99,
+    "dl100_pct": 99.92,
+    "vram_mb": 0.0,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  },
+  "v4_full_ov_edge_1nfe_h4_N4": {
+    "sr_pct": 70.0,
+    "sr_std_pct": 0.0,
+    "max_reward": 0.9575,
+    "hz": 244.1,
+    "p95_ms": 14.239,
+    "dl50_pct": 99.89,
+    "dl100_pct": 80.99,
+    "vram_mb": 0.0,
+    "wire_bytes": 674.0,
+    "delta_codec": null
+  }
+}
