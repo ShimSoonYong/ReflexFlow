@@ -11,6 +11,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 
+from robot_intel.coflow.compressors.dense_repvit import DenseRepViTCPUEncoder
 from robot_intel.coflow.compressors.learned import (
     DWConvCPUEncoder,
     OmniRepDWCPUEncoder,
@@ -38,6 +39,8 @@ def build_raw_cpu_encoder(cfg: CPUCompressorConfig, pretrained_r18: bool = True)
         return TrainingFreeHaarEncoder(cfg)
     if cfg.arch == "tf_frozen_r18":
         return TrainingFreeFrozenR18Encoder(cfg, pretrained=pretrained_r18)
+    if cfg.arch == "dense_repvit":
+        return DenseRepViTCPUEncoder(cfg, deploy=cfg.reparam_fused)
     if cfg.arch == "coflow_zip_v4":
         return OmniRepDWCPUEncoder(cfg, deploy=cfg.reparam_fused)
     if cfg.arch == "coflow_zip_v3":

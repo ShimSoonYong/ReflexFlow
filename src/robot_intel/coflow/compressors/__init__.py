@@ -17,6 +17,11 @@ from robot_intel.coflow.compressors.data import (
     encode_dataset_with_cpu_compressor,
     load_image_dataset,
 )
+from robot_intel.coflow.compressors.dense_repvit import (
+    DenseRepViTCPUEncoder,
+    DenseSpatialKeypointBottleneck,
+    ste_quantize_hybrid_wire,
+)
 from robot_intel.coflow.compressors.deployed import (
     DeployedCPUEncoder,
     build_raw_cpu_encoder,
@@ -45,6 +50,8 @@ __all__ = [
     "CompressorAugConfig",
     "DWConvBlock",
     "DWConvCPUEncoder",
+    "DenseRepViTCPUEncoder",
+    "DenseSpatialKeypointBottleneck",
     "DeployedCPUEncoder",
     "OmniRepDWCPUEncoder",
     "OmniSpreadKeypointBottleneck",
@@ -63,4 +70,5 @@ __all__ = [
     "encode_dataset_with_cpu_compressor",
     "is_training_free_arch",
     "load_image_dataset",
+    "ste_quantize_hybrid_wire",
 ]

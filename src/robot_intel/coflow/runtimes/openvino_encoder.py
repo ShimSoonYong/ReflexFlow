@@ -14,11 +14,7 @@ import torch.nn as nn
 
 from robot_intel.coflow.codecs.wire import pack_flat_wire
 from robot_intel.coflow.compressors.deployed import DeployedCPUEncoder
-from robot_intel.coflow.compressors.learned import (
-    OmniRepDWCPUEncoder,
-    PRISMRepDWCPUEncoder,
-    RepDWCPUEncoder,
-)
+from robot_intel.coflow.compressors.learned import RepDWCPUEncoder
 from robot_intel.coflow.core.types import (
     CPUCompressorConfig,
     LatentPacket,
@@ -179,7 +175,7 @@ def export_to_openvino_ir(
 
     enc_copy = copy.deepcopy(deployed_encoder.encoder).to("cpu").eval()
     comp_cfg = copy.deepcopy(deployed_encoder.cfg)
-    if isinstance(enc_copy, (RepDWCPUEncoder, PRISMRepDWCPUEncoder, OmniRepDWCPUEncoder)) and not enc_copy.deploy:
+    if hasattr(enc_copy, "fuse_reparam") and not getattr(enc_copy, "deploy", False):
         enc_copy.fuse_reparam()
         comp_cfg.reparam_fused = True
     for p in enc_copy.parameters():
