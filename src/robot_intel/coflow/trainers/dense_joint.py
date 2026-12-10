@@ -62,12 +62,12 @@ def apply_equivariant_pusht_shift(
     padded = F.pad(imgs.reshape(b * t_o, c, h, w), (pad, pad, pad, pad), mode="replicate").reshape(
         b, t_o, c, h + 2 * pad, w + 2 * pad
     )
-    out_imgs = torch.empty_like(imgs)
-    for i in range(b):
-        # Shifting image content by (+dx, +dy) reads starting at (pad - dx, pad - dy)
-        y0 = pad - int(dy[i].item())
-        x0 = pad - int(dx[i].item())
-        out_imgs[i] = padded[i, :, :, y0 : y0 + h, x0 : x0 + w]
+    # 100% vectorized GPU gather (zero CPU-GPU .item() syncs)
+    hp, wp = h + 2 * pad, w + 2 * pad
+    y_base = torch.arange(h, device=device).view(1, h, 1) + (pad - dy).view(b, 1, 1)  # (B, H, 1)
+    x_base = torch.arange(w, device=device).view(1, 1, w) + (pad - dx).view(b, 1, 1)  # (B, 1, W)
+    lin_idx = (y_base * wp + x_base).reshape(b, 1, 1, h * w).expand(b, t_o, c, h * w)
+    out_imgs = padded.reshape(b, t_o, c, hp * wp).gather(3, lin_idx).reshape(b, t_o, c, h, w)
 
     # Exact workspace coordinate shift matching pixel displacement
     scale_x = workspace_scale / float(w)
@@ -99,26 +99,36 @@ def apply_photometric_sensor_aug(
     return out.clamp(0.0, 1.0)
 
 
-class _CPUEMA:
-    """CPU-resident exponential moving average to preserve GPU VRAM for >100M policies."""
+class _FastGPUEMA:
+    """FP32-exact CPU-offloaded EMA (zero GPU VRAM, zero bf16 underflow, exact buffer sync)."""
 
-    def __init__(self, module: nn.Module, decay: float = 0.999) -> None:
+    def __init__(self, module: nn.Module, decay: float = 0.992) -> None:
         self.decay = decay
-        self.shadow: dict[str, torch.Tensor] = {
-            k: v.detach().float().cpu().clone() for k, v in module.state_dict().items()
-        }
+        self._param_names = {n for n, _ in module.named_parameters()}
+        self._float_param_keys: list[str] = []
+        self._buf_keys: list[str] = []
+        self.shadow: dict[str, torch.Tensor] = {}
+        for k, v in module.state_dict().items():
+            if k in self._param_names and v.dtype.is_floating_point:
+                self._float_param_keys.append(k)
+                self.shadow[k] = v.detach().float().cpu().clone()
+            else:
+                self._buf_keys.append(k)
+                self.shadow[k] = v.detach().cpu().clone()
 
     @torch.no_grad()
     def update(self, module: nn.Module) -> None:
-        d = self.decay
-        for k, v in module.state_dict().items():
-            if v.dtype.is_floating_point:
-                self.shadow[k].mul_(d).add_(v.detach().float().cpu(), alpha=1.0 - d)
-            else:
-                self.shadow[k].copy_(v.detach().cpu())
+        sd = module.state_dict()
+        if self._float_param_keys:
+            sh = [self.shadow[k] for k in self._float_param_keys]
+            src = [sd[k].detach().float().cpu() for k in self._float_param_keys]
+            torch._foreach_lerp_(sh, src, 1.0 - self.decay)
+        for k in self._buf_keys:
+            self.shadow[k].copy_(sd[k].detach().cpu())
 
     def load_into(self, module: nn.Module) -> None:
-        module.load_state_dict(self.shadow, strict=True)
+        state = {k: v.clone() for k, v in self.shadow.items()}
+        module.load_state_dict(state, strict=True)
 
 
 def _compute_dataset_stats(
@@ -189,6 +199,10 @@ def train_dense_coflow(
     torch.manual_seed(seed)
     np.random.seed(seed)
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    if dev.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.backends.cudnn.benchmark = True
     out_dir.mkdir(parents=True, exist_ok=True)
 
     n_total = len(ep_ids)
@@ -226,7 +240,13 @@ def train_dense_coflow(
     )
 
     # Cache compact uint8 datasets (<1.2 GB) directly on GPU for high step throughput
-    imgs_gpu = imgs_u8.to(dev) if (dev.type == "cuda" and imgs_u8.numel() < 1_200_000_000) else None
+    n_elems = int(np.prod(imgs_u8.shape))
+    if isinstance(imgs_u8, torch.Tensor) and dev.type == "cuda" and n_elems < 1_200_000_000:
+        imgs_gpu: torch.Tensor | None = imgs_u8.to(dev)
+    elif not isinstance(imgs_u8, torch.Tensor) and dev.type == "cuda" and n_elems < 1_200_000_000:
+        imgs_gpu = torch.from_numpy(np.array(imgs_u8, copy=True)).to(dev)
+    else:
+        imgs_gpu = None
     states_dev = states_t.to(dev)
     actions_dev = actions_t.to(dev)
     teacher_dev = (
@@ -252,8 +272,8 @@ def train_dense_coflow(
         return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog))
 
     sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_lambda)
-    ema_enc = _CPUEMA(encoder, decay=0.999)
-    ema_pol = _CPUEMA(policy, decay=0.999)
+    ema_enc = _FastGPUEMA(encoder, decay=0.990)
+    ema_pol = _FastGPUEMA(policy, decay=0.990)
 
     rng = np.random.default_rng(seed)
     t_obs = pol_cfg.n_obs_steps
@@ -287,8 +307,10 @@ def train_dense_coflow(
             a_t = torch.from_numpy(a_idx).to(dev)
             if imgs_gpu is not None:
                 b_imgs = imgs_gpu[o_t].float() / 255.0
-            else:
+            elif isinstance(imgs_u8, torch.Tensor):
                 b_imgs = imgs_u8[torch.from_numpy(o_idx)].to(dev, dtype=torch.float32, non_blocking=True) / 255.0
+            else:
+                b_imgs = torch.from_numpy(np.array(imgs_u8[o_idx], copy=True)).to(dev, dtype=torch.float32, non_blocking=True) / 255.0
             b_states = states_dev[o_t]
             b_actions = actions_dev[a_t]
 
@@ -320,26 +342,27 @@ def train_dense_coflow(
 
                 total_loss = (pol_loss + dino_weight * dino_loss) / float(grad_accum)
 
-            if torch.isfinite(total_loss):
-                total_loss.backward()
-                step_loss += float(pol_loss.item()) / float(grad_accum)
-                step_dino += float(dino_loss.item()) / float(grad_accum)
+            total_loss.backward()
+            if step % 25 == 0 or step == steps:
+                step_loss += float(pol_loss.detach().item()) / float(grad_accum)
+                step_dino += float(dino_loss.detach().item()) / float(grad_accum)
 
         torch.nn.utils.clip_grad_norm_(list(encoder.parameters()) + list(policy.parameters()), 1.0)
         opt.step()
         sched.step()
-        if step % 2 == 0 or step == steps:
+        if step % 16 == 0 or step == steps:
             ema_enc.update(encoder)
             ema_pol.update(policy)
 
-        losses.append(step_loss)
-        dino_losses.append(step_dino)
-        if step % 2000 == 0 or step == steps:
+        if step % 25 == 0 or step == steps:
+            losses.append(step_loss)
+            dino_losses.append(step_dino)
+        if step % 250 == 0 or step == steps:
             el = time.perf_counter() - t0
             vram_gb = (torch.cuda.max_memory_allocated() / (1024**3)) if dev.type == "cuda" else 0.0
             print(
-                f"  step {step:6d}/{steps} | flow={np.mean(losses[-200:]):.5f} | "
-                f"dino={np.mean(dino_losses[-200:]):.4f} | {step/max(el,1e-6):.1f} st/s | "
+                f"  step {step:6d}/{steps} | flow={np.mean(losses[-16:]):.5f} | "
+                f"dino={np.mean(dino_losses[-16:]):.4f} | {step/max(el,1e-6):.1f} st/s | "
                 f"peak_vram={vram_gb:.2f} GB",
                 flush=True,
             )
@@ -356,6 +379,11 @@ def train_dense_coflow(
     deployed_enc = DeployedCPUEncoder(encoder, copy.deepcopy(comp_cfg), precision="fp32")
     deployed_enc.save_pretrained(out_dir / "cpu_encoder")
     policy.save_pretrained(out_dir / "ema_checkpoint")
+
+    # Release Stage-1 optimizer & dataset buffers before Stage-2 MeanFlow-EX distillation
+    del opt, sched, ema_enc, ema_pol, imgs_gpu, teacher_dev
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
 
     mf_meta: dict[str, Any] | None = None
     if meanflow_steps > 0:
@@ -413,8 +441,11 @@ def _distill_dense_meanflow(
     kp_dim = deployed_enc.cfg.num_kp * 2
     chunks: list[torch.Tensor] = []
     with torch.inference_mode():
-        for start in range(0, len(imgs_u8), 128):
-            x = imgs_u8[start : start + 128].to(dev, dtype=torch.float32) / 255.0
+        for start in range(0, int(imgs_u8.shape[0]), 128):
+            sl = imgs_u8[start : start + 128]
+            x = (sl if isinstance(sl, torch.Tensor) else torch.from_numpy(np.array(sl, copy=True))).to(
+                dev, dtype=torch.float32
+            ) / 255.0
             flat = enc_gpu(x).to_flat()
             flat_q = ste_quantize_hybrid_wire(flat, kp_dim, grid_dtype=deployed_enc.cfg.latent_dtype)
             chunks.append(flat_q.cpu())
@@ -428,7 +459,7 @@ def _distill_dense_meanflow(
         p.requires_grad_(False)
     student = copy.deepcopy(teacher_pol).to(dev).train()
     opt = torch.optim.AdamW(student.parameters(), lr=lr, weight_decay=1e-4, fused=(dev.type == "cuda"))
-    ema = _CPUEMA(student, decay=0.998)
+    ema = _FastGPUEMA(student, decay=0.990)
 
     n_total = len(ep_ids)
     ep_start = np.empty(n_total, dtype=np.int64)
@@ -458,7 +489,7 @@ def _distill_dense_meanflow(
         # 70% exact-interval MeanFlow-EX targets + 30% real-data OT-CFM anchor
         n_real = max(1, int(batch_size * 0.30))
         opt.zero_grad(set_to_none=True)
-        with torch.no_grad():
+        with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
             cond_t = teacher.encode_observations(lat[n_real:], st[n_real:], training=False)
             b_mf = batch_size - n_real
             dt_v = dt_choices[torch.randint(0, len(dt_choices), (b_mf,), device=dev)]
@@ -466,21 +497,18 @@ def _distill_dense_meanflow(
             # Zero t_start on 40% of interval samples for exact 1-NFE coverage
             t_start = torch.where(torch.rand(b_mf, device=dev) < 0.4, torch.zeros_like(t_start), t_start)
             x0 = teacher._sample_source_x0((b_mf, horizon, student.config.action_dim), st[n_real:], dev, torch.float32)
-            # Advance to t_start via 2 Midpoint substeps, then integrate t_start -> t_start + dt via 4 Midpoint substeps
+            # Advance to t_start via 1 Midpoint step, then integrate t_start -> t_start + dt via 2 Midpoint steps
             x_cur = x0
-            for k in range(2):
-                h_s = t_start / 2.0
-                tk = k * h_s
-                v1 = teacher.predict_velocity(x_cur, tk, cond_t)
-                vm = teacher.predict_velocity(x_cur + 0.5 * h_s.view(b_mf, 1, 1) * v1, tk + 0.5 * h_s, cond_t)
-                x_cur = x_cur + h_s.view(b_mf, 1, 1) * vm
-            x_start = x_cur
+            h_s = t_start
+            v1 = teacher.predict_velocity(x_cur, torch.zeros_like(t_start), cond_t).float()
+            vm = teacher.predict_velocity(x_cur + 0.5 * h_s.view(b_mf, 1, 1) * v1, 0.5 * h_s, cond_t).float()
+            x_start = x_cur + h_s.view(b_mf, 1, 1) * vm
             x_end = x_start
-            for k in range(4):
-                h_i = dt_v / 4.0
+            for k in range(2):
+                h_i = dt_v / 2.0
                 tk = t_start + k * h_i
-                v1 = teacher.predict_velocity(x_end, tk, cond_t)
-                vm = teacher.predict_velocity(x_end + 0.5 * h_i.view(b_mf, 1, 1) * v1, tk + 0.5 * h_i, cond_t)
+                v1 = teacher.predict_velocity(x_end, tk, cond_t).float()
+                vm = teacher.predict_velocity(x_end + 0.5 * h_i.view(b_mf, 1, 1) * v1, tk + 0.5 * h_i, cond_t).float()
                 x_end = x_end + h_i.view(b_mf, 1, 1) * vm
             u_target = (x_end - x_start) / dt_v.view(b_mf, 1, 1).clamp(min=1e-4)
 
@@ -497,7 +525,8 @@ def _distill_dense_meanflow(
             loss.backward()
             torch.nn.utils.clip_grad_norm_(student.parameters(), 1.0)
             opt.step()
-            ema.update(student)
+            if step % 8 == 0 or step == steps:
+                ema.update(student)
             losses.append(float(loss.item()))
 
         if step % 2000 == 0 or step == steps:
@@ -507,6 +536,13 @@ def _distill_dense_meanflow(
     student.eval()
     student.save_pretrained(out_dir / "ema_checkpoint")
     return {"steps": steps, "wall_seconds": round(time.perf_counter() - t0, 1), "final_loss": round(float(np.mean(losses[-200:])), 5)}
+
+
+def _unpack_memmap(ds: Any) -> tuple[Any, torch.Tensor, torch.Tensor, np.ndarray]:
+    st = ds.states if isinstance(ds.states, torch.Tensor) else torch.from_numpy(np.asarray(ds.states, dtype=np.float32))
+    act = ds.actions if isinstance(ds.actions, torch.Tensor) else torch.from_numpy(np.asarray(ds.actions, dtype=np.float32))
+    ep = ds.episode_indices.cpu().numpy() if isinstance(ds.episode_indices, torch.Tensor) else np.asarray(ds.episode_indices, dtype=np.int64)
+    return ds.images, st.float(), act.float(), ep
 
 
 def run_dense_suite_training(
@@ -530,23 +566,29 @@ def run_dense_suite_training(
     preset = build_scale_preset(scale)
 
     if suite == "pusht":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/pusht", "observation.image")
+        imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(load_image_dataset("lerobot/pusht", "observation.image"))
         grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 4, 3, []
-        latent_dtype = "int8"
+        latent_dtype, grad_accum = "int8", 1
     elif suite == "aloha_insertion":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/aloha_sim_insertion_human", "observation.images.top")
+        imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(
+            load_image_dataset("lerobot/aloha_sim_insertion_human", "observation.images.top")
+        )
         grid_side, horizon, h_exec, shift_px, abs_dims = 8, 50, 16, 0, [6, 13]
-        latent_dtype = "int8"
+        latent_dtype, grad_accum = "int8", max(1, 48 // max(1, min(batch_size, 12)))
+        batch_size = min(batch_size, 12)
     elif suite == "aloha_transfer":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/aloha_sim_transfer_cube_human", "observation.images.top")
+        imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(
+            load_image_dataset("lerobot/aloha_sim_transfer_cube_human", "observation.images.top")
+        )
         grid_side, horizon, h_exec, shift_px, abs_dims = 8, 50, 16, 0, [6, 13]
-        latent_dtype = "int8"
+        latent_dtype, grad_accum = "int8", max(1, 48 // max(1, min(batch_size, 12)))
+        batch_size = min(batch_size, 12)
     elif suite == "metaworld_mt10":
         from robot_intel.benchmarks.metaworld_suite import load_or_collect_metaworld_mt10
 
         imgs_u8, states_t, actions_t, ep_ids = load_or_collect_metaworld_mt10(root=root)
         grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 4, 0, [3]
-        latent_dtype = "int8"
+        latent_dtype, grad_accum = "int8", 1
     else:
         raise ValueError(f"Unsupported suite: {suite}")
 
@@ -583,6 +625,7 @@ def run_dense_suite_training(
         n_heads=preset["n_heads"],
         n_layers=preset["n_layers"],
         dropout=preset["dropout"],
+        use_grad_checkpoint=(min(ih, iw) > 160),
         action_mode="delta" if delta_actions else "absolute",
         abs_action_dims=abs_dims,
         history_delta_flow=history_delta_flow,
@@ -603,6 +646,7 @@ def run_dense_suite_training(
             seed=s,
             steps=steps,
             batch_size=batch_size,
+            grad_accum=grad_accum,
             equivariant_pusht_shift_px=shift_px,
             meanflow_steps=meanflow_steps,
         )

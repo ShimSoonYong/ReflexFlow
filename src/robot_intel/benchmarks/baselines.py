@@ -303,19 +303,25 @@ def run_baseline_suite_training(
     out_base.mkdir(parents=True, exist_ok=True)
 
     if suite == "pusht":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/pusht", "observation.image")
+        ds = load_image_dataset("lerobot/pusht", "observation.image")
         horizon, h_exec, n_eps = 16, 8, 50
     elif suite == "aloha_transfer":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/aloha_sim_transfer_cube_human", "observation.images.top", resize_hw=(240, 320))
+        ds = load_image_dataset("lerobot/aloha_sim_transfer_cube_human", "observation.images.top", resize_hw=(240, 320))
         horizon, h_exec, n_eps = 50, 25, 20
     elif suite == "aloha_insertion":
-        imgs_u8, states_t, actions_t, ep_ids = load_image_dataset("lerobot/aloha_sim_insertion_human", "observation.images.top", resize_hw=(240, 320))
+        ds = load_image_dataset("lerobot/aloha_sim_insertion_human", "observation.images.top", resize_hw=(240, 320))
         horizon, h_exec, n_eps = 50, 25, 20
     elif suite == "metaworld_mt10":
+        ds = None
         imgs_u8, states_t, actions_t, ep_ids = load_or_collect_metaworld_mt10(root=root)
         horizon, h_exec, n_eps = 16, 4, 100
     else:
         raise ValueError(f"Unsupported suite: {suite}")
+    if ds is not None:
+        imgs_u8 = ds.images
+        states_t = ds.states if isinstance(ds.states, torch.Tensor) else torch.from_numpy(np.asarray(ds.states, dtype=np.float32))
+        actions_t = ds.actions if isinstance(ds.actions, torch.Tensor) else torch.from_numpy(np.asarray(ds.actions, dtype=np.float32))
+        ep_ids = ds.episode_indices.cpu().numpy() if isinstance(ds.episode_indices, torch.Tensor) else np.asarray(ds.episode_indices, dtype=np.int64)
 
     n_total = len(ep_ids)
     ep_start = np.empty(n_total, dtype=np.int64)
@@ -359,7 +365,11 @@ def run_baseline_suite_training(
             idx = rng.integers(0, n_total, size=batch_size)
             o_idx = np.maximum(idx[:, None] + obs_offs, ep_start[idx][:, None])
             a_idx = np.minimum(idx[:, None] + act_offs, ep_end[idx][:, None])
-            b_img = imgs_u8[torch.from_numpy(o_idx)].to(dev, dtype=torch.float32) / 255.0
+            b_img = (
+                imgs_u8[torch.from_numpy(o_idx)].to(dev, dtype=torch.float32) / 255.0
+                if isinstance(imgs_u8, torch.Tensor)
+                else torch.from_numpy(np.array(imgs_u8[o_idx], copy=True)).to(dev, dtype=torch.float32) / 255.0
+            )
             b_st = states_t[torch.from_numpy(o_idx)].to(dev)
             b_act = actions_t[torch.from_numpy(a_idx)].to(dev)
             opt.zero_grad(set_to_none=True)

@@ -114,11 +114,10 @@ class DenseClosedLoopController:
             cands_f = cands.float()
             # Normalize into [-1, 1] for scale-invariant DA-CoFlow-Infer selection
             cands_norm = self.policy.normalize_action(self.policy.raw_to_target_action(cands_f, st_seq.expand(cands_f.shape[0], -1, -1)))
-            idx_best, _ = select_coherent_chunk(cands_norm, self.prev_tail_norm, self.infer_cfg)
-            chosen = cands_f[idx_best]
-            chosen_norm = cands_norm[idx_best]
-            self.prev_tail_norm = chosen_norm[self.h_exec :] if self.h_exec < chosen_norm.shape[0] else None
-            act_np = chosen[: self.h_exec].cpu().numpy()
+            chosen_norm, exec_h, _ = select_coherent_chunk(cands_norm, self.prev_tail_norm, self.infer_cfg)
+            chosen = self.policy.target_to_raw_action(self.policy.unnormalize_action(chosen_norm.unsqueeze(0)), st_seq)[0]
+            self.prev_tail_norm = chosen_norm[exec_h:] if exec_h < chosen_norm.shape[0] else None
+            act_np = chosen[:exec_h].cpu().numpy()
             for row in act_np:
                 self.queue.append(row)
 

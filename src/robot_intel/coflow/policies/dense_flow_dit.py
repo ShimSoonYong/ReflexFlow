@@ -109,7 +109,13 @@ class DenseAdaLNFlowBlock(nn.Module):
         hidden = int(round((d_model * ffn_mult) / 64.0) * 64)
         self.ffn = SwiGLU(d_model, max(128, hidden), dropout=dropout)
 
-        self.ada = nn.Sequential(nn.SiLU(), nn.Linear(d_model, 9 * d_model))
+        ada_rank = min(256, max(128, d_model // 3))
+        self.ada = nn.Sequential(
+            nn.SiLU(),
+            nn.Linear(d_model, ada_rank, bias=False),
+            nn.SiLU(),
+            nn.Linear(ada_rank, 9 * d_model),
+        )
         nn.init.zeros_(self.ada[-1].weight)
         nn.init.zeros_(self.ada[-1].bias)
 

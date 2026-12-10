@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -32,7 +33,10 @@ class DenseVisionTeacher(nn.Module):
             try:
                 from transformers import AutoModel
 
-                self.model: nn.Module = AutoModel.from_pretrained("facebook/dinov2-small")
+                try:
+                    self.model = AutoModel.from_pretrained("facebook/dinov2-small", local_files_only=True)
+                except Exception:
+                    self.model = AutoModel.from_pretrained("facebook/dinov2-small")
                 self.model.eval()
                 self.out_dim = int(self.model.config.hidden_size)
                 self.input_hw = (224, 224)
@@ -85,11 +89,14 @@ def extract_and_cache_dense_teacher(
 
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
     teacher = DenseVisionTeacher(backend=backend, grid_side=grid_side).to(dev).eval()
-    n = imgs_u8.shape[0]
+    n = int(imgs_u8.shape[0])
     raw_chunks: list[torch.Tensor] = []
     with torch.inference_mode():
         for start in range(0, n, batch_size):
-            batch = imgs_u8[start : start + batch_size].to(dev, dtype=torch.float32) / 255.0
+            sl = imgs_u8[start : start + batch_size]
+            batch = (sl if isinstance(sl, torch.Tensor) else torch.from_numpy(np.array(sl, copy=True))).to(
+                dev, dtype=torch.float32
+            ) / 255.0
             with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
                 feats = teacher(batch)
             raw_chunks.append(feats.float().cpu())
@@ -156,10 +163,10 @@ def cache_dinov2_features_for_suite(suite: str, *, root: Path | None = None, bac
     base = (root or project_root()).resolve()
     configure_local_env(base)
     spec = SUITE_DATASET_SPEC[suite]
-    imgs_u8, _, _, _ = load_image_dataset(spec["repo_id"], spec["image_key"], resize_hw=spec["resize_hw"])
+    ds = load_image_dataset(spec["repo_id"], spec["image_key"], resize_hw=spec["resize_hw"])
     cache_path = base / ".cache" / "dinov2_features" / f"{suite}_g{spec['grid_side']}_d{spec['target_dim']}.pt"
     meta = extract_and_cache_dense_teacher(
-        imgs_u8,
+        ds.images,
         cache_path,
         grid_side=spec["grid_side"],
         target_dim=spec["target_dim"],

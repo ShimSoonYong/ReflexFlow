@@ -156,3 +156,19 @@ def test_dense_repvit_openvino_export_parity(tmp_path: Path) -> None:
     b = ov_enc.encode(x, apply_transport_quant=False).to_flat()
     cos = torch.nn.functional.cosine_similarity(a, b, dim=-1).item()
     assert cos > 0.9995
+
+
+def test_ema_fp32_exact_no_underflow() -> None:
+    from robot_intel.coflow.trainers.dense_joint import _FastGPUEMA
+
+    mod = torch.nn.Linear(4, 4, bias=False)
+    mod.register_buffer("scale_buf", torch.tensor([512.0, 496.0]))
+    torch.nn.init.ones_(mod.weight)
+    ema = _FastGPUEMA(mod, decay=0.990)
+    with torch.no_grad():
+        mod.weight.fill_(2.0)
+    for _ in range(800):
+        ema.update(mod)
+    ema.load_into(mod)
+    assert torch.allclose(mod.weight, torch.full_like(mod.weight, 2.0), atol=1e-3)
+    assert torch.allclose(mod.scale_buf, torch.tensor([512.0, 496.0]), atol=1e-6)
