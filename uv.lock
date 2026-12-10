@@ -25,6 +25,12 @@ conflicts = [[
     { package = "robot-intel", group = "cu128" },
 ]]
 
+[manifest]
+overrides = [
+    { name = "dm-control", specifier = "==1.0.41" },
+    { name = "mujoco", specifier = "==3.8.1" },
+]
+
 [[package]]
 name = "absl-py"
 version = "2.5.1"
@@ -1402,6 +1408,22 @@ wheels = [
 ]
 
 [[package]]
+name = "metaworld"
+version = "3.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "gymnasium" },
+    { name = "imageio" },
+    { name = "mujoco" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/07/c4/655b0c996479485f7c284eda2a1e004a9669490a71960e9e89ae18be4524/metaworld-3.1.2.tar.gz", hash = "sha256:dd93bc6e61afa8532b4adcb28d3cc5c76a06f330d866413590c5ff501d7bb3fc", size = 36452731, upload-time = "2026-11-30T18:02:43.42Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/94/b3/a1928724e243a9fcaa3413f0e2af908a3ded5bd7ba6d042d9da96b3f1e3c/metaworld-3.1.2-py3-none-any.whl", hash = "sha256:57bf9ab7e1360777b0f853dafde29d3b39c7e002ee678c125df924be016c3a3a", size = 36660447, upload-time = "2026-11-30T18:02:40.744Z" },
+]
+
+[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2511,6 +2533,7 @@ dependencies = [
     { name = "av" },
     { name = "lerobot", extra = ["aloha", "diffusion", "evaluation", "pusht", "smolvla"] },
     { name = "matplotlib" },
+    { name = "metaworld" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
     { name = "pandas" },
@@ -2565,6 +2588,7 @@ requires-dist = [
     { name = "lerobot", extras = ["evaluation", "pusht", "aloha", "diffusion", "smolvla"] },
     { name = "lerobot", extras = ["libero"], marker = "extra == 'libero'" },
     { name = "matplotlib", specifier = ">=3.9" },
+    { name = "metaworld", specifier = ">=3.1.2" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "opencv-python-headless", specifier = ">=4.10" },
     { name = "pandas", specifier = ">=2.2" },

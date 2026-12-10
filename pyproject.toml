@@ -8,6 +8,7 @@ dependencies = [
     "av>=14.0",
     "lerobot[evaluation,pusht,aloha,diffusion,smolvla]",
     "matplotlib>=3.9",
+    "metaworld>=3.1.2",
     "numpy>=2.0",
     "opencv-python-headless>=4.10",
     "pandas>=2.2",
@@ -51,6 +52,10 @@ robot-intel = "robot_intel.cli:main"
 
 [tool.uv]
 default-groups = ["dev", "cu128", "openvino"]
+override-dependencies = [
+    "mujoco==3.8.1",
+    "dm-control==1.0.41",
+]
 conflicts = [
     [
         { group = "cpu" },

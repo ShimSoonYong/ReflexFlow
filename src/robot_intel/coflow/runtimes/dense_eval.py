@@ -16,7 +16,7 @@ from robot_intel.coflow.compressors.deployed import DeployedCPUEncoder
 from robot_intel.coflow.inference import CoFlowInferConfig, select_coherent_chunk
 from robot_intel.coflow.policies.dense_flow_dit import CoFlowDensePolicy
 from robot_intel.coflow.runtimes.openvino_encoder import OpenVINOExportConfig, export_to_openvino_ir
-from robot_intel.coflow.sim2real_bench import STRESS_PROFILES, PerturbedEnvWrapper, Sim2RealStressConfig
+from robot_intel.coflow.sim2real_bench import STRESS_PROFILES, Sim2RealStressConfig, _perturb_image
 from robot_intel.env_paths import configure_local_env, project_root
 from robot_intel.provenance import capture_provenance
 
@@ -204,23 +204,38 @@ def evaluate_dense_checkpoint(
     wire_dtype = "fp16" if codec == "intra_fp16" else "int8"
     ctrl = DenseClosedLoopController(encoder, policy, infer_cfg, cfg_scale=cfg_scale, wire_dtype=wire_dtype)
 
-    base_env = _make_env(suite)
-    env = PerturbedEnvWrapper(base_env, stress_cfg, seed=eval_seed) if stress_cfg is not None else base_env
+    env = _make_env(suite)
     if dev.type == "cuda":
         torch.cuda.reset_peak_memory_stats()
 
     episodes: list[dict[str, Any]] = []
     max_steps = 300 if suite == "pusht" else 400
+    rng = np.random.default_rng(eval_seed)
     try:
         for ep in range(n_episodes):
             obs, _ = env.reset(seed=eval_seed * 1000 + ep)
             ctrl.reset()
+            obs_q: deque[tuple[torch.Tensor, torch.Tensor]] = deque()
             max_r = 0.0
             succ = False
             steps_taken = 0
             for _ in range(max_steps):
                 img_t, st_t = _extract_obs(obs, suite)
+                if stress_cfg is not None:
+                    raw_hwc = img_t[0].permute(1, 2, 0).numpy()
+                    pert_hwc = _perturb_image(raw_hwc, stress_cfg, rng)
+                    img_t = torch.from_numpy(pert_hwc).permute(2, 0, 1).unsqueeze(0).contiguous()
+                    if stress_cfg.state_noise_px > 0.0:
+                        st_t = st_t + torch.from_numpy(
+                            rng.normal(0.0, stress_cfg.state_noise_px, size=st_t.shape).astype(np.float32)
+                        )
+                    obs_q.append((img_t, st_t))
+                    while len(obs_q) <= stress_cfg.obs_delay_steps:
+                        obs_q.append((img_t, st_t))
+                    img_t, st_t = obs_q.popleft()
                 act = ctrl.select_action(img_t, st_t)
+                if stress_cfg is not None and stress_cfg.action_noise_px > 0.0:
+                    act = act + rng.normal(0.0, stress_cfg.action_noise_px, size=act.shape).astype(np.float32)
                 obs, reward, terminated, truncated, info = env.step(act)
                 max_r = max(max_r, float(reward))
                 steps_taken += 1
