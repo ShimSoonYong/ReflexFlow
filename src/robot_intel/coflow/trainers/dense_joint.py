@@ -315,9 +315,13 @@ def train_dense_coflow(
             b_actions = actions_dev[a_t]
 
             if equivariant_pusht_shift_px > 0:
+                b_imgs_pre = b_imgs
                 b_imgs, b_states, b_actions = apply_equivariant_pusht_shift(
                     b_imgs, b_states, b_actions, max_shift_px=equivariant_pusht_shift_px, prob=0.5
                 )
+                unshifted_mask: torch.Tensor | None = (b_imgs == b_imgs_pre).flatten(1).all(dim=1)
+            else:
+                unshifted_mask = None
             b_imgs = apply_photometric_sensor_aug(b_imgs, noise_std=photometric_noise_std)
 
             with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
@@ -336,6 +340,10 @@ def train_dense_coflow(
                             batch_size * t_obs, -1, pol_cfg.token_dim
                         )
                     s_grid = pkt.feat_tokens.float()
+                    if unshifted_mask is not None and bool(unshifted_mask.any()):
+                        um = unshifted_mask.repeat_interleave(t_obs)
+                        s_grid = s_grid[um]
+                        t_grid = t_grid[um]
                     cos_l = (1.0 - F.cosine_similarity(s_grid, t_grid, dim=-1)).mean()
                     l1_l = F.smooth_l1_loss(s_grid, t_grid)
                     dino_loss = cos_l + 0.5 * l1_l
@@ -567,7 +575,7 @@ def run_dense_suite_training(
 
     if suite == "pusht":
         imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(load_image_dataset("lerobot/pusht", "observation.image"))
-        grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 4, 3, []
+        grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 4, 0, []
         latent_dtype, grad_accum = "int8", 1
     elif suite == "aloha_insertion":
         imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(

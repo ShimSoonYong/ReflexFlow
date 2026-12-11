@@ -546,11 +546,14 @@ class CoFlowDensePolicy(nn.Module):
         dt_val = 1.0 / float(steps)
 
         def _vel(x_in: torch.Tensor, t_in: torch.Tensor, dt_in: torch.Tensor | None) -> torch.Tensor:
-            v_c = self.predict_velocity(x_in, t_in, cond, dt=dt_in)
             if uncond is not None:
-                v_u = self.predict_velocity(x_in, t_in, uncond, dt=dt_in)
+                x_cat = torch.cat([x_in, x_in], dim=0)
+                t_cat = torch.cat([t_in, t_in], dim=0)
+                c_cat = torch.cat([cond, uncond], dim=0)
+                dt_cat = torch.cat([dt_in, dt_in], dim=0) if dt_in is not None else None
+                v_c, v_u = self.predict_velocity(x_cat, t_cat, c_cat, dt=dt_cat).chunk(2, dim=0)
                 return v_u + cfg_scale * (v_c - v_u)
-            return v_c
+            return self.predict_velocity(x_in, t_in, cond, dt=dt_in)
 
         if ode_solver == "euler" and self.config.use_meanflow and steps <= 2:
             dt_t = torch.full((num_candidates,), dt_val, device=device, dtype=x.dtype)
