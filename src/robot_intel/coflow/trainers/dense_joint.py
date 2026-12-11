@@ -192,6 +192,7 @@ def train_dense_coflow(
     equivariant_pusht_shift_px: int = 0,
     obs_repeat_prob: float = 0.08,
     photometric_noise_std: float = 0.02,
+    stage1b_steps: int = 0,
     meanflow_steps: int = 0,
     device: str = "cuda",
 ) -> tuple[DeployedCPUEncoder, CoFlowDensePolicy, dict[str, Any]]:
@@ -388,10 +389,27 @@ def train_dense_coflow(
     deployed_enc.save_pretrained(out_dir / "cpu_encoder")
     policy.save_pretrained(out_dir / "ema_checkpoint")
 
-    # Release Stage-1 optimizer & dataset buffers before Stage-2 MeanFlow-EX distillation
+    # Release Stage-1 optimizer & dataset buffers before Stage-1B / Stage-2
     del opt, sched, ema_enc, ema_pol, imgs_gpu, teacher_dev
     if dev.type == "cuda":
         torch.cuda.empty_cache()
+
+    s1b_meta: dict[str, Any] | None = None
+    if stage1b_steps > 0:
+        s1b_meta = _train_stage1b_cached_latents(
+            deployed_enc,
+            policy,
+            imgs_u8,
+            states_t,
+            actions_t,
+            ep_ids,
+            out_dir,
+            seed=seed,
+            steps=stage1b_steps,
+            batch_size=64,
+            obs_repeat_prob=obs_repeat_prob,
+            device=device,
+        )
 
     mf_meta: dict[str, Any] | None = None
     if meanflow_steps > 0:
@@ -420,10 +438,145 @@ def train_dense_coflow(
         "wall_seconds": round(wall_s, 1),
         "final_flow_loss": round(float(np.mean(losses[-200:])), 5),
         "final_dino_loss": round(float(np.mean(dino_losses[-200:])), 5),
+        "stage1b": s1b_meta,
         "meanflow_ex": mf_meta,
     }
     (out_dir / "train_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return deployed_enc, policy, meta
+
+
+def _train_stage1b_cached_latents(
+    deployed_enc: DeployedCPUEncoder,
+    policy: CoFlowDensePolicy,
+    imgs_u8: Any,
+    states_t: torch.Tensor,
+    actions_t: torch.Tensor,
+    ep_ids: np.ndarray,
+    out_dir: Path,
+    *,
+    seed: int = 42,
+    steps: int = 20_000,
+    batch_size: int = 64,
+    lr: float = 1.5e-4,
+    obs_repeat_prob: float = 0.08,
+    device: str = "cuda",
+) -> dict[str, Any]:
+    """Stage-1B: freeze fused DenseRepViT and converge CoFlow-Dense-XL on cached hybrid-wire latents."""
+    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    if dev.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.benchmark = True
+
+    enc_gpu = copy.deepcopy(deployed_enc.encoder).to(dev).eval()
+    kp_dim = deployed_enc.cfg.num_kp * 2
+    chunks: list[torch.Tensor] = []
+    bs_enc = 32 if int(imgs_u8.shape[2]) > 200 else 128
+    with torch.inference_mode():
+        for start in range(0, int(imgs_u8.shape[0]), bs_enc):
+            sl = imgs_u8[start : start + bs_enc]
+            x = (sl if isinstance(sl, torch.Tensor) else torch.from_numpy(np.array(sl, copy=True))).to(
+                dev, dtype=torch.float32
+            ) / 255.0
+            flat = enc_gpu(x).to_flat()
+            flat_q = ste_quantize_hybrid_wire(flat, kp_dim, grid_dtype=deployed_enc.cfg.latent_dtype)
+            chunks.append(flat_q.to(torch.bfloat16).cpu())
+    del enc_gpu
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+
+    latents_all = torch.cat(chunks, dim=0).to(dev)
+    states_dev = states_t.to(dev)
+    actions_dev = actions_t.to(dev)
+
+    # Zero vision VRAM in Stage-1B -> disable policy grad checkpointing if it fits cleanly (<6 GB)
+    orig_ckpt = policy.config.use_grad_checkpoint
+    policy.config.use_grad_checkpoint = policy.config.horizon > 32
+    policy.to(dev).train()
+
+    opt = torch.optim.AdamW(policy.parameters(), lr=lr, weight_decay=1e-4, fused=(dev.type == "cuda"))
+    warmup = min(500, max(50, steps // 20))
+
+    def _lr_l(step: int) -> float:
+        if step < warmup:
+            return float(step + 1) / float(warmup)
+        prog = float(step - warmup) / float(max(1, steps - warmup))
+        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_l)
+    ema = _FastGPUEMA(policy, decay=0.992)
+
+    n_total = len(ep_ids)
+    ep_start = np.empty(n_total, dtype=np.int64)
+    ep_end = np.empty(n_total, dtype=np.int64)
+    for i in range(n_total):
+        ep_start[i] = i if (i == 0 or ep_ids[i] != ep_ids[i - 1]) else ep_start[i - 1]
+    for i in range(n_total - 1, -1, -1):
+        ep_end[i] = i if (i == n_total - 1 or ep_ids[i] != ep_ids[i + 1]) else ep_end[i + 1]
+
+    rng = np.random.default_rng(seed + 500)
+    t_obs = policy.config.n_obs_steps
+    horizon = policy.config.horizon
+    obs_offs = np.arange(-t_obs + 1, 1, dtype=np.int64)[None, :]
+    act_offs = np.arange(horizon, dtype=np.int64)[None, :]
+
+    if dev.type == "cuda":
+        torch.cuda.reset_peak_memory_stats()
+    t0 = time.perf_counter()
+    losses: list[float] = []
+    print(
+        f"[Stage-1B s={seed}] Cached latents={tuple(latents_all.shape)} ({latents_all.nbytes/1e6:.1f} MB), "
+        f"steps={steps}, bs={batch_size}, ckpt={policy.config.use_grad_checkpoint}",
+        flush=True,
+    )
+    for step in range(1, steps + 1):
+        idx = rng.integers(0, n_total, size=batch_size)
+        o_idx = np.maximum(idx[:, None] + obs_offs, ep_start[idx][:, None])
+        if obs_repeat_prob > 0.0 and t_obs >= 2:
+            rep_mask = rng.random(batch_size) < obs_repeat_prob
+            o_idx[rep_mask, -1] = o_idx[rep_mask, -2]
+        a_idx = np.minimum(idx[:, None] + act_offs, ep_end[idx][:, None])
+
+        o_t = torch.from_numpy(o_idx).to(dev)
+        a_t = torch.from_numpy(a_idx).to(dev)
+        lat = latents_all[o_t].float()
+        st = states_dev[o_t]
+        act = actions_dev[a_t]
+
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+            loss, _ = policy.compute_loss(lat, st, act)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
+        opt.step()
+        sched.step()
+        if step % 16 == 0 or step == steps:
+            ema.update(policy)
+        if step % 50 == 0 or step == steps:
+            losses.append(float(loss.detach().item()))
+        if step % 1000 == 0 or step == steps:
+            el = time.perf_counter() - t0
+            vg = (torch.cuda.max_memory_allocated() / (1024**3)) if dev.type == "cuda" else 0.0
+            print(
+                f"  [Stage-1B] {step:6d}/{steps} | flow={np.mean(losses[-20:]):.5f} | "
+                f"{step/max(el,1e-6):.1f} st/s | peak_vram={vg:.2f} GB",
+                flush=True,
+            )
+
+    policy.config.use_grad_checkpoint = orig_ckpt
+    ema.load_into(policy)
+    policy.eval()
+    policy.save_pretrained(out_dir / "ema_checkpoint")
+    peak_gb = (torch.cuda.max_memory_allocated() / (1024**3)) if dev.type == "cuda" else 0.0
+    del opt, sched, ema, latents_all
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+    return {
+        "steps": steps,
+        "batch_size": batch_size,
+        "peak_vram_gb": round(peak_gb, 3),
+        "wall_seconds": round(time.perf_counter() - t0, 1),
+        "final_flow_loss": round(float(np.mean(losses[-20:])), 5),
+    }
 
 
 def _distill_dense_meanflow(
@@ -587,6 +740,8 @@ def run_dense_suite_training(
     distill_dinov2: bool = True,
     delta_actions: bool = False,
     history_delta_flow: bool = False,
+    stage1b_steps: int = 0,
+    resume_stage1b: bool = False,
     meanflow_steps: int = 0,
     out_root: Path | None = None,
 ) -> dict[str, Any]:
@@ -666,6 +821,45 @@ def run_dense_suite_training(
 
     seed_metas: dict[str, Any] = {}
     for s in seeds:
+        s_dir = out_base / f"seed_{s}"
+        if resume_stage1b and (s_dir / "cpu_encoder").exists() and (s_dir / "ema_checkpoint").exists():
+            dep = DeployedCPUEncoder.from_pretrained(s_dir / "cpu_encoder", precision="fp32")
+            pol = CoFlowDensePolicy.from_pretrained(s_dir / "ema_checkpoint", device="cuda")
+            s1b = _train_stage1b_cached_latents(
+                dep,
+                pol,
+                imgs_u8,
+                states_t,
+                actions_t,
+                ep_ids,
+                s_dir,
+                seed=s,
+                steps=max(1, stage1b_steps),
+                batch_size=64,
+            )
+            mf = None
+            if meanflow_steps > 0:
+                mf = _distill_dense_meanflow(
+                    dep,
+                    pol,
+                    imgs_u8,
+                    states_t,
+                    actions_t,
+                    ep_ids,
+                    s_dir / "meanflow_ex",
+                    seed=s,
+                    steps=meanflow_steps,
+                    batch_size=64,
+                )
+            m_path = s_dir / "train_meta.json"
+            m = json.loads(m_path.read_text(encoding="utf-8")) if m_path.exists() else {"seed": s}
+            m["stage1b"] = s1b
+            if mf is not None:
+                m["meanflow_ex"] = mf
+            m_path.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+            seed_metas[str(s)] = m
+            continue
+
         _, _, m = train_dense_coflow(
             comp_cfg,
             pol_cfg,
@@ -673,13 +867,14 @@ def run_dense_suite_training(
             states_t,
             actions_t,
             ep_ids,
-            out_base / f"seed_{s}",
+            s_dir,
             teacher_feats=teacher_feats,
             seed=s,
             steps=steps,
             batch_size=batch_size,
             grad_accum=grad_accum,
             equivariant_pusht_shift_px=shift_px,
+            stage1b_steps=stage1b_steps,
             meanflow_steps=meanflow_steps,
         )
         seed_metas[str(s)] = m

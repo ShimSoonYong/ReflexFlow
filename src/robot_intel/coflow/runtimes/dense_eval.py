@@ -197,7 +197,8 @@ def evaluate_dense_checkpoint(
         h_nom=h_exec,
         h_min=h_exec,
         h_max=h_exec,
-        blend_steps=0 if num_candidates <= 1 else 1,
+        blend_steps=0,
+        trust_region_radius=0.12 if num_candidates > 1 else 0.0,
         adaptive_horizon=False,
         dispersion_adaptive=(num_candidates > 1),
     )

@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--distill-dinov2", action="store_true", help="Enable offline DINOv2 dense feature distillation.")
     parser.add_argument("--delta-actions", action="store_true", help="Predict chunk-relative delta actions.")
     parser.add_argument("--history-delta-flow", action="store_true", help="Enable history-anchored Delta-Flow prior.")
+    parser.add_argument("--stage1b-steps", type=int, default=0, help="Stage-1B cached-latent XL convergence steps.")
+    parser.add_argument("--resume-stage1b", action="store_true", help="Resume Stage-1B from saved cpu_encoder + ema_checkpoint.")
     parser.add_argument("--meanflow-steps", type=int, default=0, help="Stage-2 FP32 MeanFlow-EX distillation steps.")
     parser.add_argument("--cache-dinov2-only", action="store_true", help="Only extract offline DINOv2 spatial cache.")
     parser.add_argument("--out-dir", default=None, help="Output root directory.")
@@ -61,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
             distill_dinov2=args.distill_dinov2,
             delta_actions=args.delta_actions,
             history_delta_flow=args.history_delta_flow,
+            stage1b_steps=args.stage1b_steps,
+            resume_stage1b=args.resume_stage1b,
             meanflow_steps=args.meanflow_steps,
             out_root=out_root,
         )

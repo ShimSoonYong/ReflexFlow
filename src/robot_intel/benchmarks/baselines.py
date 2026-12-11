@@ -88,41 +88,58 @@ class VQBeTBaselinePolicy(nn.Module):
 
         # Action chunk RVQ autoencoder + GPT transformer predicting code logits & continuous residual offset
         flat_a = horizon * action_dim
-        self.act_enc = nn.Sequential(nn.Linear(flat_a, d_model), nn.SiLU(), nn.Linear(d_model, d_model))
+        self.act_enc = nn.Sequential(nn.Linear(flat_a, d_model), nn.SiLU(), nn.Linear(d_model, d_model), nn.LayerNorm(d_model))
         self.rvq = ResidualVQ(d_model, n_codes=n_codes, n_levels=2)
         self.act_dec = nn.Sequential(nn.Linear(d_model, d_model), nn.SiLU(), nn.Linear(d_model, flat_a))
 
+        self.vis_pos = nn.Parameter(torch.randn(1, 32, d_model) * 0.02)
         enc_layer = nn.TransformerEncoderLayer(d_model=d_model, nhead=8, dim_feedforward=d_model * 4, batch_first=True, norm_first=True)
         self.gpt = nn.TransformerEncoder(enc_layer, num_layers=6)
         self.code_heads = nn.ModuleList([nn.Linear(d_model, n_codes) for _ in range(2)])
         self.offset_head = nn.Linear(d_model, flat_a)
+        self._rvq_frozen = False
 
         self.register_buffer("s_min", torch.zeros(state_dim))
         self.register_buffer("s_max", torch.ones(state_dim))
         self.register_buffer("a_min", torch.zeros(action_dim))
         self.register_buffer("a_max", torch.ones(action_dim))
 
+    def freeze_rvq(self) -> None:
+        self._rvq_frozen = True
+        for mod in (self.act_enc, self.rvq, self.act_dec):
+            for p in mod.parameters():
+                p.requires_grad_(False)
+
     def _encode_ctx(self, imgs: torch.Tensor, states: torch.Tensor) -> torch.Tensor:
         b, t = imgs.shape[:2]
         x = (imgs.reshape(b * t, *imgs.shape[2:]) - self.img_mean) / self.img_std
-        v = F.adaptive_avg_pool2d(self.vision(x), 1).flatten(1).reshape(b, t, -1)
+        fmap = F.adaptive_avg_pool2d(self.vision(x), (4, 4)).flatten(2).transpose(1, 2)  # (B*T, 16, 512)
+        v_tok = self.vis_proj(fmap).reshape(b, t * 16, -1) + self.vis_pos[:, : t * 16]
         sn = 2.0 * (states - self.s_min) / (self.s_max - self.s_min).clamp(min=1e-6) - 1.0
-        toks = self.vis_proj(v) + self.state_proj(sn)
+        s_tok = self.state_proj(sn)
+        toks = torch.cat([v_tok, s_tok], dim=1)
         return self.gpt(toks)[:, -1]
 
     def compute_loss(self, imgs: torch.Tensor, states: torch.Tensor, actions: torch.Tensor) -> torch.Tensor:
         an = 2.0 * (actions - self.a_min) / (self.a_max - self.a_min).clamp(min=1e-6) - 1.0
         flat_a = an.reshape(actions.shape[0], -1)
-        z = self.act_enc(flat_a)
-        zq, idxs, vq_loss = self.rvq.quantize(z)
-        rec = self.act_dec(zq)
-        ae_loss = F.mse_loss(rec, flat_a) + vq_loss
+        if not self._rvq_frozen:
+            z = self.act_enc(flat_a)
+            zq, idxs, vq_loss = self.rvq.quantize(z)
+            rec = self.act_dec(zq)
+            ae_loss = F.mse_loss(rec, flat_a) + 0.5 * vq_loss
+        else:
+            with torch.no_grad():
+                z = self.act_enc(flat_a)
+                zq, idxs, _ = self.rvq.quantize(z)
+                rec = self.act_dec(zq)
+            ae_loss = torch.tensor(0.0, device=actions.device, dtype=actions.dtype)
 
         ctx = self._encode_ctx(imgs, states)
         ce_loss = sum(F.cross_entropy(h(ctx), idx) for h, idx in zip(self.code_heads, idxs, strict=True))
         pred_off = self.offset_head(ctx)
-        off_loss = F.mse_loss(rec.detach() + pred_off, flat_a)
-        return ae_loss + ce_loss + 2.0 * off_loss
+        off_loss = F.smooth_l1_loss(rec.detach() + pred_off, flat_a)
+        return ae_loss + 0.5 * ce_loss + 4.0 * off_loss
 
     @torch.inference_mode()
     def sample(self, imgs: torch.Tensor, states: torch.Tensor) -> torch.Tensor:
@@ -355,31 +372,50 @@ def run_baseline_suite_training(
         model.a_min.copy_(a_min.to(dev))
         model.a_max.copy_(a_max.to(dev))
         opt = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4, fused=(dev.type == "cuda"))
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, steps), eta_min=1e-5)
+        n_elems = int(np.prod(imgs_u8.shape))
+        imgs_gpu: torch.Tensor | None = None
+        if dev.type == "cuda" and n_elems < 900_000_000:
+            imgs_gpu = (
+                imgs_u8.to(dev)
+                if isinstance(imgs_u8, torch.Tensor)
+                else torch.from_numpy(np.array(imgs_u8, copy=True)).to(dev)
+            )
+        states_dev = states_t.to(dev)
+        actions_dev = actions_t.to(dev)
         rng = np.random.default_rng(s)
         if dev.type == "cuda":
             torch.cuda.reset_peak_memory_stats()
 
         t0 = time.perf_counter()
         model.train()
+        rvq_freeze_step = max(500, steps // 5)
         for step in range(1, steps + 1):
+            if arch == "vqbet" and step == rvq_freeze_step and isinstance(model, VQBeTBaselinePolicy):
+                model.freeze_rvq()
             idx = rng.integers(0, n_total, size=batch_size)
             o_idx = np.maximum(idx[:, None] + obs_offs, ep_start[idx][:, None])
             a_idx = np.minimum(idx[:, None] + act_offs, ep_end[idx][:, None])
-            b_img = (
-                imgs_u8[torch.from_numpy(o_idx)].to(dev, dtype=torch.float32) / 255.0
-                if isinstance(imgs_u8, torch.Tensor)
-                else torch.from_numpy(np.array(imgs_u8[o_idx], copy=True)).to(dev, dtype=torch.float32) / 255.0
-            )
-            b_st = states_t[torch.from_numpy(o_idx)].to(dev)
-            b_act = actions_t[torch.from_numpy(a_idx)].to(dev)
+            o_t = torch.from_numpy(o_idx).to(dev)
+            a_t = torch.from_numpy(a_idx).to(dev)
+            if imgs_gpu is not None:
+                b_img = imgs_gpu[o_t].float() / 255.0
+            elif isinstance(imgs_u8, torch.Tensor):
+                b_img = imgs_u8[torch.from_numpy(o_idx)].to(dev, dtype=torch.float32) / 255.0
+            else:
+                b_img = torch.from_numpy(np.array(imgs_u8[o_idx], copy=True)).to(dev, dtype=torch.float32) / 255.0
+            b_st = states_dev[o_t]
+            b_act = actions_dev[a_t]
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
                 loss = model.compute_loss(b_img, b_st, b_act)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
+            sched.step()
             if step % 3000 == 0 or step == steps:
                 print(f"  [Baseline {arch}/{suite} s={s}] {step}/{steps} loss={loss.item():.4f}", flush=True)
+        del imgs_gpu
 
         train_vram_gb = float(torch.cuda.max_memory_allocated() / (1024**3)) if dev.type == "cuda" else 0.0
         torch.save(model.state_dict(), out_base / f"seed_{s}.pt")
