@@ -61,12 +61,14 @@ class DenseClosedLoopController:
         *,
         cfg_scale: float = 1.0,
         wire_dtype: str = "int8",
+        consensus_mode: str = "da_tr",
     ) -> None:
         self.encoder = encoder
         self.policy = policy.eval()
         self.infer_cfg = infer_cfg
         self.cfg_scale = cfg_scale
         self.wire_dtype = wire_dtype
+        self.consensus_mode = consensus_mode
         self.device = next(policy.parameters()).device
         self.kp_dim = policy.config.num_kp * 2
         self.t_obs = policy.config.n_obs_steps
@@ -74,7 +76,7 @@ class DenseClosedLoopController:
         self.queue: deque[np.ndarray] = deque()
         self.lat_hist: deque[torch.Tensor] = deque(maxlen=self.t_obs)
         self.st_hist: deque[torch.Tensor] = deque(maxlen=self.t_obs)
-        self.prev_tail_norm: torch.Tensor | None = None
+        self.prev_tail_raw: torch.Tensor | None = None
         self.e2e_ms: list[float] = []
         self.enc_ms: list[float] = []
 
@@ -82,7 +84,7 @@ class DenseClosedLoopController:
         self.queue.clear()
         self.lat_hist.clear()
         self.st_hist.clear()
-        self.prev_tail_norm = None
+        self.prev_tail_raw = None
 
     @torch.inference_mode()
     def select_action(self, img_cpu: torch.Tensor, state_cpu: torch.Tensor) -> np.ndarray:
@@ -112,11 +114,24 @@ class DenseClosedLoopController:
                     cfg_scale=self.cfg_scale,
                 )
             cands_f = cands.float()
-            # Normalize into [-1, 1] for scale-invariant DA-CoFlow-Infer selection
-            cands_norm = self.policy.normalize_action(self.policy.raw_to_target_action(cands_f, st_seq.expand(cands_f.shape[0], -1, -1)))
-            chosen_norm, exec_h, _ = select_coherent_chunk(cands_norm, self.prev_tail_norm, self.infer_cfg)
-            chosen = self.policy.target_to_raw_action(self.policy.unnormalize_action(chosen_norm.unsqueeze(0)), st_seq)[0]
-            self.prev_tail_norm = chosen_norm[exec_h:] if exec_h < chosen_norm.shape[0] else None
+            if self.consensus_mode == "mean" and cands_f.shape[0] > 1:
+                chosen = cands_f.mean(dim=0)
+                exec_h = self.h_exec
+            else:
+                # Re-anchor previous unexecuted tail into current chunk coordinate frame (exact for delta mode)
+                prev_norm = (
+                    self.policy.normalize_action(
+                        self.policy.raw_to_target_action(self.prev_tail_raw.unsqueeze(0), st_seq)
+                    )[0]
+                    if self.prev_tail_raw is not None
+                    else None
+                )
+                cands_norm = self.policy.normalize_action(
+                    self.policy.raw_to_target_action(cands_f, st_seq.expand(cands_f.shape[0], -1, -1))
+                )
+                chosen_norm, exec_h, _ = select_coherent_chunk(cands_norm, prev_norm, self.infer_cfg)
+                chosen = self.policy.target_to_raw_action(self.policy.unnormalize_action(chosen_norm.unsqueeze(0)), st_seq)[0]
+            self.prev_tail_raw = chosen[exec_h:].detach() if exec_h < chosen.shape[0] else None
             act_np = chosen[:exec_h].cpu().numpy()
             for row in act_np:
                 self.queue.append(row)
@@ -178,6 +193,7 @@ def evaluate_dense_checkpoint(
     exec_horizon: int | None,
     num_candidates: int,
     cfg_scale: float,
+    consensus_mode: str = "mean",
     stress_cfg: Sim2RealStressConfig | None = None,
 ) -> dict[str, Any]:
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -198,12 +214,14 @@ def evaluate_dense_checkpoint(
         h_min=h_exec,
         h_max=h_exec,
         blend_steps=0,
-        trust_region_radius=0.12 if num_candidates > 1 else 0.0,
+        trust_region_radius=(0.30 if suite == "pusht" else 0.45) if num_candidates > 1 else 0.0,
         adaptive_horizon=False,
         dispersion_adaptive=(num_candidates > 1),
     )
     wire_dtype = "fp16" if codec == "intra_fp16" else "int8"
-    ctrl = DenseClosedLoopController(encoder, policy, infer_cfg, cfg_scale=cfg_scale, wire_dtype=wire_dtype)
+    ctrl = DenseClosedLoopController(
+        encoder, policy, infer_cfg, cfg_scale=cfg_scale, wire_dtype=wire_dtype, consensus_mode=consensus_mode
+    )
 
     env = _make_env(suite)
     if dev.type == "cuda":
@@ -278,6 +296,7 @@ def run_dense_suite_eval(
     exec_horizon: int | None = None,
     num_candidates: int = 4,
     cfg_scale: float = 1.0,
+    consensus_mode: str = "mean",
     run_hil: bool = False,
 ) -> dict[str, Any]:
     configure_local_env(project_root())
@@ -316,6 +335,7 @@ def run_dense_suite_eval(
                 exec_horizon=exec_horizon,
                 num_candidates=num_candidates,
                 cfg_scale=cfg_scale,
+                consensus_mode=consensus_mode,
                 stress_cfg=prof,
             )
             seed_rows.append(row)

@@ -488,9 +488,11 @@ def _train_stage1b_cached_latents(
     states_dev = states_t.to(dev)
     actions_dev = actions_t.to(dev)
 
-    # Zero vision VRAM in Stage-1B -> disable policy grad checkpointing if it fits cleanly (<6 GB)
+    # Zero vision VRAM in Stage-1B -> disable policy grad checkpointing & size batch cleanly (<5.5 GB)
     orig_ckpt = policy.config.use_grad_checkpoint
-    policy.config.use_grad_checkpoint = policy.config.horizon > 32
+    policy.config.use_grad_checkpoint = False
+    if policy.config.horizon > 32:
+        batch_size = min(batch_size, 32)
     policy.to(dev).train()
 
     opt = torch.optim.AdamW(policy.parameters(), lr=lr, weight_decay=1e-4, fused=(dev.type == "cuda"))

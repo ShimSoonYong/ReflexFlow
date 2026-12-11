@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exec-horizon", type=int, default=None)
     parser.add_argument("--num-candidates", type=int, default=4)
     parser.add_argument("--cfg-scale", type=float, default=1.0)
+    parser.add_argument("--consensus-mode", choices=("mean", "da_tr"), default="mean")
     parser.add_argument("--seeds", default="42,100,2026")
     parser.add_argument("--episodes", type=int, default=50)
     parser.add_argument("--out-dir", default=None)
@@ -69,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
             exec_horizon=args.exec_horizon,
             num_candidates=args.num_candidates,
             cfg_scale=args.cfg_scale,
+            consensus_mode=args.consensus_mode,
             run_hil=(args.mode == "hil"),
         )
         print(json.dumps(summary, indent=2))
