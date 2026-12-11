@@ -197,8 +197,9 @@ def evaluate_dense_checkpoint(
         h_nom=h_exec,
         h_min=h_exec,
         h_max=h_exec,
+        blend_steps=0 if num_candidates <= 1 else 1,
         adaptive_horizon=False,
-        dispersion_adaptive=True,
+        dispersion_adaptive=(num_candidates > 1),
     )
     wire_dtype = "fp16" if codec == "intra_fp16" else "int8"
     ctrl = DenseClosedLoopController(encoder, policy, infer_cfg, cfg_scale=cfg_scale, wire_dtype=wire_dtype)

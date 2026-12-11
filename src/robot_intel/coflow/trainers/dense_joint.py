@@ -499,7 +499,31 @@ def _distill_dense_meanflow(
         opt.zero_grad(set_to_none=True)
         with torch.no_grad(), torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
             cond_t = teacher.encode_observations(lat[n_real:], st[n_real:], training=False)
+            uncond_t = teacher.encode_observations(
+                lat[n_real:],
+                st[n_real:],
+                training=False,
+                drop_visual_mask=torch.ones(batch_size - n_real, device=dev, dtype=torch.bool),
+            )
+            cfg_w = 1.25 if teacher.config.cfg_drop_prob > 0.0 else 1.0
             b_mf = batch_size - n_real
+
+            def _guided_v(
+                x_in: torch.Tensor,
+                t_in: torch.Tensor,
+                c_t: torch.Tensor = cond_t,
+                u_t: torch.Tensor = uncond_t,
+                w: float = cfg_w,
+            ) -> torch.Tensor:
+                if w > 1.0 + 1e-4:
+                    vc, vu = teacher.predict_velocity(
+                        torch.cat([x_in, x_in], dim=0),
+                        torch.cat([t_in, t_in], dim=0),
+                        torch.cat([c_t, u_t], dim=0),
+                    ).float().chunk(2, dim=0)
+                    return vu + w * (vc - vu)
+                return teacher.predict_velocity(x_in, t_in, c_t).float()
+
             dt_v = dt_choices[torch.randint(0, len(dt_choices), (b_mf,), device=dev)]
             t_start = torch.rand(b_mf, device=dev) * (1.0 - dt_v).clamp(min=0.0)
             # Zero t_start on 40% of interval samples for exact 1-NFE coverage
@@ -508,15 +532,15 @@ def _distill_dense_meanflow(
             # Advance to t_start via 1 Midpoint step, then integrate t_start -> t_start + dt via 2 Midpoint steps
             x_cur = x0
             h_s = t_start
-            v1 = teacher.predict_velocity(x_cur, torch.zeros_like(t_start), cond_t).float()
-            vm = teacher.predict_velocity(x_cur + 0.5 * h_s.view(b_mf, 1, 1) * v1, 0.5 * h_s, cond_t).float()
+            v1 = _guided_v(x_cur, torch.zeros_like(t_start))
+            vm = _guided_v(x_cur + 0.5 * h_s.view(b_mf, 1, 1) * v1, 0.5 * h_s)
             x_start = x_cur + h_s.view(b_mf, 1, 1) * vm
             x_end = x_start
             for k in range(2):
                 h_i = dt_v / 2.0
                 tk = t_start + k * h_i
-                v1 = teacher.predict_velocity(x_end, tk, cond_t).float()
-                vm = teacher.predict_velocity(x_end + 0.5 * h_i.view(b_mf, 1, 1) * v1, tk + 0.5 * h_i, cond_t).float()
+                v1 = _guided_v(x_end, tk)
+                vm = _guided_v(x_end + 0.5 * h_i.view(b_mf, 1, 1) * v1, tk + 0.5 * h_i)
                 x_end = x_end + h_i.view(b_mf, 1, 1) * vm
             u_target = (x_end - x_start) / dt_v.view(b_mf, 1, 1).clamp(min=1e-4)
 
@@ -575,7 +599,7 @@ def run_dense_suite_training(
 
     if suite == "pusht":
         imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(load_image_dataset("lerobot/pusht", "observation.image"))
-        grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 4, 0, []
+        grid_side, horizon, h_exec, shift_px, abs_dims = 6, 16, 8, 3, []
         latent_dtype, grad_accum = "int8", 1
     elif suite == "aloha_insertion":
         imgs_u8, states_t, actions_t, ep_ids = _unpack_memmap(
