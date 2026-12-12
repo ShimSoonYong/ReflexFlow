@@ -182,6 +182,9 @@ class CoFlowDenseConfig:
     abs_action_dims: list[int] = field(default_factory=list)  # e.g. [6, 13] grippers kept absolute in delta mode
     history_delta_flow: bool = False
     history_prior_std: float = 0.35
+    use_anchor_flow: bool = False
+    anchor_sigma: float = 0.25
+    anchor_loss_weight: float = 1.5
     cfg_drop_prob: float = 0.10
     kp_noise_std: float = 0.001
     tok_noise_std: float = 0.005
@@ -288,6 +291,24 @@ class CoFlowDensePolicy(nn.Module):
         self.action_out = nn.Linear(d, config.action_dim)
         nn.init.zeros_(self.action_out.weight)
         nn.init.zeros_(self.action_out.bias)
+
+        if config.use_anchor_flow:
+            self.anchor_queries: nn.Parameter | None = nn.Parameter(torch.randn(1, config.horizon, d) * 0.02)
+            dec_l = nn.TransformerDecoderLayer(
+                d_model=d,
+                nhead=config.n_heads,
+                dim_feedforward=min(2048, d * 2),
+                dropout=config.dropout,
+                activation="gelu",
+                batch_first=True,
+                norm_first=True,
+            )
+            self.anchor_decoder: nn.Module | None = nn.TransformerDecoder(dec_l, num_layers=2)
+            self.anchor_out: nn.Linear | None = nn.Linear(d, config.action_dim)
+        else:
+            self.anchor_queries = None
+            self.anchor_decoder = None
+            self.anchor_out = None
 
         self.register_buffer("state_min", torch.tensor(config.state_min or [0.0] * config.state_dim, dtype=torch.float32))
         self.register_buffer("state_max", torch.tensor(config.state_max or [1.0] * config.state_dim, dtype=torch.float32))
@@ -438,8 +459,23 @@ class CoFlowDensePolicy(nn.Module):
         sh, sc = self.final_mod(t_emb).unsqueeze(1).chunk(2, dim=-1)
         return self.action_out(self.final_norm(h) * (1.0 + sc) + sh)
 
-    def _sample_source_x0(self, a1_shape: tuple[int, int, int], states: torch.Tensor, device: torch.device, dtype: torch.dtype, generator: torch.Generator | None = None) -> torch.Tensor:
+    def predict_anchor(self, cond: torch.Tensor) -> torch.Tensor:
+        assert self.anchor_queries is not None and self.anchor_decoder is not None and self.anchor_out is not None
+        q = self.anchor_queries.expand(cond.shape[0], -1, -1).to(dtype=cond.dtype)
+        return self.anchor_out(self.anchor_decoder(q, cond))
+
+    def _sample_source_x0(
+        self,
+        a1_shape: tuple[int, int, int],
+        states: torch.Tensor,
+        device: torch.device,
+        dtype: torch.dtype,
+        generator: torch.Generator | None = None,
+        anchor: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         eps = torch.randn(a1_shape, device=device, dtype=dtype, generator=generator)
+        if anchor is not None:
+            return anchor.to(dtype=dtype) + self.config.anchor_sigma * eps
         if not self.config.history_delta_flow:
             return eps
         if self.config.action_mode == "delta":
@@ -461,7 +497,27 @@ class CoFlowDensePolicy(nn.Module):
         device = actions.device
         tgt_actions = self.raw_to_target_action(actions, states)
         a1 = self.normalize_action(tgt_actions)
-        x0 = self._sample_source_x0(a1.shape, states, device, a1.dtype)
+
+        drop_mask = (
+            (torch.rand(b, device=device) < self.config.cfg_drop_prob)
+            if self.config.cfg_drop_prob > 0.0
+            else None
+        )
+        cond = self.encode_observations(flat_latents, states, training=True, drop_visual_mask=drop_mask)
+
+        anchor_loss = torch.tensor(0.0, device=device, dtype=a1.dtype)
+        anchor_prior: torch.Tensor | None = None
+        if self.config.use_anchor_flow:
+            cond_clean = (
+                self.encode_observations(flat_latents, states, training=True, drop_visual_mask=None)
+                if drop_mask is not None
+                else cond
+            )
+            mu = self.predict_anchor(cond_clean)
+            anchor_loss = F.l1_loss(mu, a1)
+            anchor_prior = mu.detach()
+
+        x0 = self._sample_source_x0(a1.shape, states, device, a1.dtype, anchor=anchor_prior)
 
         if self.config.use_logit_normal:
             u = torch.randn(b, device=device) * self.config.logit_normal_std + self.config.logit_normal_mean
@@ -476,12 +532,6 @@ class CoFlowDensePolicy(nn.Module):
         x_t = (1.0 - t_view) * x0 + t_view * a1
         target_v = a1 - x0
 
-        drop_mask = (
-            (torch.rand(b, device=device) < self.config.cfg_drop_prob)
-            if self.config.cfg_drop_prob > 0.0
-            else None
-        )
-        cond = self.encode_observations(flat_latents, states, training=True, drop_visual_mask=drop_mask)
         pred_v = self.predict_velocity(x_t, t, cond)
 
         decay = float(self.config.action_horizon_decay)
@@ -500,11 +550,12 @@ class CoFlowDensePolicy(nn.Module):
             if (self.config.vel_consistency_weight > 0.0 and self.config.horizon > 1)
             else torch.tensor(0.0, device=device, dtype=pred_v.dtype)
         )
-        total = flow_loss + self.config.vel_consistency_weight * vel_loss
+        total = flow_loss + self.config.vel_consistency_weight * vel_loss + self.config.anchor_loss_weight * anchor_loss
         return total, {
             "loss": float(total.item()),
             "flow_loss": float(flow_loss.item()),
             "vel_loss": float(vel_loss.item()),
+            "anchor_loss": float(anchor_loss.item()),
         }
 
     @torch.inference_mode()
@@ -536,12 +587,14 @@ class CoFlowDensePolicy(nn.Module):
             else None
         )
         states_exp = states.expand(num_candidates, -1, -1)
+        anchor_prior = self.predict_anchor(cond[:1]).expand(num_candidates, -1, -1) if self.config.use_anchor_flow else None
         x = self._sample_source_x0(
             (num_candidates, self.config.horizon, self.config.action_dim),
             states_exp,
             device,
             flat_latents.dtype,
             generator=generator,
+            anchor=anchor_prior,
         )
         dt_val = 1.0 / float(steps)
 

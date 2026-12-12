@@ -236,7 +236,7 @@ def evaluate_dense_metaworld_mt10(
             torch.cuda.reset_peak_memory_stats()
         row = evaluate_policy_on_metaworld_mt10(
             lambda enc=enc, pol=pol, infer_cfg=infer_cfg: DenseClosedLoopController(
-                enc, pol, infer_cfg, cfg_scale=cfg_scale
+                enc, pol, infer_cfg, cfg_scale=cfg_scale, consensus_mode="mean"
             ),
             eval_seed=s,
             episodes_per_task=episodes_per_task,

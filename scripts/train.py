@@ -30,8 +30,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--steps", type=int, default=40_000, help="Primary optimization steps.")
     parser.add_argument("--batch-size", type=int, default=64, help="Training batch size.")
     parser.add_argument("--distill-dinov2", action="store_true", help="Enable offline DINOv2 dense feature distillation.")
+    parser.add_argument("--dino-weight", type=float, default=0.15, help="Initial annealed DINOv2 auxiliary weight.")
     parser.add_argument("--delta-actions", action="store_true", help="Predict chunk-relative delta actions.")
     parser.add_argument("--history-delta-flow", action="store_true", help="Enable history-anchored Delta-Flow prior.")
+    parser.add_argument("--anchor-flow", action="store_true", help="Enable Anchor-Conditioned Residual OT-CFM (AnchorFlow).")
     parser.add_argument("--stage1b-steps", type=int, default=0, help="Stage-1B cached-latent XL convergence steps.")
     parser.add_argument("--resume-stage1b", action="store_true", help="Resume Stage-1B from saved cpu_encoder + ema_checkpoint.")
     parser.add_argument("--meanflow-steps", type=int, default=0, help="Stage-2 FP32 MeanFlow-EX distillation steps.")
@@ -61,8 +63,10 @@ def main(argv: list[str] | None = None) -> int:
             steps=args.steps,
             batch_size=args.batch_size,
             distill_dinov2=args.distill_dinov2,
+            dino_weight=args.dino_weight,
             delta_actions=args.delta_actions,
             history_delta_flow=args.history_delta_flow,
+            anchor_flow=args.anchor_flow,
             stage1b_steps=args.stage1b_steps,
             resume_stage1b=args.resume_stage1b,
             meanflow_steps=args.meanflow_steps,

@@ -188,7 +188,8 @@ def train_dense_coflow(
     lr_encoder: float = 2.0e-4,
     lr_policy: float = 3.0e-4,
     weight_decay: float = 1e-4,
-    dino_weight: float = 0.5,
+    dino_weight: float = 0.15,
+    anneal_dino: bool = True,
     equivariant_pusht_shift_px: int = 0,
     obs_repeat_prob: float = 0.08,
     photometric_noise_std: float = 0.02,
@@ -333,7 +334,16 @@ def train_dense_coflow(
                 pol_loss, _ = policy.compute_loss(flat_q, b_states, b_actions)
 
                 dino_loss = torch.tensor(0.0, device=dev)
-                if teacher_feats is not None and dino_weight > 0.0:
+                if anneal_dino and dino_weight > 0.0:
+                    decay_end = max(1, int(0.35 * steps))
+                    eff_dino_w = (
+                        dino_weight * 0.5 * (1.0 + math.cos(math.pi * float(step) / float(decay_end)))
+                        if step <= decay_end
+                        else 0.0
+                    )
+                else:
+                    eff_dino_w = dino_weight
+                if teacher_feats is not None and eff_dino_w > 0.0:
                     if teacher_dev is not None:
                         t_grid = teacher_dev[o_t].float().reshape(batch_size * t_obs, -1, pol_cfg.token_dim)
                     else:
@@ -349,7 +359,7 @@ def train_dense_coflow(
                     l1_l = F.smooth_l1_loss(s_grid, t_grid)
                     dino_loss = cos_l + 0.5 * l1_l
 
-                total_loss = (pol_loss + dino_weight * dino_loss) / float(grad_accum)
+                total_loss = (pol_loss + eff_dino_w * dino_loss) / float(grad_accum)
 
             total_loss.backward()
             if step % 25 == 0 or step == steps:
@@ -488,9 +498,13 @@ def _train_stage1b_cached_latents(
     states_dev = states_t.to(dev)
     actions_dev = actions_t.to(dev)
 
-    # Zero vision VRAM in Stage-1B -> disable policy grad checkpointing & size batch cleanly (<5.5 GB)
+    # Zero vision VRAM in Stage-1B -> disable policy grad checkpointing & inject latent jitter to prevent memorization
     orig_ckpt = policy.config.use_grad_checkpoint
+    orig_noise = (policy.config.kp_noise_std, policy.config.tok_noise_std, policy.config.state_noise_std)
     policy.config.use_grad_checkpoint = False
+    policy.config.kp_noise_std = max(orig_noise[0], 0.004)
+    policy.config.tok_noise_std = max(orig_noise[1], 0.03)
+    policy.config.state_noise_std = max(orig_noise[2], 0.01)
     if policy.config.horizon > 32:
         batch_size = min(batch_size, 32)
     policy.to(dev).train()
@@ -565,6 +579,7 @@ def _train_stage1b_cached_latents(
             )
 
     policy.config.use_grad_checkpoint = orig_ckpt
+    policy.config.kp_noise_std, policy.config.tok_noise_std, policy.config.state_noise_std = orig_noise
     ema.load_into(policy)
     policy.eval()
     policy.save_pretrained(out_dir / "ema_checkpoint")
@@ -683,7 +698,10 @@ def _distill_dense_meanflow(
             t_start = torch.rand(b_mf, device=dev) * (1.0 - dt_v).clamp(min=0.0)
             # Zero t_start on 40% of interval samples for exact 1-NFE coverage
             t_start = torch.where(torch.rand(b_mf, device=dev) < 0.4, torch.zeros_like(t_start), t_start)
-            x0 = teacher._sample_source_x0((b_mf, horizon, student.config.action_dim), st[n_real:], dev, torch.float32)
+            anchor_t = teacher.predict_anchor(cond_t) if teacher.config.use_anchor_flow else None
+            x0 = teacher._sample_source_x0(
+                (b_mf, horizon, student.config.action_dim), st[n_real:], dev, torch.float32, anchor=anchor_t
+            )
             # Advance to t_start via 1 Midpoint step, then integrate t_start -> t_start + dt via 2 Midpoint steps
             x_cur = x0
             h_s = t_start
@@ -740,8 +758,10 @@ def run_dense_suite_training(
     steps: int = 40_000,
     batch_size: int = 64,
     distill_dinov2: bool = True,
+    dino_weight: float = 0.15,
     delta_actions: bool = False,
     history_delta_flow: bool = False,
+    anchor_flow: bool = False,
     stage1b_steps: int = 0,
     resume_stage1b: bool = False,
     meanflow_steps: int = 0,
@@ -818,6 +838,7 @@ def run_dense_suite_training(
         action_mode="delta" if delta_actions else "absolute",
         abs_action_dims=abs_dims,
         history_delta_flow=history_delta_flow,
+        use_anchor_flow=anchor_flow,
         use_meanflow=True,
     )
 
@@ -875,6 +896,7 @@ def run_dense_suite_training(
             steps=steps,
             batch_size=batch_size,
             grad_accum=grad_accum,
+            dino_weight=dino_weight,
             equivariant_pusht_shift_px=shift_px,
             stage1b_steps=stage1b_steps,
             meanflow_steps=meanflow_steps,

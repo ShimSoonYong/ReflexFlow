@@ -172,3 +172,31 @@ def test_ema_fp32_exact_no_underflow() -> None:
     ema.load_into(mod)
     assert torch.allclose(mod.weight, torch.full_like(mod.weight, 2.0), atol=1e-3)
     assert torch.allclose(mod.scale_buf, torch.tensor([512.0, 496.0]), atol=1e-6)
+
+
+def test_anchor_flow_forward_backward_and_sample() -> None:
+    cfg = CoFlowDenseConfig(
+        num_kp=16,
+        num_tokens=16,
+        token_dim=32,
+        global_dim=32,
+        state_dim=14,
+        action_dim=4,
+        n_obs_steps=2,
+        horizon=16,
+        d_model=128,
+        n_heads=4,
+        n_layers=2,
+        use_anchor_flow=True,
+        anchor_sigma=0.25,
+    )
+    pol = CoFlowDensePolicy(cfg)
+    lat = torch.randn(2, 2, cfg.flat_latent_dim)
+    st = torch.randn(2, 2, 14)
+    act = torch.randn(2, 16, 4)
+    loss, m = pol.compute_loss(lat, st, act)
+    assert torch.isfinite(loss) and m["anchor_loss"] > 0.0
+    loss.backward()
+    pol.eval()
+    c = pol.sample_candidates(lat[:1], st[:1], num_candidates=4, num_steps=2, solver="midpoint", cfg_scale=1.25)
+    assert c.shape == (4, 16, 4) and torch.isfinite(c).all()
