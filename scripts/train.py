@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Policy / visual architecture family.",
     )
     parser.add_argument("--scale", choices=("compact", "base", "xl"), default="xl", help="Model capacity tier.")
+    parser.add_argument("--encoder", choices=("dense_repvit", "resnet18_dense"), default="dense_repvit", help="Host CPU/iGPU compressor backbone.")
     parser.add_argument("--seeds", default="42,100,2026", help="Comma-separated training seeds.")
     parser.add_argument("--steps", type=int, default=40_000, help="Primary optimization steps.")
     parser.add_argument("--batch-size", type=int, default=64, help="Training batch size.")
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         summary = run_dense_suite_training(
             suite=args.suite,
             scale=args.scale,
+            encoder_arch=args.encoder,
             seeds=seeds,
             steps=args.steps,
             batch_size=args.batch_size,

@@ -23,7 +23,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from robot_intel.coflow.compressors.data import load_image_dataset
-from robot_intel.coflow.compressors.dense_repvit import DenseRepViTCPUEncoder, ste_quantize_hybrid_wire
+from robot_intel.coflow.compressors.dense_repvit import (
+    DenseRepViTCPUEncoder,
+    DenseResNet18CPUEncoder,
+    ste_quantize_hybrid_wire,
+)
 from robot_intel.coflow.compressors.deployed import DeployedCPUEncoder
 from robot_intel.coflow.compressors.dinov2_teacher import extract_and_cache_dense_teacher
 from robot_intel.coflow.core.types import CPUCompressorConfig
@@ -219,7 +223,11 @@ def train_dense_coflow(
         states_t, actions_t, ep_ids, pol_cfg.horizon, pol_cfg.action_mode, pol_cfg.abs_action_dims
     )
 
-    encoder = DenseRepViTCPUEncoder(comp_cfg, deploy=False).to(dev)
+    encoder: nn.Module = (
+        DenseResNet18CPUEncoder(comp_cfg, pretrained=True).to(dev)
+        if comp_cfg.arch == "resnet18_dense"
+        else DenseRepViTCPUEncoder(comp_cfg, deploy=False).to(dev)
+    )
     policy = CoFlowDensePolicy(pol_cfg).to(dev)
     policy.set_norm_stats(
         s_min,
@@ -754,6 +762,7 @@ def run_dense_suite_training(
     *,
     suite: str,
     scale: str = "xl",
+    encoder_arch: str = "dense_repvit",
     seeds: list[int] | None = None,
     steps: int = 40_000,
     batch_size: int = 64,
@@ -810,7 +819,7 @@ def run_dense_suite_training(
 
     ih, iw = int(imgs_u8.shape[2]), int(imgs_u8.shape[3])
     comp_cfg = CPUCompressorConfig(
-        arch="dense_repvit",
+        arch=encoder_arch,
         image_size=(ih, iw),
         state_dim=int(states_t.shape[-1]),
         action_dim=int(actions_t.shape[-1]),

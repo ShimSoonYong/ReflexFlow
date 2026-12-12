@@ -100,8 +100,10 @@ def build_compile_config(ov: Any, cfg: OpenVINOExportConfig) -> dict[Any, Any]:
             config[ov.properties.hint.inference_precision()] = ov.Type.bf16
         elif cfg.precision == "fp32":
             config[ov.properties.hint.inference_precision()] = ov.Type.f32
-    elif cfg.device in ("GPU", "NPU"):
+    elif cfg.device.startswith("GPU") or cfg.device == "NPU":
         config[ov.properties.hint.performance_mode()] = ov.properties.hint.PerformanceMode.LATENCY
+        if cfg.precision == "fp16" and cfg.device.startswith("GPU"):
+            config[ov.properties.hint.inference_precision()] = ov.Type.f16
     if cfg.cache_dir:
         cdir = Path(cfg.cache_dir)
         cdir.mkdir(parents=True, exist_ok=True)

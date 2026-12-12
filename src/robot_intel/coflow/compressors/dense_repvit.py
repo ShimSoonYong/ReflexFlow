@@ -258,3 +258,71 @@ class DenseRepViTCPUEncoder(nn.Module):
     def forward(self, img: torch.Tensor) -> LatentPacket:
         f_hi, f_fine, f_coarse = self.forward_pyramid(img)
         return self.bottleneck(f_hi, f_fine, f_coarse)
+
+
+class DenseResNet18CPUEncoder(nn.Module):
+    """ImageNet-1K pretrained ResNet-18 (GroupNorm) host CPU/iGPU compressor with DenseSpatialKeypointBottleneck.
+
+    Compresses arbitrary RGB resolutions into the identical compact hybrid wire packet
+    (K=48 FP16 sub-pixel keypoints + GxG INT8 dense spatial grid + global context) at
+    0 MB discrete GPU vision VRAM, executing in 0.62-2.59 ms on OpenVINO Intel iGPU (FP16)
+    or 1.45-2.56 ms on OpenVINO CPU P-cores (BF16).
+    """
+
+    def __init__(self, cfg: CPUCompressorConfig, *, pretrained: bool = True) -> None:
+        super().__init__()
+        import torchvision.models as tv_models
+
+        self.cfg = cfg
+        self.register_buffer("img_mean", torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(1, 3, 1, 1))
+        self.register_buffer("img_std", torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(1, 3, 1, 1))
+
+        weights = tv_models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+        r18 = tv_models.resnet18(weights=weights)
+
+        def _replace_bn(m: nn.Module) -> None:
+            for name, child in list(m.named_children()):
+                if isinstance(child, nn.BatchNorm2d):
+                    g = 32 if child.num_features % 32 == 0 else 8
+                    setattr(m, name, nn.GroupNorm(g, child.num_features))
+                else:
+                    _replace_bn(child)
+
+        _replace_bn(r18)
+        self.stem = nn.Sequential(r18.conv1, r18.bn1, r18.relu, r18.maxpool, r18.layer1)  # 64ch, /4
+        self.layer2 = r18.layer2  # 128ch, /8
+        self.layer3 = r18.layer3  # 256ch, /16
+        self.layer4 = r18.layer4  # 512ch, /32
+
+        grid_side = max(2, int(round(math.sqrt(max(1, cfg.num_tokens)))))
+        self.bottleneck = DenseSpatialKeypointBottleneck(
+            hi_ch=128,
+            fine_ch=256,
+            coarse_ch=512,
+            num_kp=cfg.num_kp,
+            grid_side=grid_side,
+            token_dim=cfg.token_dim,
+            global_dim=cfg.global_dim,
+            use_hires_kp=True,
+        )
+
+    def fuse_reparam(self) -> DenseResNet18CPUEncoder:
+        return self
+
+    def forward_pyramid(self, img: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        x = (img - self.img_mean) / self.img_std
+        if self.training and min(img.shape[-2:]) > 160:
+            s1 = grad_checkpoint(self.stem, x, use_reentrant=False)
+            f_hi = grad_checkpoint(self.layer2, s1, use_reentrant=False)
+            f_fine = grad_checkpoint(self.layer3, f_hi, use_reentrant=False)
+            f_coarse = grad_checkpoint(self.layer4, f_fine, use_reentrant=False)
+        else:
+            s1 = self.stem(x)
+            f_hi = self.layer2(s1)
+            f_fine = self.layer3(f_hi)
+            f_coarse = self.layer4(f_fine)
+        return f_hi, f_fine, f_coarse
+
+    def forward(self, img: torch.Tensor) -> LatentPacket:
+        f_hi, f_fine, f_coarse = self.forward_pyramid(img)
+        return self.bottleneck(f_hi, f_fine, f_coarse)

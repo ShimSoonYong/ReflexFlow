@@ -165,7 +165,7 @@ def _build_runtime_encoder(enc_dir: Path, runtime: str, cache_dir: Path) -> Any:
         "ov_cpu_fp32": ("CPU", "fp32"),
         "ov_cpu_bf16": ("CPU", "bf16"),
         "ov_cpu_int8": ("CPU", "int8"),
-        "ov_igpu": ("GPU.0", "int8"),
+        "ov_igpu": ("GPU.0", "fp16"),
         "ov_npu": ("NPU", "int8"),
         "full_ov": ("CPU", "bf16"),
     }

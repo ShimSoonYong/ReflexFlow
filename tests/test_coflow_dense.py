@@ -200,3 +200,14 @@ def test_anchor_flow_forward_backward_and_sample() -> None:
     pol.eval()
     c = pol.sample_candidates(lat[:1], st[:1], num_candidates=4, num_steps=2, solver="midpoint", cfg_scale=1.25)
     assert c.shape == (4, 16, 4) and torch.isfinite(c).all()
+
+
+def test_dense_resnet18_encoder_contract() -> None:
+    from robot_intel.coflow.compressors.dense_repvit import DenseResNet18CPUEncoder
+
+    cfg = CPUCompressorConfig(arch="resnet18_dense", image_size=(128, 128), num_kp=48, num_tokens=36, token_dim=48, global_dim=64)
+    enc = DenseResNet18CPUEncoder(cfg, pretrained=False).eval()
+    pkt = enc(torch.rand(2, 3, 128, 128))
+    assert pkt.kp_xy.shape == (2, 48, 2)
+    assert pkt.feat_tokens.shape == (2, 36, 48)
+    assert pkt.global_vec.shape == (2, 64)
