@@ -1,0 +1,2442 @@
+{
+  "suite": "metaworld_mt10",
+  "arch": "vqbet",
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
+  "n_episodes": 300,
+  "success_rate": 0.62,
+  "success_rate_std": 0.029439202887759516,
+  "mean_max_reward": 6.368153666666667,
+  "peak_train_vram_gb": 2.117,
+  "peak_gpu_vram_mb": 320.82,
+  "params_m": 16.26,
+  "telemetry": {
+    "e2e_mean_ms": 2.521,
+    "e2e_p95_ms": 12.194,
+    "control_hz": 401.91
+  },
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "task": "reach-v3",
+      "seed": 420050,
+      "success": false,
+      "max_reward": 9.6726,
+      "steps": 180
+    },
+    {
+      "episode_idx": 1,
+      "task": "reach-v3",
+      "seed": 420051,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 31
+    },
+    {
+      "episode_idx": 2,
+      "task": "reach-v3",
+      "seed": 420052,
+      "success": false,
+      "max_reward": 7.3243,
+      "steps": 180
+    },
+    {
+      "episode_idx": 3,
+      "task": "reach-v3",
+      "seed": 420053,
+      "success": false,
+      "max_reward": 9.5333,
+      "steps": 180
+    },
+    {
+      "episode_idx": 4,
+      "task": "reach-v3",
+      "seed": 420054,
+      "success": false,
+      "max_reward": 5.088,
+      "steps": 180
+    },
+    {
+      "episode_idx": 5,
+      "task": "reach-v3",
+      "seed": 420055,
+      "success": false,
+      "max_reward": 9.9901,
+      "steps": 180
+    },
+    {
+      "episode_idx": 6,
+      "task": "reach-v3",
+      "seed": 420056,
+      "success": false,
+      "max_reward": 9.5333,
+      "steps": 180
+    },
+    {
+      "episode_idx": 7,
+      "task": "reach-v3",
+      "seed": 420057,
+      "success": false,
+      "max_reward": 9.8989,
+      "steps": 180
+    },
+    {
+      "episode_idx": 8,
+      "task": "reach-v3",
+      "seed": 420058,
+      "success": false,
+      "max_reward": 9.8213,
+      "steps": 180
+    },
+    {
+      "episode_idx": 9,
+      "task": "reach-v3",
+      "seed": 420059,
+      "success": false,
+      "max_reward": 7.3243,
+      "steps": 180
+    },
+    {
+      "episode_idx": 10,
+      "task": "push-v3",
+      "seed": 420150,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 61
+    },
+    {
+      "episode_idx": 11,
+      "task": "push-v3",
+      "seed": 420151,
+      "success": false,
+      "max_reward": 0.7441,
+      "steps": 180
+    },
+    {
+      "episode_idx": 12,
+      "task": "push-v3",
+      "seed": 420152,
+      "success": false,
+      "max_reward": 0.1044,
+      "steps": 180
+    },
+    {
+      "episode_idx": 13,
+      "task": "push-v3",
+      "seed": 420153,
+      "success": false,
+      "max_reward": 0.659,
+      "steps": 180
+    },
+    {
+      "episode_idx": 14,
+      "task": "push-v3",
+      "seed": 420154,
+      "success": false,
+      "max_reward": 0.659,
+      "steps": 180
+    },
+    {
+      "episode_idx": 15,
+      "task": "push-v3",
+      "seed": 420155,
+      "success": false,
+      "max_reward": 5.2363,
+      "steps": 180
+    },
+    {
+      "episode_idx": 16,
+      "task": "push-v3",
+      "seed": 420156,
+      "success": false,
+      "max_reward": 0.659,
+      "steps": 180
+    },
+    {
+      "episode_idx": 17,
+      "task": "push-v3",
+      "seed": 420157,
+      "success": false,
+      "max_reward": 0.1004,
+      "steps": 180
+    },
+    {
+      "episode_idx": 18,
+      "task": "push-v3",
+      "seed": 420158,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 61
+    },
+    {
+      "episode_idx": 19,
+      "task": "push-v3",
+      "seed": 420159,
+      "success": false,
+      "max_reward": 0.8346,
+      "steps": 180
+    },
+    {
+      "episode_idx": 20,
+      "task": "pick-place-v3",
+      "seed": 420250,
+      "success": false,
+      "max_reward": 0.1313,
+      "steps": 180
+    },
+    {
+      "episode_idx": 21,
+      "task": "pick-place-v3",
+      "seed": 420251,
+      "success": false,
+      "max_reward": 6.5106,
+      "steps": 180
+    },
+    {
+      "episode_idx": 22,
+      "task": "pick-place-v3",
+      "seed": 420252,
+      "success": false,
+      "max_reward": 0.0481,
+      "steps": 180
+    },
+    {
+      "episode_idx": 23,
+      "task": "pick-place-v3",
+      "seed": 420253,
+      "success": false,
+      "max_reward": 0.1238,
+      "steps": 180
+    },
+    {
+      "episode_idx": 24,
+      "task": "pick-place-v3",
+      "seed": 420254,
+      "success": false,
+      "max_reward": 0.0709,
+      "steps": 180
+    },
+    {
+      "episode_idx": 25,
+      "task": "pick-place-v3",
+      "seed": 420255,
+      "success": false,
+      "max_reward": 0.1365,
+      "steps": 180
+    },
+    {
+      "episode_idx": 26,
+      "task": "pick-place-v3",
+      "seed": 420256,
+      "success": false,
+      "max_reward": 5.0177,
+      "steps": 180
+    },
+    {
+      "episode_idx": 27,
+      "task": "pick-place-v3",
+      "seed": 420257,
+      "success": false,
+      "max_reward": 0.0586,
+      "steps": 180
+    },
+    {
+      "episode_idx": 28,
+      "task": "pick-place-v3",
+      "seed": 420258,
+      "success": false,
+      "max_reward": 0.0537,
+      "steps": 180
+    },
+    {
+      "episode_idx": 29,
+      "task": "pick-place-v3",
+      "seed": 420259,
+      "success": false,
+      "max_reward": 5.9612,
+      "steps": 180
+    },
+    {
+      "episode_idx": 30,
+      "task": "door-open-v3",
+      "seed": 420350,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 102
+    },
+    {
+      "episode_idx": 31,
+      "task": "door-open-v3",
+      "seed": 420351,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 76
+    },
+    {
+      "episode_idx": 32,
+      "task": "door-open-v3",
+      "seed": 420352,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 91
+    },
+    {
+      "episode_idx": 33,
+      "task": "door-open-v3",
+      "seed": 420353,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 34,
+      "task": "door-open-v3",
+      "seed": 420354,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 35,
+      "task": "door-open-v3",
+      "seed": 420355,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 36,
+      "task": "door-open-v3",
+      "seed": 420356,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 37,
+      "task": "door-open-v3",
+      "seed": 420357,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 84
+    },
+    {
+      "episode_idx": 38,
+      "task": "door-open-v3",
+      "seed": 420358,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 102
+    },
+    {
+      "episode_idx": 39,
+      "task": "door-open-v3",
+      "seed": 420359,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 86
+    },
+    {
+      "episode_idx": 40,
+      "task": "drawer-open-v3",
+      "seed": 420450,
+      "success": true,
+      "max_reward": 8.7959,
+      "steps": 103
+    },
+    {
+      "episode_idx": 41,
+      "task": "drawer-open-v3",
+      "seed": 420451,
+      "success": true,
+      "max_reward": 8.4835,
+      "steps": 91
+    },
+    {
+      "episode_idx": 42,
+      "task": "drawer-open-v3",
+      "seed": 420452,
+      "success": true,
+      "max_reward": 9.2509,
+      "steps": 86
+    },
+    {
+      "episode_idx": 43,
+      "task": "drawer-open-v3",
+      "seed": 420453,
+      "success": true,
+      "max_reward": 8.6594,
+      "steps": 85
+    },
+    {
+      "episode_idx": 44,
+      "task": "drawer-open-v3",
+      "seed": 420454,
+      "success": true,
+      "max_reward": 8.5233,
+      "steps": 88
+    },
+    {
+      "episode_idx": 45,
+      "task": "drawer-open-v3",
+      "seed": 420455,
+      "success": true,
+      "max_reward": 8.7482,
+      "steps": 94
+    },
+    {
+      "episode_idx": 46,
+      "task": "drawer-open-v3",
+      "seed": 420456,
+      "success": true,
+      "max_reward": 8.9929,
+      "steps": 100
+    },
+    {
+      "episode_idx": 47,
+      "task": "drawer-open-v3",
+      "seed": 420457,
+      "success": true,
+      "max_reward": 8.416,
+      "steps": 92
+    },
+    {
+      "episode_idx": 48,
+      "task": "drawer-open-v3",
+      "seed": 420458,
+      "success": false,
+      "max_reward": 3.2749,
+      "steps": 180
+    },
+    {
+      "episode_idx": 49,
+      "task": "drawer-open-v3",
+      "seed": 420459,
+      "success": true,
+      "max_reward": 8.7959,
+      "steps": 103
+    },
+    {
+      "episode_idx": 50,
+      "task": "drawer-close-v3",
+      "seed": 420550,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 82
+    },
+    {
+      "episode_idx": 51,
+      "task": "drawer-close-v3",
+      "seed": 420551,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 77
+    },
+    {
+      "episode_idx": 52,
+      "task": "drawer-close-v3",
+      "seed": 420552,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 53,
+      "task": "drawer-close-v3",
+      "seed": 420553,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 83
+    },
+    {
+      "episode_idx": 54,
+      "task": "drawer-close-v3",
+      "seed": 420554,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 55,
+      "task": "drawer-close-v3",
+      "seed": 420555,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 77
+    },
+    {
+      "episode_idx": 56,
+      "task": "drawer-close-v3",
+      "seed": 420556,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 77
+    },
+    {
+      "episode_idx": 57,
+      "task": "drawer-close-v3",
+      "seed": 420557,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 58,
+      "task": "drawer-close-v3",
+      "seed": 420558,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 59,
+      "task": "drawer-close-v3",
+      "seed": 420559,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 60,
+      "task": "button-press-topdown-v3",
+      "seed": 420650,
+      "success": true,
+      "max_reward": 3.3941,
+      "steps": 74
+    },
+    {
+      "episode_idx": 61,
+      "task": "button-press-topdown-v3",
+      "seed": 420651,
+      "success": true,
+      "max_reward": 7.3064,
+      "steps": 60
+    },
+    {
+      "episode_idx": 62,
+      "task": "button-press-topdown-v3",
+      "seed": 420652,
+      "success": true,
+      "max_reward": 3.3665,
+      "steps": 77
+    },
+    {
+      "episode_idx": 63,
+      "task": "button-press-topdown-v3",
+      "seed": 420653,
+      "success": true,
+      "max_reward": 3.4751,
+      "steps": 67
+    },
+    {
+      "episode_idx": 64,
+      "task": "button-press-topdown-v3",
+      "seed": 420654,
+      "success": true,
+      "max_reward": 4.661,
+      "steps": 72
+    },
+    {
+      "episode_idx": 65,
+      "task": "button-press-topdown-v3",
+      "seed": 420655,
+      "success": true,
+      "max_reward": 3.446,
+      "steps": 57
+    },
+    {
+      "episode_idx": 66,
+      "task": "button-press-topdown-v3",
+      "seed": 420656,
+      "success": true,
+      "max_reward": 7.3064,
+      "steps": 60
+    },
+    {
+      "episode_idx": 67,
+      "task": "button-press-topdown-v3",
+      "seed": 420657,
+      "success": false,
+      "max_reward": 3.2643,
+      "steps": 180
+    },
+    {
+      "episode_idx": 68,
+      "task": "button-press-topdown-v3",
+      "seed": 420658,
+      "success": true,
+      "max_reward": 4.661,
+      "steps": 72
+    },
+    {
+      "episode_idx": 69,
+      "task": "button-press-topdown-v3",
+      "seed": 420659,
+      "success": false,
+      "max_reward": 3.2643,
+      "steps": 180
+    },
+    {
+      "episode_idx": 70,
+      "task": "peg-insert-side-v3",
+      "seed": 420750,
+      "success": false,
+      "max_reward": 6.3133,
+      "steps": 180
+    },
+    {
+      "episode_idx": 71,
+      "task": "peg-insert-side-v3",
+      "seed": 420751,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 89
+    },
+    {
+      "episode_idx": 72,
+      "task": "peg-insert-side-v3",
+      "seed": 420752,
+      "success": false,
+      "max_reward": 1.9472,
+      "steps": 180
+    },
+    {
+      "episode_idx": 73,
+      "task": "peg-insert-side-v3",
+      "seed": 420753,
+      "success": false,
+      "max_reward": 0.1023,
+      "steps": 180
+    },
+    {
+      "episode_idx": 74,
+      "task": "peg-insert-side-v3",
+      "seed": 420754,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 62
+    },
+    {
+      "episode_idx": 75,
+      "task": "peg-insert-side-v3",
+      "seed": 420755,
+      "success": false,
+      "max_reward": 5.9562,
+      "steps": 180
+    },
+    {
+      "episode_idx": 76,
+      "task": "peg-insert-side-v3",
+      "seed": 420756,
+      "success": false,
+      "max_reward": 0.0892,
+      "steps": 180
+    },
+    {
+      "episode_idx": 77,
+      "task": "peg-insert-side-v3",
+      "seed": 420757,
+      "success": false,
+      "max_reward": 0.0389,
+      "steps": 180
+    },
+    {
+      "episode_idx": 78,
+      "task": "peg-insert-side-v3",
+      "seed": 420758,
+      "success": false,
+      "max_reward": 0.0995,
+      "steps": 180
+    },
+    {
+      "episode_idx": 79,
+      "task": "peg-insert-side-v3",
+      "seed": 420759,
+      "success": false,
+      "max_reward": 0.0637,
+      "steps": 180
+    },
+    {
+      "episode_idx": 80,
+      "task": "window-open-v3",
+      "seed": 420850,
+      "success": false,
+      "max_reward": 0.612,
+      "steps": 180
+    },
+    {
+      "episode_idx": 81,
+      "task": "window-open-v3",
+      "seed": 420851,
+      "success": true,
+      "max_reward": 5.2322,
+      "steps": 93
+    },
+    {
+      "episode_idx": 82,
+      "task": "window-open-v3",
+      "seed": 420852,
+      "success": false,
+      "max_reward": 0.6273,
+      "steps": 180
+    },
+    {
+      "episode_idx": 83,
+      "task": "window-open-v3",
+      "seed": 420853,
+      "success": true,
+      "max_reward": 5.6358,
+      "steps": 92
+    },
+    {
+      "episode_idx": 84,
+      "task": "window-open-v3",
+      "seed": 420854,
+      "success": true,
+      "max_reward": 3.1105,
+      "steps": 80
+    },
+    {
+      "episode_idx": 85,
+      "task": "window-open-v3",
+      "seed": 420855,
+      "success": false,
+      "max_reward": 0.5915,
+      "steps": 180
+    },
+    {
+      "episode_idx": 86,
+      "task": "window-open-v3",
+      "seed": 420856,
+      "success": true,
+      "max_reward": 4.3801,
+      "steps": 91
+    },
+    {
+      "episode_idx": 87,
+      "task": "window-open-v3",
+      "seed": 420857,
+      "success": true,
+      "max_reward": 5.3013,
+      "steps": 89
+    },
+    {
+      "episode_idx": 88,
+      "task": "window-open-v3",
+      "seed": 420858,
+      "success": true,
+      "max_reward": 5.6224,
+      "steps": 136
+    },
+    {
+      "episode_idx": 89,
+      "task": "window-open-v3",
+      "seed": 420859,
+      "success": false,
+      "max_reward": 0.5956,
+      "steps": 180
+    },
+    {
+      "episode_idx": 90,
+      "task": "window-close-v3",
+      "seed": 420950,
+      "success": true,
+      "max_reward": 8.3474,
+      "steps": 80
+    },
+    {
+      "episode_idx": 91,
+      "task": "window-close-v3",
+      "seed": 420951,
+      "success": true,
+      "max_reward": 8.2654,
+      "steps": 80
+    },
+    {
+      "episode_idx": 92,
+      "task": "window-close-v3",
+      "seed": 420952,
+      "success": true,
+      "max_reward": 8.051,
+      "steps": 80
+    },
+    {
+      "episode_idx": 93,
+      "task": "window-close-v3",
+      "seed": 420953,
+      "success": true,
+      "max_reward": 7.7123,
+      "steps": 75
+    },
+    {
+      "episode_idx": 94,
+      "task": "window-close-v3",
+      "seed": 420954,
+      "success": true,
+      "max_reward": 8.5371,
+      "steps": 85
+    },
+    {
+      "episode_idx": 95,
+      "task": "window-close-v3",
+      "seed": 420955,
+      "success": true,
+      "max_reward": 8.6598,
+      "steps": 86
+    },
+    {
+      "episode_idx": 96,
+      "task": "window-close-v3",
+      "seed": 420956,
+      "success": true,
+      "max_reward": 8.051,
+      "steps": 80
+    },
+    {
+      "episode_idx": 97,
+      "task": "window-close-v3",
+      "seed": 420957,
+      "success": true,
+      "max_reward": 8.3518,
+      "steps": 80
+    },
+    {
+      "episode_idx": 98,
+      "task": "window-close-v3",
+      "seed": 420958,
+      "success": true,
+      "max_reward": 8.3474,
+      "steps": 80
+    },
+    {
+      "episode_idx": 99,
+      "task": "window-close-v3",
+      "seed": 420959,
+      "success": true,
+      "max_reward": 8.0822,
+      "steps": 79
+    },
+    {
+      "episode_idx": 0,
+      "task": "reach-v3",
+      "seed": 1000050,
+      "success": false,
+      "max_reward": 9.9769,
+      "steps": 180
+    },
+    {
+      "episode_idx": 1,
+      "task": "reach-v3",
+      "seed": 1000051,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 61
+    },
+    {
+      "episode_idx": 2,
+      "task": "reach-v3",
+      "seed": 1000052,
+      "success": false,
+      "max_reward": 6.7643,
+      "steps": 180
+    },
+    {
+      "episode_idx": 3,
+      "task": "reach-v3",
+      "seed": 1000053,
+      "success": false,
+      "max_reward": 7.5087,
+      "steps": 180
+    },
+    {
+      "episode_idx": 4,
+      "task": "reach-v3",
+      "seed": 1000054,
+      "success": false,
+      "max_reward": 9.9954,
+      "steps": 180
+    },
+    {
+      "episode_idx": 5,
+      "task": "reach-v3",
+      "seed": 1000055,
+      "success": false,
+      "max_reward": 7.9478,
+      "steps": 180
+    },
+    {
+      "episode_idx": 6,
+      "task": "reach-v3",
+      "seed": 1000056,
+      "success": false,
+      "max_reward": 5.4958,
+      "steps": 180
+    },
+    {
+      "episode_idx": 7,
+      "task": "reach-v3",
+      "seed": 1000057,
+      "success": false,
+      "max_reward": 6.7643,
+      "steps": 180
+    },
+    {
+      "episode_idx": 8,
+      "task": "reach-v3",
+      "seed": 1000058,
+      "success": false,
+      "max_reward": 8.8491,
+      "steps": 180
+    },
+    {
+      "episode_idx": 9,
+      "task": "reach-v3",
+      "seed": 1000059,
+      "success": false,
+      "max_reward": 4.763,
+      "steps": 180
+    },
+    {
+      "episode_idx": 10,
+      "task": "push-v3",
+      "seed": 1000150,
+      "success": false,
+      "max_reward": 0.7856,
+      "steps": 180
+    },
+    {
+      "episode_idx": 11,
+      "task": "push-v3",
+      "seed": 1000151,
+      "success": false,
+      "max_reward": 0.1046,
+      "steps": 180
+    },
+    {
+      "episode_idx": 12,
+      "task": "push-v3",
+      "seed": 1000152,
+      "success": false,
+      "max_reward": 0.7921,
+      "steps": 180
+    },
+    {
+      "episode_idx": 13,
+      "task": "push-v3",
+      "seed": 1000153,
+      "success": false,
+      "max_reward": 0.7914,
+      "steps": 180
+    },
+    {
+      "episode_idx": 14,
+      "task": "push-v3",
+      "seed": 1000154,
+      "success": false,
+      "max_reward": 0.1001,
+      "steps": 180
+    },
+    {
+      "episode_idx": 15,
+      "task": "push-v3",
+      "seed": 1000155,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 70
+    },
+    {
+      "episode_idx": 16,
+      "task": "push-v3",
+      "seed": 1000156,
+      "success": false,
+      "max_reward": 0.1087,
+      "steps": 180
+    },
+    {
+      "episode_idx": 17,
+      "task": "push-v3",
+      "seed": 1000157,
+      "success": false,
+      "max_reward": 0.7292,
+      "steps": 180
+    },
+    {
+      "episode_idx": 18,
+      "task": "push-v3",
+      "seed": 1000158,
+      "success": false,
+      "max_reward": 0.6885,
+      "steps": 180
+    },
+    {
+      "episode_idx": 19,
+      "task": "push-v3",
+      "seed": 1000159,
+      "success": false,
+      "max_reward": 0.0858,
+      "steps": 180
+    },
+    {
+      "episode_idx": 20,
+      "task": "pick-place-v3",
+      "seed": 1000250,
+      "success": false,
+      "max_reward": 4.4008,
+      "steps": 180
+    },
+    {
+      "episode_idx": 21,
+      "task": "pick-place-v3",
+      "seed": 1000251,
+      "success": false,
+      "max_reward": 0.1216,
+      "steps": 180
+    },
+    {
+      "episode_idx": 22,
+      "task": "pick-place-v3",
+      "seed": 1000252,
+      "success": false,
+      "max_reward": 0.0553,
+      "steps": 180
+    },
+    {
+      "episode_idx": 23,
+      "task": "pick-place-v3",
+      "seed": 1000253,
+      "success": false,
+      "max_reward": 0.0816,
+      "steps": 180
+    },
+    {
+      "episode_idx": 24,
+      "task": "pick-place-v3",
+      "seed": 1000254,
+      "success": false,
+      "max_reward": 0.1795,
+      "steps": 180
+    },
+    {
+      "episode_idx": 25,
+      "task": "pick-place-v3",
+      "seed": 1000255,
+      "success": false,
+      "max_reward": 0.0396,
+      "steps": 180
+    },
+    {
+      "episode_idx": 26,
+      "task": "pick-place-v3",
+      "seed": 1000256,
+      "success": true,
+      "max_reward": 6.8425,
+      "steps": 50
+    },
+    {
+      "episode_idx": 27,
+      "task": "pick-place-v3",
+      "seed": 1000257,
+      "success": false,
+      "max_reward": 0.0533,
+      "steps": 180
+    },
+    {
+      "episode_idx": 28,
+      "task": "pick-place-v3",
+      "seed": 1000258,
+      "success": false,
+      "max_reward": 0.0396,
+      "steps": 180
+    },
+    {
+      "episode_idx": 29,
+      "task": "pick-place-v3",
+      "seed": 1000259,
+      "success": false,
+      "max_reward": 0.0563,
+      "steps": 180
+    },
+    {
+      "episode_idx": 30,
+      "task": "door-open-v3",
+      "seed": 1000350,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 31,
+      "task": "door-open-v3",
+      "seed": 1000351,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 77
+    },
+    {
+      "episode_idx": 32,
+      "task": "door-open-v3",
+      "seed": 1000352,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 75
+    },
+    {
+      "episode_idx": 33,
+      "task": "door-open-v3",
+      "seed": 1000353,
+      "success": false,
+      "max_reward": 7.4529,
+      "steps": 180
+    },
+    {
+      "episode_idx": 34,
+      "task": "door-open-v3",
+      "seed": 1000354,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 35,
+      "task": "door-open-v3",
+      "seed": 1000355,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 36,
+      "task": "door-open-v3",
+      "seed": 1000356,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 88
+    },
+    {
+      "episode_idx": 37,
+      "task": "door-open-v3",
+      "seed": 1000357,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 75
+    },
+    {
+      "episode_idx": 38,
+      "task": "door-open-v3",
+      "seed": 1000358,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 39,
+      "task": "door-open-v3",
+      "seed": 1000359,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 104
+    },
+    {
+      "episode_idx": 40,
+      "task": "drawer-open-v3",
+      "seed": 1000450,
+      "success": true,
+      "max_reward": 8.9207,
+      "steps": 90
+    },
+    {
+      "episode_idx": 41,
+      "task": "drawer-open-v3",
+      "seed": 1000451,
+      "success": true,
+      "max_reward": 9.0733,
+      "steps": 93
+    },
+    {
+      "episode_idx": 42,
+      "task": "drawer-open-v3",
+      "seed": 1000452,
+      "success": true,
+      "max_reward": 8.9543,
+      "steps": 86
+    },
+    {
+      "episode_idx": 43,
+      "task": "drawer-open-v3",
+      "seed": 1000453,
+      "success": true,
+      "max_reward": 9.2359,
+      "steps": 139
+    },
+    {
+      "episode_idx": 44,
+      "task": "drawer-open-v3",
+      "seed": 1000454,
+      "success": true,
+      "max_reward": 8.9327,
+      "steps": 91
+    },
+    {
+      "episode_idx": 45,
+      "task": "drawer-open-v3",
+      "seed": 1000455,
+      "success": true,
+      "max_reward": 9.0,
+      "steps": 91
+    },
+    {
+      "episode_idx": 46,
+      "task": "drawer-open-v3",
+      "seed": 1000456,
+      "success": true,
+      "max_reward": 8.4865,
+      "steps": 86
+    },
+    {
+      "episode_idx": 47,
+      "task": "drawer-open-v3",
+      "seed": 1000457,
+      "success": true,
+      "max_reward": 9.0138,
+      "steps": 91
+    },
+    {
+      "episode_idx": 48,
+      "task": "drawer-open-v3",
+      "seed": 1000458,
+      "success": true,
+      "max_reward": 8.9665,
+      "steps": 91
+    },
+    {
+      "episode_idx": 49,
+      "task": "drawer-open-v3",
+      "seed": 1000459,
+      "success": true,
+      "max_reward": 8.2675,
+      "steps": 95
+    },
+    {
+      "episode_idx": 50,
+      "task": "drawer-close-v3",
+      "seed": 1000550,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 51,
+      "task": "drawer-close-v3",
+      "seed": 1000551,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 76
+    },
+    {
+      "episode_idx": 52,
+      "task": "drawer-close-v3",
+      "seed": 1000552,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 53,
+      "task": "drawer-close-v3",
+      "seed": 1000553,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 54,
+      "task": "drawer-close-v3",
+      "seed": 1000554,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 82
+    },
+    {
+      "episode_idx": 55,
+      "task": "drawer-close-v3",
+      "seed": 1000555,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 56,
+      "task": "drawer-close-v3",
+      "seed": 1000556,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 57,
+      "task": "drawer-close-v3",
+      "seed": 1000557,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 82
+    },
+    {
+      "episode_idx": 58,
+      "task": "drawer-close-v3",
+      "seed": 1000558,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 76
+    },
+    {
+      "episode_idx": 59,
+      "task": "drawer-close-v3",
+      "seed": 1000559,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 60,
+      "task": "button-press-topdown-v3",
+      "seed": 1000650,
+      "success": true,
+      "max_reward": 7.3163,
+      "steps": 71
+    },
+    {
+      "episode_idx": 61,
+      "task": "button-press-topdown-v3",
+      "seed": 1000651,
+      "success": true,
+      "max_reward": 7.385,
+      "steps": 67
+    },
+    {
+      "episode_idx": 62,
+      "task": "button-press-topdown-v3",
+      "seed": 1000652,
+      "success": true,
+      "max_reward": 7.4083,
+      "steps": 68
+    },
+    {
+      "episode_idx": 63,
+      "task": "button-press-topdown-v3",
+      "seed": 1000653,
+      "success": true,
+      "max_reward": 4.693,
+      "steps": 67
+    },
+    {
+      "episode_idx": 64,
+      "task": "button-press-topdown-v3",
+      "seed": 1000654,
+      "success": true,
+      "max_reward": 7.3248,
+      "steps": 60
+    },
+    {
+      "episode_idx": 65,
+      "task": "button-press-topdown-v3",
+      "seed": 1000655,
+      "success": true,
+      "max_reward": 7.3163,
+      "steps": 71
+    },
+    {
+      "episode_idx": 66,
+      "task": "button-press-topdown-v3",
+      "seed": 1000656,
+      "success": true,
+      "max_reward": 7.3179,
+      "steps": 64
+    },
+    {
+      "episode_idx": 67,
+      "task": "button-press-topdown-v3",
+      "seed": 1000657,
+      "success": true,
+      "max_reward": 7.2464,
+      "steps": 68
+    },
+    {
+      "episode_idx": 68,
+      "task": "button-press-topdown-v3",
+      "seed": 1000658,
+      "success": true,
+      "max_reward": 7.362,
+      "steps": 67
+    },
+    {
+      "episode_idx": 69,
+      "task": "button-press-topdown-v3",
+      "seed": 1000659,
+      "success": true,
+      "max_reward": 7.1886,
+      "steps": 69
+    },
+    {
+      "episode_idx": 70,
+      "task": "peg-insert-side-v3",
+      "seed": 1000750,
+      "success": false,
+      "max_reward": 0.0451,
+      "steps": 180
+    },
+    {
+      "episode_idx": 71,
+      "task": "peg-insert-side-v3",
+      "seed": 1000751,
+      "success": false,
+      "max_reward": 0.0707,
+      "steps": 180
+    },
+    {
+      "episode_idx": 72,
+      "task": "peg-insert-side-v3",
+      "seed": 1000752,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 90
+    },
+    {
+      "episode_idx": 73,
+      "task": "peg-insert-side-v3",
+      "seed": 1000753,
+      "success": false,
+      "max_reward": 6.6965,
+      "steps": 180
+    },
+    {
+      "episode_idx": 74,
+      "task": "peg-insert-side-v3",
+      "seed": 1000754,
+      "success": false,
+      "max_reward": 0.0702,
+      "steps": 180
+    },
+    {
+      "episode_idx": 75,
+      "task": "peg-insert-side-v3",
+      "seed": 1000755,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 90
+    },
+    {
+      "episode_idx": 76,
+      "task": "peg-insert-side-v3",
+      "seed": 1000756,
+      "success": false,
+      "max_reward": 6.2311,
+      "steps": 180
+    },
+    {
+      "episode_idx": 77,
+      "task": "peg-insert-side-v3",
+      "seed": 1000757,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 73
+    },
+    {
+      "episode_idx": 78,
+      "task": "peg-insert-side-v3",
+      "seed": 1000758,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 91
+    },
+    {
+      "episode_idx": 79,
+      "task": "peg-insert-side-v3",
+      "seed": 1000759,
+      "success": false,
+      "max_reward": 6.6965,
+      "steps": 180
+    },
+    {
+      "episode_idx": 80,
+      "task": "window-open-v3",
+      "seed": 1000850,
+      "success": true,
+      "max_reward": 4.4796,
+      "steps": 98
+    },
+    {
+      "episode_idx": 81,
+      "task": "window-open-v3",
+      "seed": 1000851,
+      "success": false,
+      "max_reward": 0.6278,
+      "steps": 180
+    },
+    {
+      "episode_idx": 82,
+      "task": "window-open-v3",
+      "seed": 1000852,
+      "success": true,
+      "max_reward": 5.6671,
+      "steps": 91
+    },
+    {
+      "episode_idx": 83,
+      "task": "window-open-v3",
+      "seed": 1000853,
+      "success": true,
+      "max_reward": 3.1903,
+      "steps": 78
+    },
+    {
+      "episode_idx": 84,
+      "task": "window-open-v3",
+      "seed": 1000854,
+      "success": false,
+      "max_reward": 0.6289,
+      "steps": 180
+    },
+    {
+      "episode_idx": 85,
+      "task": "window-open-v3",
+      "seed": 1000855,
+      "success": false,
+      "max_reward": 0.5904,
+      "steps": 180
+    },
+    {
+      "episode_idx": 86,
+      "task": "window-open-v3",
+      "seed": 1000856,
+      "success": true,
+      "max_reward": 5.2997,
+      "steps": 95
+    },
+    {
+      "episode_idx": 87,
+      "task": "window-open-v3",
+      "seed": 1000857,
+      "success": true,
+      "max_reward": 4.6867,
+      "steps": 91
+    },
+    {
+      "episode_idx": 88,
+      "task": "window-open-v3",
+      "seed": 1000858,
+      "success": true,
+      "max_reward": 5.2359,
+      "steps": 90
+    },
+    {
+      "episode_idx": 89,
+      "task": "window-open-v3",
+      "seed": 1000859,
+      "success": true,
+      "max_reward": 5.5502,
+      "steps": 89
+    },
+    {
+      "episode_idx": 90,
+      "task": "window-close-v3",
+      "seed": 1000950,
+      "success": true,
+      "max_reward": 8.2851,
+      "steps": 82
+    },
+    {
+      "episode_idx": 91,
+      "task": "window-close-v3",
+      "seed": 1000951,
+      "success": true,
+      "max_reward": 8.0621,
+      "steps": 83
+    },
+    {
+      "episode_idx": 92,
+      "task": "window-close-v3",
+      "seed": 1000952,
+      "success": true,
+      "max_reward": 8.5824,
+      "steps": 91
+    },
+    {
+      "episode_idx": 93,
+      "task": "window-close-v3",
+      "seed": 1000953,
+      "success": true,
+      "max_reward": 8.0361,
+      "steps": 79
+    },
+    {
+      "episode_idx": 94,
+      "task": "window-close-v3",
+      "seed": 1000954,
+      "success": true,
+      "max_reward": 8.2699,
+      "steps": 79
+    },
+    {
+      "episode_idx": 95,
+      "task": "window-close-v3",
+      "seed": 1000955,
+      "success": true,
+      "max_reward": 8.5526,
+      "steps": 87
+    },
+    {
+      "episode_idx": 96,
+      "task": "window-close-v3",
+      "seed": 1000956,
+      "success": true,
+      "max_reward": 7.2446,
+      "steps": 79
+    },
+    {
+      "episode_idx": 97,
+      "task": "window-close-v3",
+      "seed": 1000957,
+      "success": true,
+      "max_reward": 7.6496,
+      "steps": 79
+    },
+    {
+      "episode_idx": 98,
+      "task": "window-close-v3",
+      "seed": 1000958,
+      "success": true,
+      "max_reward": 7.2446,
+      "steps": 79
+    },
+    {
+      "episode_idx": 99,
+      "task": "window-close-v3",
+      "seed": 1000959,
+      "success": true,
+      "max_reward": 8.6673,
+      "steps": 89
+    },
+    {
+      "episode_idx": 0,
+      "task": "reach-v3",
+      "seed": 20260050,
+      "success": false,
+      "max_reward": 9.9291,
+      "steps": 180
+    },
+    {
+      "episode_idx": 1,
+      "task": "reach-v3",
+      "seed": 20260051,
+      "success": false,
+      "max_reward": 9.5086,
+      "steps": 180
+    },
+    {
+      "episode_idx": 2,
+      "task": "reach-v3",
+      "seed": 20260052,
+      "success": false,
+      "max_reward": 9.3496,
+      "steps": 180
+    },
+    {
+      "episode_idx": 3,
+      "task": "reach-v3",
+      "seed": 20260053,
+      "success": false,
+      "max_reward": 7.7998,
+      "steps": 180
+    },
+    {
+      "episode_idx": 4,
+      "task": "reach-v3",
+      "seed": 20260054,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 35
+    },
+    {
+      "episode_idx": 5,
+      "task": "reach-v3",
+      "seed": 20260055,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 65
+    },
+    {
+      "episode_idx": 6,
+      "task": "reach-v3",
+      "seed": 20260056,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 52
+    },
+    {
+      "episode_idx": 7,
+      "task": "reach-v3",
+      "seed": 20260057,
+      "success": false,
+      "max_reward": 7.8835,
+      "steps": 180
+    },
+    {
+      "episode_idx": 8,
+      "task": "reach-v3",
+      "seed": 20260058,
+      "success": false,
+      "max_reward": 7.601,
+      "steps": 180
+    },
+    {
+      "episode_idx": 9,
+      "task": "reach-v3",
+      "seed": 20260059,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 65
+    },
+    {
+      "episode_idx": 10,
+      "task": "push-v3",
+      "seed": 20260150,
+      "success": false,
+      "max_reward": 0.8775,
+      "steps": 180
+    },
+    {
+      "episode_idx": 11,
+      "task": "push-v3",
+      "seed": 20260151,
+      "success": false,
+      "max_reward": 7.4018,
+      "steps": 180
+    },
+    {
+      "episode_idx": 12,
+      "task": "push-v3",
+      "seed": 20260152,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 65
+    },
+    {
+      "episode_idx": 13,
+      "task": "push-v3",
+      "seed": 20260153,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 58
+    },
+    {
+      "episode_idx": 14,
+      "task": "push-v3",
+      "seed": 20260154,
+      "success": false,
+      "max_reward": 0.8089,
+      "steps": 180
+    },
+    {
+      "episode_idx": 15,
+      "task": "push-v3",
+      "seed": 20260155,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 66
+    },
+    {
+      "episode_idx": 16,
+      "task": "push-v3",
+      "seed": 20260156,
+      "success": false,
+      "max_reward": 3.7361,
+      "steps": 180
+    },
+    {
+      "episode_idx": 17,
+      "task": "push-v3",
+      "seed": 20260157,
+      "success": false,
+      "max_reward": 1.6497,
+      "steps": 180
+    },
+    {
+      "episode_idx": 18,
+      "task": "push-v3",
+      "seed": 20260158,
+      "success": false,
+      "max_reward": 0.5886,
+      "steps": 180
+    },
+    {
+      "episode_idx": 19,
+      "task": "push-v3",
+      "seed": 20260159,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 74
+    },
+    {
+      "episode_idx": 20,
+      "task": "pick-place-v3",
+      "seed": 20260250,
+      "success": true,
+      "max_reward": 6.7929,
+      "steps": 114
+    },
+    {
+      "episode_idx": 21,
+      "task": "pick-place-v3",
+      "seed": 20260251,
+      "success": false,
+      "max_reward": 0.1251,
+      "steps": 180
+    },
+    {
+      "episode_idx": 22,
+      "task": "pick-place-v3",
+      "seed": 20260252,
+      "success": false,
+      "max_reward": 0.1497,
+      "steps": 180
+    },
+    {
+      "episode_idx": 23,
+      "task": "pick-place-v3",
+      "seed": 20260253,
+      "success": false,
+      "max_reward": 0.1251,
+      "steps": 180
+    },
+    {
+      "episode_idx": 24,
+      "task": "pick-place-v3",
+      "seed": 20260254,
+      "success": false,
+      "max_reward": 0.1251,
+      "steps": 180
+    },
+    {
+      "episode_idx": 25,
+      "task": "pick-place-v3",
+      "seed": 20260255,
+      "success": false,
+      "max_reward": 0.1587,
+      "steps": 180
+    },
+    {
+      "episode_idx": 26,
+      "task": "pick-place-v3",
+      "seed": 20260256,
+      "success": true,
+      "max_reward": 6.1506,
+      "steps": 53
+    },
+    {
+      "episode_idx": 27,
+      "task": "pick-place-v3",
+      "seed": 20260257,
+      "success": false,
+      "max_reward": 0.1001,
+      "steps": 180
+    },
+    {
+      "episode_idx": 28,
+      "task": "pick-place-v3",
+      "seed": 20260258,
+      "success": false,
+      "max_reward": 0.1544,
+      "steps": 180
+    },
+    {
+      "episode_idx": 29,
+      "task": "pick-place-v3",
+      "seed": 20260259,
+      "success": false,
+      "max_reward": 0.116,
+      "steps": 180
+    },
+    {
+      "episode_idx": 30,
+      "task": "door-open-v3",
+      "seed": 20260350,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 92
+    },
+    {
+      "episode_idx": 31,
+      "task": "door-open-v3",
+      "seed": 20260351,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 82
+    },
+    {
+      "episode_idx": 32,
+      "task": "door-open-v3",
+      "seed": 20260352,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 33,
+      "task": "door-open-v3",
+      "seed": 20260353,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 82
+    },
+    {
+      "episode_idx": 34,
+      "task": "door-open-v3",
+      "seed": 20260354,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 35,
+      "task": "door-open-v3",
+      "seed": 20260355,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 36,
+      "task": "door-open-v3",
+      "seed": 20260356,
+      "success": false,
+      "max_reward": 8.182,
+      "steps": 180
+    },
+    {
+      "episode_idx": 37,
+      "task": "door-open-v3",
+      "seed": 20260357,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 38,
+      "task": "door-open-v3",
+      "seed": 20260358,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 78
+    },
+    {
+      "episode_idx": 39,
+      "task": "door-open-v3",
+      "seed": 20260359,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 114
+    },
+    {
+      "episode_idx": 40,
+      "task": "drawer-open-v3",
+      "seed": 20260450,
+      "success": true,
+      "max_reward": 8.3259,
+      "steps": 88
+    },
+    {
+      "episode_idx": 41,
+      "task": "drawer-open-v3",
+      "seed": 20260451,
+      "success": true,
+      "max_reward": 9.6235,
+      "steps": 86
+    },
+    {
+      "episode_idx": 42,
+      "task": "drawer-open-v3",
+      "seed": 20260452,
+      "success": true,
+      "max_reward": 9.3675,
+      "steps": 92
+    },
+    {
+      "episode_idx": 43,
+      "task": "drawer-open-v3",
+      "seed": 20260453,
+      "success": false,
+      "max_reward": 3.7261,
+      "steps": 180
+    },
+    {
+      "episode_idx": 44,
+      "task": "drawer-open-v3",
+      "seed": 20260454,
+      "success": true,
+      "max_reward": 9.4262,
+      "steps": 86
+    },
+    {
+      "episode_idx": 45,
+      "task": "drawer-open-v3",
+      "seed": 20260455,
+      "success": true,
+      "max_reward": 9.1236,
+      "steps": 103
+    },
+    {
+      "episode_idx": 46,
+      "task": "drawer-open-v3",
+      "seed": 20260456,
+      "success": true,
+      "max_reward": 8.7342,
+      "steps": 169
+    },
+    {
+      "episode_idx": 47,
+      "task": "drawer-open-v3",
+      "seed": 20260457,
+      "success": true,
+      "max_reward": 8.7478,
+      "steps": 88
+    },
+    {
+      "episode_idx": 48,
+      "task": "drawer-open-v3",
+      "seed": 20260458,
+      "success": true,
+      "max_reward": 8.6211,
+      "steps": 88
+    },
+    {
+      "episode_idx": 49,
+      "task": "drawer-open-v3",
+      "seed": 20260459,
+      "success": false,
+      "max_reward": 3.8882,
+      "steps": 180
+    },
+    {
+      "episode_idx": 50,
+      "task": "drawer-close-v3",
+      "seed": 20260550,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 51,
+      "task": "drawer-close-v3",
+      "seed": 20260551,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 52,
+      "task": "drawer-close-v3",
+      "seed": 20260552,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 53,
+      "task": "drawer-close-v3",
+      "seed": 20260553,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 54,
+      "task": "drawer-close-v3",
+      "seed": 20260554,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 55,
+      "task": "drawer-close-v3",
+      "seed": 20260555,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 56,
+      "task": "drawer-close-v3",
+      "seed": 20260556,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 57,
+      "task": "drawer-close-v3",
+      "seed": 20260557,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 81
+    },
+    {
+      "episode_idx": 58,
+      "task": "drawer-close-v3",
+      "seed": 20260558,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 80
+    },
+    {
+      "episode_idx": 59,
+      "task": "drawer-close-v3",
+      "seed": 20260559,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 79
+    },
+    {
+      "episode_idx": 60,
+      "task": "button-press-topdown-v3",
+      "seed": 20260650,
+      "success": true,
+      "max_reward": 3.4752,
+      "steps": 67
+    },
+    {
+      "episode_idx": 61,
+      "task": "button-press-topdown-v3",
+      "seed": 20260651,
+      "success": true,
+      "max_reward": 7.3586,
+      "steps": 60
+    },
+    {
+      "episode_idx": 62,
+      "task": "button-press-topdown-v3",
+      "seed": 20260652,
+      "success": true,
+      "max_reward": 7.2881,
+      "steps": 72
+    },
+    {
+      "episode_idx": 63,
+      "task": "button-press-topdown-v3",
+      "seed": 20260653,
+      "success": true,
+      "max_reward": 7.3261,
+      "steps": 60
+    },
+    {
+      "episode_idx": 64,
+      "task": "button-press-topdown-v3",
+      "seed": 20260654,
+      "success": true,
+      "max_reward": 7.2881,
+      "steps": 72
+    },
+    {
+      "episode_idx": 65,
+      "task": "button-press-topdown-v3",
+      "seed": 20260655,
+      "success": true,
+      "max_reward": 7.3249,
+      "steps": 63
+    },
+    {
+      "episode_idx": 66,
+      "task": "button-press-topdown-v3",
+      "seed": 20260656,
+      "success": true,
+      "max_reward": 4.0935,
+      "steps": 64
+    },
+    {
+      "episode_idx": 67,
+      "task": "button-press-topdown-v3",
+      "seed": 20260657,
+      "success": true,
+      "max_reward": 7.3249,
+      "steps": 63
+    },
+    {
+      "episode_idx": 68,
+      "task": "button-press-topdown-v3",
+      "seed": 20260658,
+      "success": true,
+      "max_reward": 7.3249,
+      "steps": 63
+    },
+    {
+      "episode_idx": 69,
+      "task": "button-press-topdown-v3",
+      "seed": 20260659,
+      "success": true,
+      "max_reward": 3.3963,
+      "steps": 62
+    },
+    {
+      "episode_idx": 70,
+      "task": "peg-insert-side-v3",
+      "seed": 20260750,
+      "success": false,
+      "max_reward": 0.0692,
+      "steps": 180
+    },
+    {
+      "episode_idx": 71,
+      "task": "peg-insert-side-v3",
+      "seed": 20260751,
+      "success": false,
+      "max_reward": 0.0761,
+      "steps": 180
+    },
+    {
+      "episode_idx": 72,
+      "task": "peg-insert-side-v3",
+      "seed": 20260752,
+      "success": false,
+      "max_reward": 0.1722,
+      "steps": 180
+    },
+    {
+      "episode_idx": 73,
+      "task": "peg-insert-side-v3",
+      "seed": 20260753,
+      "success": false,
+      "max_reward": 6.6809,
+      "steps": 180
+    },
+    {
+      "episode_idx": 74,
+      "task": "peg-insert-side-v3",
+      "seed": 20260754,
+      "success": false,
+      "max_reward": 6.1796,
+      "steps": 180
+    },
+    {
+      "episode_idx": 75,
+      "task": "peg-insert-side-v3",
+      "seed": 20260755,
+      "success": false,
+      "max_reward": 6.0903,
+      "steps": 180
+    },
+    {
+      "episode_idx": 76,
+      "task": "peg-insert-side-v3",
+      "seed": 20260756,
+      "success": false,
+      "max_reward": 5.8048,
+      "steps": 180
+    },
+    {
+      "episode_idx": 77,
+      "task": "peg-insert-side-v3",
+      "seed": 20260757,
+      "success": false,
+      "max_reward": 2.0337,
+      "steps": 180
+    },
+    {
+      "episode_idx": 78,
+      "task": "peg-insert-side-v3",
+      "seed": 20260758,
+      "success": false,
+      "max_reward": 6.5067,
+      "steps": 180
+    },
+    {
+      "episode_idx": 79,
+      "task": "peg-insert-side-v3",
+      "seed": 20260759,
+      "success": true,
+      "max_reward": 10.0,
+      "steps": 100
+    },
+    {
+      "episode_idx": 80,
+      "task": "window-open-v3",
+      "seed": 20260850,
+      "success": true,
+      "max_reward": 5.0255,
+      "steps": 90
+    },
+    {
+      "episode_idx": 81,
+      "task": "window-open-v3",
+      "seed": 20260851,
+      "success": true,
+      "max_reward": 5.2066,
+      "steps": 93
+    },
+    {
+      "episode_idx": 82,
+      "task": "window-open-v3",
+      "seed": 20260852,
+      "success": true,
+      "max_reward": 4.8916,
+      "steps": 94
+    },
+    {
+      "episode_idx": 83,
+      "task": "window-open-v3",
+      "seed": 20260853,
+      "success": true,
+      "max_reward": 5.3994,
+      "steps": 100
+    },
+    {
+      "episode_idx": 84,
+      "task": "window-open-v3",
+      "seed": 20260854,
+      "success": false,
+      "max_reward": 0.6466,
+      "steps": 180
+    },
+    {
+      "episode_idx": 85,
+      "task": "window-open-v3",
+      "seed": 20260855,
+      "success": false,
+      "max_reward": 0.6351,
+      "steps": 180
+    },
+    {
+      "episode_idx": 86,
+      "task": "window-open-v3",
+      "seed": 20260856,
+      "success": true,
+      "max_reward": 5.6376,
+      "steps": 91
+    },
+    {
+      "episode_idx": 87,
+      "task": "window-open-v3",
+      "seed": 20260857,
+      "success": true,
+      "max_reward": 2.5707,
+      "steps": 79
+    },
+    {
+      "episode_idx": 88,
+      "task": "window-open-v3",
+      "seed": 20260858,
+      "success": false,
+      "max_reward": 1.0575,
+      "steps": 180
+    },
+    {
+      "episode_idx": 89,
+      "task": "window-open-v3",
+      "seed": 20260859,
+      "success": true,
+      "max_reward": 4.4142,
+      "steps": 85
+    },
+    {
+      "episode_idx": 90,
+      "task": "window-close-v3",
+      "seed": 20260950,
+      "success": true,
+      "max_reward": 8.4914,
+      "steps": 84
+    },
+    {
+      "episode_idx": 91,
+      "task": "window-close-v3",
+      "seed": 20260951,
+      "success": true,
+      "max_reward": 8.4913,
+      "steps": 89
+    },
+    {
+      "episode_idx": 92,
+      "task": "window-close-v3",
+      "seed": 20260952,
+      "success": true,
+      "max_reward": 8.4464,
+      "steps": 83
+    },
+    {
+      "episode_idx": 93,
+      "task": "window-close-v3",
+      "seed": 20260953,
+      "success": true,
+      "max_reward": 7.9218,
+      "steps": 79
+    },
+    {
+      "episode_idx": 94,
+      "task": "window-close-v3",
+      "seed": 20260954,
+      "success": true,
+      "max_reward": 8.4914,
+      "steps": 84
+    },
+    {
+      "episode_idx": 95,
+      "task": "window-close-v3",
+      "seed": 20260955,
+      "success": true,
+      "max_reward": 8.3053,
+      "steps": 81
+    },
+    {
+      "episode_idx": 96,
+      "task": "window-close-v3",
+      "seed": 20260956,
+      "success": true,
+      "max_reward": 7.9265,
+      "steps": 79
+    },
+    {
+      "episode_idx": 97,
+      "task": "window-close-v3",
+      "seed": 20260957,
+      "success": true,
+      "max_reward": 8.5888,
+      "steps": 89
+    },
+    {
+      "episode_idx": 98,
+      "task": "window-close-v3",
+      "seed": 20260958,
+      "success": true,
+      "max_reward": 8.3332,
+      "steps": 87
+    },
+    {
+      "episode_idx": 99,
+      "task": "window-close-v3",
+      "seed": 20260959,
+      "success": true,
+      "max_reward": 7.8023,
+      "steps": 79
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-12T04:09:56.141214+00:00",
+    "git_sha": "caa694e4f05e6bc7f39ff9849ae584d337383816",
+    "git_short_sha": "caa694e",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "f2674ff02a3a150128c526ef0f54da56f633a9bd1616774ac27838b02d3264fe",
+    "config_sha256": null,
+    "hostname": "Ultra6soonyong",
+    "os_platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.9",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

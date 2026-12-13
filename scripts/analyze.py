@@ -130,26 +130,29 @@ def run_suite_stats(root: Path, suite: str, out_path: Path | None) -> int:
             [
                 ("pusht_full_ov_vs_frozen", "PushT Full-OV Mid-2 vs Frozen Stage-A", v4_p / "v4_full_ov_s1_mid2_h4", s3 / "rdc_compact_684B_int8", "sr"),
                 ("pusht_full_ov_vs_hub_da", "PushT Full-OV Mid-2 vs Hub DDIM-10+DA", v4_p / "v4_full_ov_s1_mid2_h4", hub_ddim10_da, "sr"),
-                ("pusht_dense_xl_vs_hub_da", "PushT CoFlow-Dense-XL vs Hub DDIM-10+DA (263M)", dense / "pusht/coflow_dense_xl", hub_ddim10_da, "sr"),
-                ("pusht_dense_xl_vs_omni", "PushT CoFlow-Dense-XL vs OmniRepDW (29M)", dense / "pusht/coflow_dense_xl", v4_p / "v4_full_ov_s1_mid2_h4", "sr"),
-                ("pusht_dense_xl_vs_vqbet", "PushT CoFlow-Dense-XL vs VQ-BeT", dense / "pusht/coflow_dense_xl", dense / "pusht/vqbet", "sr"),
+                ("pusht_anchor_xl_maxr_vs_hub", "PushT CoFlow-AnchorFlow-XL MaxR vs Hub Diffusion (263M)", dense / "pusht/coflow_dense_xl", hub_ddim10_da, "max_reward"),
+                ("pusht_anchor_xl_maxr_vs_omni", "PushT CoFlow-AnchorFlow-XL MaxR vs OmniRepDW (29M)", dense / "pusht/coflow_dense_xl", v4_p / "v4_full_ov_s1_mid2_h4", "max_reward"),
+                ("pusht_anchor_xl_sr_vs_dit", "PushT CoFlow-AnchorFlow-XL SR vs Bare-GPU DiT", dense / "pusht/coflow_dense_xl", dense / "pusht/dit", "sr"),
+                ("pusht_anchor_xl_sr_vs_vqbet", "PushT CoFlow-AnchorFlow-XL SR vs VQ-BeT", dense / "pusht/coflow_dense_xl", dense / "pusht/vqbet", "sr"),
+                ("pusht_omni_sr_vs_dit", "PushT OmniRepDW Full-OV SR vs Bare-GPU DiT", v4_p / "v4_full_ov_s1_mid2_h4", dense / "pusht/dit", "sr"),
             ]
         )
     if suite in ("all", "aloha"):
         comparisons.extend(
             [
                 ("aloha_ins_omni_vs_mse", "ALOHA Insertion OmniRepDW vs Naive MSE", v4_a / "aloha_480p_v4_ov_bf16_s1_mid4_h50", s4 / "aloha_480p_naive_mse_ae__base_DA_N8", "sr"),
-                ("aloha_ins_dense_xl_vs_omni", "ALOHA Insertion CoFlow-Dense-XL vs OmniRepDW", dense / "aloha_insertion/coflow_dense_xl", v4_a / "aloha_480p_v4_ov_bf16_s1_mid4_h50", "sr"),
-                ("aloha_ins_dense_xl_vs_r18", "ALOHA Insertion CoFlow-Dense-XL vs Frozen R18", dense / "aloha_insertion/coflow_dense_xl", s4 / "aloha_480p_tf_frozen_r18__base_DA_N8", "sr"),
-                ("aloha_tr_dense_xl_vs_act", "ALOHA TransferCube CoFlow-Dense-XL vs Hub ACT", dense / "aloha_transfer/coflow_dense_xl", dense / "aloha_transfer/hub_act", "sr"),
+                ("aloha_ins_prism_vs_r18", "ALOHA Insertion PRISM 1-NFE vs Frozen R18", s4 / "aloha_480p_coflow_zip_v3__mf_1nfe_DA_N8", s4 / "aloha_480p_tf_frozen_r18__base_DA_N8", "sr"),
+                ("aloha_tr_anchor_vs_dit", "ALOHA TransferCube CoFlow-AnchorFlow-Compact vs Bare-GPU DiT", dense / "aloha_transfer/coflow_r18_anchor_compact", dense / "aloha_transfer/dit", "sr"),
+                ("aloha_tr_anchor_vs_vqbet", "ALOHA TransferCube CoFlow-AnchorFlow-Compact vs VQ-BeT", dense / "aloha_transfer/coflow_r18_anchor_compact", dense / "aloha_transfer/vqbet", "sr"),
+                ("aloha_tr_anchor_vs_hub_act", "ALOHA TransferCube CoFlow-AnchorFlow-Compact vs Hub ACT (51.6M)", dense / "aloha_transfer/coflow_r18_anchor_compact", dense / "aloha_transfer/hub_act", "sr"),
             ]
         )
     if suite in ("all", "metaworld"):
         comparisons.extend(
             [
-                ("mw_dense_xl_vs_act", "Meta-World MT10 CoFlow-Dense-XL vs ACT", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/act", "sr"),
-                ("mw_dense_xl_vs_diff", "Meta-World MT10 CoFlow-Dense-XL vs Diffusion", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/diffusion", "sr"),
-                ("mw_dense_xl_vs_vqbet", "Meta-World MT10 CoFlow-Dense-XL vs VQ-BeT", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/vqbet", "sr"),
+                ("mw_anchor_xl_vs_vqbet", "Meta-World MT10 CoFlow-AnchorFlow-XL vs VQ-BeT", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/vqbet", "sr"),
+                ("mw_anchor_xl_vs_dit", "Meta-World MT10 CoFlow-AnchorFlow-XL vs Bare-GPU DiT", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/dit", "sr"),
+                ("mw_anchor_xl_vs_act", "Meta-World MT10 CoFlow-AnchorFlow-XL vs Bare-GPU ACT", dense / "metaworld_mt10/coflow_dense_xl", dense / "metaworld_mt10/act", "sr"),
             ]
         )
     _ = s2

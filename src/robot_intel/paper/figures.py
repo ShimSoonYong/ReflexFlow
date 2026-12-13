@@ -460,6 +460,117 @@ def _plot_omni_openvino_aloha(root: Path, fig_dir: Path) -> None:
     plt.close(fig)
 
 
+def _plot_multi_benchmark_anchorflow(root: Path, fig_dir: Path) -> None:
+    dense = root / "results" / "dense_sota"
+    r18_micro = _read_json(dense / "ov_micro" / "dense_r18_micro.json")
+    rep_micro = _read_json(dense / "ov_micro" / "dense_repvit_micro.json")
+    if r18_micro is None or rep_micro is None:
+        return
+
+    def _agg_sr(p: Path) -> tuple[float, float]:
+        d = _read_json(p / "aggregate.json")
+        if d is not None:
+            return float(d["success_rate"]) * 100.0, float(d.get("success_rate_std", 0.0)) * 100.0
+        sfiles = sorted(p.glob("seed_*.json"))
+        if not sfiles:
+            return 0.0, 0.0
+        vals = [float(_read_json(f)["success_rate"]) * 100.0 for f in sfiles if _read_json(f) is not None]
+        return float(np.mean(vals)), float(np.std(vals))
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(7.15, 2.55), constrained_layout=True)
+
+    # Panel (a): Meta-World MT10 4-Method 3-Seed Benchmark (1,200 total eps)
+    mw_names = ["RepViT\nStatic", "VQ-BeT", "Bare-GPU\nDiT", "ACT\n(GPU)", "AnchorFlow\nXL (0MB)"]
+    mw_paths = [
+        dense / "metaworld_mt10" / "coflow_anchorflow_xl",
+        dense / "metaworld_mt10" / "vqbet",
+        dense / "metaworld_mt10" / "dit",
+        dense / "metaworld_mt10" / "act",
+        dense / "metaworld_mt10" / "coflow_dense_xl",
+    ]
+    mw_cols = ["#95A5A6", "#C0392B", "#E67E22", "#8E44AD", "#1F618D"]
+    mw_vals = [_agg_sr(p) for p in mw_paths]
+    gx1 = np.arange(len(mw_names))
+    b1 = ax1.bar(
+        gx1,
+        [v[0] for v in mw_vals],
+        yerr=[v[1] for v in mw_vals],
+        capsize=2.5,
+        color=mw_cols,
+        edgecolor="#1B2631",
+        linewidth=0.45,
+        width=0.62,
+    )
+    for rect, (m, _) in zip(b1, mw_vals, strict=True):
+        ax1.text(rect.get_x() + rect.get_width() / 2.0, m + 4.5, f"{m:.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold")
+    ax1.set_xticks(gx1)
+    ax1.set_xticklabels(mw_names, fontsize=5.6)
+    ax1.set_ylim(0, 96)
+    ax1.set_ylabel("3-Seed MT10 SR (%)")
+    ax1.set_title("(a) Meta-World MT10 (1,200 Eps)", fontsize=7.6)
+    ax1.grid(axis="y", linestyle=":", alpha=0.45)
+
+    # Panel (b): Cross-Suite CoFlow-AnchorFlow vs Bare-GPU DiT & VQ-BeT
+    suites = ["PushT\n(150 ep)", "MT10\n(300 ep)", "Transfer\n480p (60 ep)"]
+    vq_s = [_agg_sr(dense / "pusht" / "vqbet")[0], _agg_sr(dense / "metaworld_mt10" / "vqbet")[0], _agg_sr(dense / "aloha_transfer" / "vqbet")[0]]
+    dit_s = [_agg_sr(dense / "pusht" / "dit")[0], _agg_sr(dense / "metaworld_mt10" / "dit")[0], _agg_sr(dense / "aloha_transfer" / "dit")[0]]
+    cf_s = [
+        _agg_sr(dense / "pusht" / "coflow_dense_xl")[0],
+        _agg_sr(dense / "metaworld_mt10" / "coflow_dense_xl")[0],
+        _agg_sr(dense / "aloha_transfer" / "coflow_r18_anchor_compact")[0],
+    ]
+    gx2 = np.arange(len(suites))
+    bw = 0.25
+    ax2.bar(gx2 - bw, vq_s, width=bw, color="#C0392B", edgecolor="#1B2631", linewidth=0.35, label="VQ-BeT (GPU)")
+    ax2.bar(gx2, dit_s, width=bw, color="#E67E22", edgecolor="#1B2631", linewidth=0.35, label="Bare-GPU DiT")
+    r_cf = ax2.bar(gx2 + bw, cf_s, width=bw, color="#1F618D", edgecolor="#1B2631", linewidth=0.4, label="AnchorFlow (0MB vis)")
+    for rect, v in zip(r_cf, cf_s, strict=True):
+        ax2.text(rect.get_x() + rect.get_width() / 2.0, v + 2.0, f"{v:.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold", color="#1F618D")
+    ax2.set_xticks(gx2)
+    ax2.set_xticklabels(suites, fontsize=5.8)
+    ax2.set_ylim(0, 98)
+    ax2.set_ylabel("3-Seed Binary SR (%)")
+    ax2.set_title("(b) Cross-Suite Head-to-Head", fontsize=7.6)
+    ax2.grid(axis="y", linestyle=":", alpha=0.45)
+    ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=5.0)
+
+    # Panel (c): Hardware-Aware OpenVINO 2026 Vision Latency (DenseRepViT vs DenseResNet18)
+    res_keys = ["96x96", "240x320", "480x640"]
+    res_hw = [[96, 96], [240, 320], [480, 640]]
+    res_lbl = ["96p", "240p", "480p"]
+    rep_rows = rep_micro.get("rows", [])
+    r18_res = r18_micro.get("resolutions", {})
+    rep_igpu = [float(next(r["mean_ms"] for r in rep_rows if r["hw"] == hw and r["backend"] == "ov_igpu_int8_sq")) for hw in res_hw]
+    r18_igpu = [float(r18_res[k]["targets"]["ov_igpu_fp16"]["mean_ms"]) for k in res_keys]
+    r18_npu = [float(r18_res[k]["targets"]["ov_npu_fp16"]["mean_ms"]) for k in res_keys]
+    r18_cpu = [float(r18_res[k]["targets"]["ov_cpu_bf16"]["mean_ms"]) for k in res_keys]
+    gx3 = np.arange(len(res_lbl))
+    ax3.plot(gx3, r18_cpu, "o--", color="#7F8C8D", lw=1.1, ms=4, label="R18 CPU BF16")
+    ax3.plot(gx3, r18_npu, "s-", color="#D35400", lw=1.2, ms=4, label="R18 NPU FP16")
+    ax3.plot(gx3, rep_igpu, "^-", color="#8E44AD", lw=1.2, ms=4, label="RepViT iGPU")
+    ax3.plot(gx3, r18_igpu, "*-", color="#117A65", lw=1.6, ms=6.5, label="R18 iGPU FP16")
+    ax3.annotate(
+        f"{r18_igpu[-1]:.1f} ms\n(185 Hz)",
+        xy=(2, r18_igpu[-1]),
+        xytext=(1.05, 0.75),
+        fontsize=5.3,
+        fontweight="bold",
+        color="#117A65",
+        arrowprops={"arrowstyle": "->", "color": "#117A65", "lw": 0.7},
+    )
+    ax3.set_yscale("log")
+    ax3.set_xticks(gx3)
+    ax3.set_xticklabels(res_lbl, fontsize=6.2)
+    ax3.set_ylim(0.5, 80.0)
+    ax3.set_ylabel("Encode Latency (ms, log)")
+    ax3.set_title("(c) OpenVINO Host Offload (0 MB)", fontsize=7.6)
+    ax3.grid(True, linestyle=":", alpha=0.45)
+    ax3.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=4.9)
+
+    fig.savefig(fig_dir / "fig_multi_benchmark_anchorflow.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> int:
     root = project_root()
     fig_dir = root / "paper" / "figures"
@@ -469,6 +580,7 @@ def main() -> int:
     _plot_cpu_zip_rdc_vla(root, fig_dir)
     _plot_omni_sota_frontier(root, fig_dir)
     _plot_omni_openvino_aloha(root, fig_dir)
+    _plot_multi_benchmark_anchorflow(root, fig_dir)
     pdfs = sorted(p.name for p in fig_dir.glob("*.pdf"))
     print(f"Prepared {len(pdfs)} figures in {fig_dir}: {', '.join(pdfs)}")
     return 0

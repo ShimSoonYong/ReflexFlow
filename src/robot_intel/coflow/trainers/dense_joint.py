@@ -485,7 +485,7 @@ def _train_stage1b_cached_latents(
     seed: int = 42,
     steps: int = 20_000,
     batch_size: int = 64,
-    lr: float = 1.5e-4,
+    lr: float = 6.0e-5,
     obs_repeat_prob: float = 0.08,
     device: str = "cuda",
 ) -> dict[str, Any]:
@@ -527,8 +527,13 @@ def _train_stage1b_cached_latents(
         batch_size = min(batch_size, 32)
     policy.to(dev).train()
 
+    # Keep Stage-1A checkpoint backup so Stage-1B can never regress it
+    s1a_backup = out_dir / "ema_stage1a_checkpoint"
+    if not s1a_backup.exists() and (out_dir / "ema_checkpoint").exists():
+        policy.save_pretrained(s1a_backup)
+
     opt = torch.optim.AdamW(policy.parameters(), lr=lr, weight_decay=1e-4, fused=(dev.type == "cuda"))
-    warmup = min(500, max(50, steps // 20))
+    warmup = min(1000, max(100, steps // 15))
 
     def _lr_l(step: int) -> float:
         if step < warmup:
@@ -580,7 +585,7 @@ def _train_stage1b_cached_latents(
         with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
             loss, _ = policy.compute_loss(lat, st, act)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(policy.parameters(), 1.0)
+        torch.nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
         opt.step()
         sched.step()
         if step % 16 == 0 or step == steps:

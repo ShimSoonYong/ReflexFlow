@@ -1,0 +1,225 @@
+{
+  "run_id": "aloha_transfer_act_benchmark_s100_20261211_171214",
+  "experiment_name": "aloha_transfer_act",
+  "tier": "tier1",
+  "policy_family": "act",
+  "policy_source": "lerobot/act_aloha_sim_transfer_cube_human",
+  "env_type": "aloha",
+  "env_task": "AlohaTransferCube-v0",
+  "mode": "benchmark",
+  "seed": 100,
+  "data_fraction": 1.0,
+  "n_episodes": 20,
+  "success_rate": 0.85,
+  "mean_max_reward": 3.7,
+  "std_max_reward": 0.714142842854285,
+  "mean_sum_reward": 238.8,
+  "mean_episode_steps": 309.35,
+  "latency_mean_ms": 1.3848126878238554,
+  "latency_p50_ms": 1.2469999928725883,
+  "latency_p95_ms": 1.7334399904939346,
+  "control_hz": 722.119322557216,
+  "peak_vram_mb": 266.19580078125,
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "eval_wall_seconds": 54.32763580000028,
+  "timestamp_utc": "2026-12-11T17:15:20+00:00",
+  "failure_episodes": [
+    3,
+    10,
+    16
+  ],
+  "episodes": [
+    {
+      "episode_idx": 0,
+      "seed": 100,
+      "success": true,
+      "sum_reward": 302.0,
+      "max_reward": 4.0,
+      "steps": 327,
+      "video_path": "outputs\\runs\\aloha_transfer_act_benchmark_20261211_171214\\seed_100\\videos\\success\\AlohaTransferCube-v0_t0_ep000_s100.mp4"
+    },
+    {
+      "episode_idx": 1,
+      "seed": 101,
+      "success": true,
+      "sum_reward": 286.0,
+      "max_reward": 4.0,
+      "steps": 272,
+      "video_path": "outputs\\runs\\aloha_transfer_act_benchmark_20261211_171214\\seed_100\\videos\\success\\AlohaTransferCube-v0_t0_ep001_s101.mp4"
+    },
+    {
+      "episode_idx": 2,
+      "seed": 102,
+      "success": true,
+      "sum_reward": 279.0,
+      "max_reward": 4.0,
+      "steps": 285,
+      "video_path": null
+    },
+    {
+      "episode_idx": 3,
+      "seed": 103,
+      "success": false,
+      "sum_reward": 11.0,
+      "max_reward": 2.0,
+      "steps": 400,
+      "video_path": "outputs\\runs\\aloha_transfer_act_benchmark_20261211_171214\\seed_100\\videos\\failures\\AlohaTransferCube-v0_t0_ep003_s103.mp4"
+    },
+    {
+      "episode_idx": 4,
+      "seed": 104,
+      "success": true,
+      "sum_reward": 224.0,
+      "max_reward": 4.0,
+      "steps": 270,
+      "video_path": null
+    },
+    {
+      "episode_idx": 5,
+      "seed": 105,
+      "success": true,
+      "sum_reward": 232.0,
+      "max_reward": 4.0,
+      "steps": 267,
+      "video_path": null
+    },
+    {
+      "episode_idx": 6,
+      "seed": 106,
+      "success": true,
+      "sum_reward": 294.0,
+      "max_reward": 4.0,
+      "steps": 323,
+      "video_path": null
+    },
+    {
+      "episode_idx": 7,
+      "seed": 107,
+      "success": true,
+      "sum_reward": 284.0,
+      "max_reward": 4.0,
+      "steps": 350,
+      "video_path": null
+    },
+    {
+      "episode_idx": 8,
+      "seed": 108,
+      "success": true,
+      "sum_reward": 185.0,
+      "max_reward": 4.0,
+      "steps": 268,
+      "video_path": null
+    },
+    {
+      "episode_idx": 9,
+      "seed": 109,
+      "success": true,
+      "sum_reward": 274.0,
+      "max_reward": 4.0,
+      "steps": 293,
+      "video_path": null
+    },
+    {
+      "episode_idx": 10,
+      "seed": 110,
+      "success": false,
+      "sum_reward": 40.0,
+      "max_reward": 2.0,
+      "steps": 400,
+      "video_path": "outputs\\runs\\aloha_transfer_act_benchmark_20261211_171214\\seed_100\\videos\\failures\\AlohaTransferCube-v0_t0_ep010_s110.mp4"
+    },
+    {
+      "episode_idx": 11,
+      "seed": 111,
+      "success": true,
+      "sum_reward": 292.0,
+      "max_reward": 4.0,
+      "steps": 286,
+      "video_path": null
+    },
+    {
+      "episode_idx": 12,
+      "seed": 112,
+      "success": true,
+      "sum_reward": 288.0,
+      "max_reward": 4.0,
+      "steps": 311,
+      "video_path": null
+    },
+    {
+      "episode_idx": 13,
+      "seed": 113,
+      "success": true,
+      "sum_reward": 214.0,
+      "max_reward": 4.0,
+      "steps": 294,
+      "video_path": null
+    },
+    {
+      "episode_idx": 14,
+      "seed": 114,
+      "success": true,
+      "sum_reward": 263.0,
+      "max_reward": 4.0,
+      "steps": 304,
+      "video_path": null
+    },
+    {
+      "episode_idx": 15,
+      "seed": 115,
+      "success": true,
+      "sum_reward": 200.0,
+      "max_reward": 4.0,
+      "steps": 253,
+      "video_path": null
+    },
+    {
+      "episode_idx": 16,
+      "seed": 116,
+      "success": false,
+      "sum_reward": 276.0,
+      "max_reward": 2.0,
+      "steps": 400,
+      "video_path": "outputs\\runs\\aloha_transfer_act_benchmark_20261211_171214\\seed_100\\videos\\failures\\AlohaTransferCube-v0_t0_ep016_s116.mp4"
+    },
+    {
+      "episode_idx": 17,
+      "seed": 117,
+      "success": true,
+      "sum_reward": 269.0,
+      "max_reward": 4.0,
+      "steps": 290,
+      "video_path": null
+    },
+    {
+      "episode_idx": 18,
+      "seed": 118,
+      "success": true,
+      "sum_reward": 284.0,
+      "max_reward": 4.0,
+      "steps": 294,
+      "video_path": null
+    },
+    {
+      "episode_idx": 19,
+      "seed": 119,
+      "success": true,
+      "sum_reward": 279.0,
+      "max_reward": 4.0,
+      "steps": 300,
+      "video_path": null
+    }
+  ],
+  "per_task_metrics": {
+    "AlohaTransferCube-v0_0": {
+      "task_group": "AlohaTransferCube-v0",
+      "task_id": 0,
+      "description": "AlohaTransferCube-v0",
+      "n_episodes": 20,
+      "success_rate": 0.85,
+      "mean_max_reward": 3.7,
+      "mean_steps": 309.35
+    }
+  },
+  "policy_overrides": {}
+}
