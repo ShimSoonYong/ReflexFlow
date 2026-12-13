@@ -28,6 +28,7 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
         "XDG_CACHE_HOME": str(cache_root / "xdg"),
         "LIBERO_CONFIG_PATH": str(cache_root / "libero"),
         "OPENVINO_TELEMETRY_OPTOUT": "1",
+        "PYTORCH_CUDA_ALLOC_CONF": "max_split_size_mb:128",
     }
     # Headless EGL rendering is Linux-only; on Windows MuJoCo uses native WGL/glfw and
     # setting MUJOCO_GL=egl raises RuntimeError on import.
@@ -47,6 +48,7 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
             "PYOPENGL_PLATFORM",
             "MUJOCO_EGL_DEVICE_ID",
             "OPENVINO_TELEMETRY_OPTOUT",
+            "PYTORCH_CUDA_ALLOC_CONF",
         ):
             Path(os.environ[key]).mkdir(parents=True, exist_ok=True)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import time
 from collections import deque
@@ -214,7 +215,7 @@ def evaluate_dense_checkpoint(
         h_min=h_exec,
         h_max=h_exec,
         blend_steps=0,
-        trust_region_radius=(0.30 if suite == "pusht" else 0.45) if num_candidates > 1 else 0.0,
+        trust_region_radius=(0.15 if suite == "pusht" else 0.45) if num_candidates > 1 else 0.0,
         adaptive_horizon=False,
         dispersion_adaptive=(num_candidates > 1),
     )
@@ -269,6 +270,12 @@ def evaluate_dense_checkpoint(
         env.close()
 
     peak_vram_mb = float(torch.cuda.max_memory_allocated() / 1e6) if dev.type == "cuda" else 0.0
+    tel = ctrl.telemetry()
+    policy.cpu()
+    del ctrl, policy, encoder
+    if dev.type == "cuda":
+        gc.collect()
+        torch.cuda.empty_cache()
     return {
         "seed": eval_seed,
         "suite": suite,
@@ -277,7 +284,7 @@ def evaluate_dense_checkpoint(
         "success_rate": float(np.mean([1.0 if e["success"] else 0.0 for e in episodes])),
         "mean_max_reward": float(np.mean([e["max_reward"] for e in episodes])),
         "peak_gpu_vram_mb": round(peak_vram_mb, 2),
-        "telemetry": ctrl.telemetry(),
+        "telemetry": tel,
         "episodes": episodes,
     }
 

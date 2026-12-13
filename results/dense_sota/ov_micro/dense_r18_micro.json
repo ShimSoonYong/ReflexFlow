@@ -1,0 +1,118 @@
+{
+  "encoder": "DenseResNet18CPUEncoder",
+  "ov_version": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
+  "resolutions": {
+    "96x96": {
+      "params": 11536944,
+      "flat_dim": 1888,
+      "wire_bytes": 1986,
+      "targets": {
+        "ov_cpu_bf16": {
+          "mean_ms": 2.731,
+          "p95_ms": 3.596,
+          "hz": 366.1,
+          "cos": 0.99998,
+          "kp_mae": 0.000472
+        },
+        "ov_igpu_fp16": {
+          "mean_ms": 0.818,
+          "p95_ms": 0.952,
+          "hz": 1223.1,
+          "cos": 1.0,
+          "kp_mae": 0.000237
+        },
+        "ov_npu_fp16": {
+          "mean_ms": 5.76,
+          "p95_ms": 7.001,
+          "hz": 173.6,
+          "cos": 1.0,
+          "kp_mae": 9.9e-05
+        }
+      }
+    },
+    "128x128": {
+      "params": 11536944,
+      "flat_dim": 1888,
+      "wire_bytes": 1986,
+      "targets": {
+        "ov_cpu_bf16": {
+          "mean_ms": 4.726,
+          "p95_ms": 6.87,
+          "hz": 211.6,
+          "cos": 0.999982,
+          "kp_mae": 0.000319
+        },
+        "ov_igpu_fp16": {
+          "mean_ms": 0.944,
+          "p95_ms": 1.147,
+          "hz": 1058.9,
+          "cos": 1.0,
+          "kp_mae": 0.000249
+        },
+        "ov_npu_fp16": {
+          "mean_ms": 6.015,
+          "p95_ms": 6.958,
+          "hz": 166.2,
+          "cos": 0.999999,
+          "kp_mae": 6.6e-05
+        }
+      }
+    },
+    "240x320": {
+      "params": 11536944,
+      "flat_dim": 3232,
+      "wire_bytes": 3330,
+      "targets": {
+        "ov_cpu_bf16": {
+          "mean_ms": 14.639,
+          "p95_ms": 15.916,
+          "hz": 68.3,
+          "cos": 0.999979,
+          "kp_mae": 0.000192
+        },
+        "ov_igpu_fp16": {
+          "mean_ms": 2.31,
+          "p95_ms": 2.972,
+          "hz": 433.0,
+          "cos": 0.999999,
+          "kp_mae": 0.000196
+        },
+        "ov_npu_fp16": {
+          "mean_ms": 11.078,
+          "p95_ms": 11.546,
+          "hz": 90.3,
+          "cos": 0.999999,
+          "kp_mae": 3.8e-05
+        }
+      }
+    },
+    "480x640": {
+      "params": 11536944,
+      "flat_dim": 3232,
+      "wire_bytes": 3330,
+      "targets": {
+        "ov_cpu_bf16": {
+          "mean_ms": 52.462,
+          "p95_ms": 56.903,
+          "hz": 19.1,
+          "cos": 0.999982,
+          "kp_mae": 9.7e-05
+        },
+        "ov_igpu_fp16": {
+          "mean_ms": 5.395,
+          "p95_ms": 5.707,
+          "hz": 185.3,
+          "cos": 0.999999,
+          "kp_mae": 0.000164
+        },
+        "ov_npu_fp16": {
+          "mean_ms": 23.463,
+          "p95_ms": 23.856,
+          "hz": 42.6,
+          "cos": 0.999999,
+          "kp_mae": 0.000133
+        }
+      }
+    }
+  }
+}

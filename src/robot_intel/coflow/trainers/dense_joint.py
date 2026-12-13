@@ -11,6 +11,7 @@ Key properties:
 from __future__ import annotations
 
 import copy
+import gc
 import json
 import math
 import time
@@ -407,9 +408,11 @@ def train_dense_coflow(
     deployed_enc.save_pretrained(out_dir / "cpu_encoder")
     policy.save_pretrained(out_dir / "ema_checkpoint")
 
-    # Release Stage-1 optimizer & dataset buffers before Stage-1B / Stage-2
+    # Release Stage-1 gradients, optimizer & dataset buffers before Stage-1B / Stage-2
+    opt.zero_grad(set_to_none=True)
     del opt, sched, ema_enc, ema_pol, imgs_gpu, teacher_dev
     if dev.type == "cuda":
+        gc.collect()
         torch.cuda.empty_cache()
 
     s1b_meta: dict[str, Any] | None = None
@@ -460,6 +463,13 @@ def train_dense_coflow(
         "meanflow_ex": mf_meta,
     }
     (out_dir / "train_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    # Offload policy to CPU and release all GPU tensors so multi-seed loops never leak VRAM
+    policy.zero_grad(set_to_none=True)
+    policy.cpu()
+    del states_dev, actions_dev
+    if dev.type == "cuda":
+        gc.collect()
+        torch.cuda.empty_cache()
     return deployed_enc, policy, meta
 
 
@@ -592,8 +602,11 @@ def _train_stage1b_cached_latents(
     policy.eval()
     policy.save_pretrained(out_dir / "ema_checkpoint")
     peak_gb = (torch.cuda.max_memory_allocated() / (1024**3)) if dev.type == "cuda" else 0.0
-    del opt, sched, ema, latents_all
+    opt.zero_grad(set_to_none=True)
+    policy.zero_grad(set_to_none=True)
+    del opt, sched, ema, latents_all, states_dev, actions_dev
     if dev.type == "cuda":
+        gc.collect()
         torch.cuda.empty_cache()
     return {
         "steps": steps,
@@ -889,10 +902,16 @@ def run_dense_suite_training(
             if mf is not None:
                 m["meanflow_ex"] = mf
             m_path.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
+            pol.zero_grad(set_to_none=True)
+            pol.cpu()
+            del dep, pol
+            if torch.cuda.is_available():
+                gc.collect()
+                torch.cuda.empty_cache()
             seed_metas[str(s)] = m
             continue
 
-        _, _, m = train_dense_coflow(
+        dep_enc, trained_pol, m = train_dense_coflow(
             comp_cfg,
             pol_cfg,
             imgs_u8,
@@ -910,5 +929,9 @@ def run_dense_suite_training(
             stage1b_steps=stage1b_steps,
             meanflow_steps=meanflow_steps,
         )
+        del dep_enc, trained_pol
+        if torch.cuda.is_available():
+            gc.collect()
+            torch.cuda.empty_cache()
         seed_metas[str(s)] = m
     return {"suite": suite, "scale": scale, "out_root": str(out_base), "seeds": seed_metas}

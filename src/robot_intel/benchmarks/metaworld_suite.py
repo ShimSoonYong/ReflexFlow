@@ -6,6 +6,7 @@ and a 10-dim one-hot task identifier (zero privileged object coordinates).
 
 from __future__ import annotations
 
+import gc
 import json
 import warnings
 from pathlib import Path
@@ -244,6 +245,11 @@ def evaluate_dense_metaworld_mt10(
         row["peak_gpu_vram_mb"] = round(float(torch.cuda.max_memory_allocated() / 1e6), 2) if dev.type == "cuda" else 0.0
         seed_rows.append(row)
         (out_dir / f"seed_{s}.json").write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
+        pol.cpu()
+        del pol, enc
+        if dev.type == "cuda":
+            gc.collect()
+            torch.cuda.empty_cache()
 
     all_eps = [e for r in seed_rows for e in r["episodes"]]
     macro_per_task = {

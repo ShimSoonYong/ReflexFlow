@@ -211,3 +211,36 @@ def test_dense_resnet18_encoder_contract() -> None:
     assert pkt.kp_xy.shape == (2, 48, 2)
     assert pkt.feat_tokens.shape == (2, 36, 48)
     assert pkt.global_vec.shape == (2, 64)
+
+
+def test_train_dense_coflow_cleans_grads_and_offloads_to_cpu(tmp_path: Path) -> None:
+    import numpy as np
+
+    from robot_intel.coflow.trainers.dense_joint import train_dense_coflow
+
+    comp_cfg = CPUCompressorConfig(
+        arch="dense_repvit", image_size=(64, 64), num_kp=8, num_tokens=16, token_dim=16, global_dim=16
+    )
+    pol_cfg = CoFlowDenseConfig(
+        num_kp=8,
+        num_tokens=16,
+        token_dim=16,
+        global_dim=16,
+        state_dim=2,
+        action_dim=2,
+        n_obs_steps=2,
+        horizon=4,
+        d_model=64,
+        n_heads=4,
+        n_layers=1,
+        use_grad_checkpoint=False,
+    )
+    imgs = torch.randint(0, 255, (8, 3, 64, 64), dtype=torch.uint8)
+    states = torch.randn(8, 2)
+    actions = torch.randn(8, 2)
+    ep_ids = np.zeros(8, dtype=np.int64)
+    _, pol, _ = train_dense_coflow(
+        comp_cfg, pol_cfg, imgs, states, actions, ep_ids, tmp_path / "s0", steps=2, batch_size=2, device="cpu"
+    )
+    assert all(p.device.type == "cpu" for p in pol.parameters())
+    assert all(p.grad is None for p in pol.parameters())

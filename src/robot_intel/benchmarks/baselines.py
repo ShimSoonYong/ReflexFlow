@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import time
 from collections import deque
@@ -471,6 +472,13 @@ def run_baseline_suite_training(
         row["wall_seconds"] = round(time.perf_counter() - t0, 1)
         seed_rows.append(row)
         (res_dir / f"seed_{s}.json").write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
+        opt.zero_grad(set_to_none=True)
+        model.zero_grad(set_to_none=True)
+        model.cpu()
+        del model, opt, sched, states_dev, actions_dev
+        if dev.type == "cuda":
+            gc.collect()
+            torch.cuda.empty_cache()
 
     all_eps = [e for r in seed_rows for e in r["episodes"]]
     agg = {
