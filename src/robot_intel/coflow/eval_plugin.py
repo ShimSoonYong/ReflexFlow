@@ -142,7 +142,7 @@ def evaluate_plugin_coflow_infer(
     )
 
     envs = make_env(env_cfg, n_envs=1, use_async_envs=False)
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
     seed_runs: list[SeedEvalMetrics] = []
 
     try:
@@ -212,14 +212,13 @@ def evaluate_plugin_coflow_infer(
                             prepared["task"] = _get_task_list(env)
                             prepared = env_preprocessor(prepared)
 
-                            with torch.inference_mode(), autocast_ctx:
-                                with profiler:
-                                    pre_obs = preprocessor(prepared)
-                                    raw_act = controller.select_action(pre_obs)
-                                    action = transition_to_policy_action(
-                                        policy_output_to_transition(raw_act)
-                                    )
-                                    action = postprocessor(action)
+                            with torch.inference_mode(), autocast_ctx, profiler:
+                                pre_obs = preprocessor(prepared)
+                                raw_act = controller.select_action(pre_obs)
+                                action = transition_to_policy_action(
+                                    policy_output_to_transition(raw_act)
+                                )
+                                action = postprocessor(action)
 
                             action_np = env_postprocessor({ACTION: action})[ACTION].to("cpu").numpy()
                             obs, reward, terminated, truncated, info = env.step(action_np)
@@ -326,7 +325,7 @@ def evaluate_plugin_coflow_infer(
                 peak_vram_mb=peak_vram,
                 device_name=device_name,
                 eval_wall_seconds=per_seed_wall[seed],
-                timestamp_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                timestamp_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 failure_episodes=[e.episode_idx for e in eps if not e.success],
                 episodes=eps,
                 per_task_metrics=per_seed_tasks[seed],

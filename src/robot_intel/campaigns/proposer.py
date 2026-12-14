@@ -69,7 +69,8 @@ class AdaptiveUpgradeProposer:
 
         candidates: list[tuple[str, dict[str, Any]]] = []
         if "latency" in bottlenecks:
-            for key, prefer in [("num_steps", [1, 2]), ("latent_dtype", ["int8", "fp16"]), ("cpu_threads", [4, 6, 8])]:
+            lat_prefs: list[tuple[str, list[Any]]] = [("num_steps", [1, 2]), ("latent_dtype", ["int8", "fp16"]), ("cpu_threads", [4, 6, 8])]
+            for key, prefer in lat_prefs:
                 for val in prefer:
                     if key in space and val in space[key]:
                         p = dict(base)
@@ -77,7 +78,8 @@ class AdaptiveUpgradeProposer:
                         candidates.append((f"latency:{key}={val}", p))
 
         if "coherence" in bottlenecks:
-            for key, prefer in [("num_candidates", [8, 16, 4]), ("disp_gate_center", [0.015, 0.025, 0.04])]:
+            coh_prefs: list[tuple[str, list[Any]]] = [("num_candidates", [8, 16, 4]), ("disp_gate_center", [0.015, 0.025, 0.04])]
+            for key, prefer in coh_prefs:
                 for val in prefer:
                     if key in space and val in space[key]:
                         p = dict(base)
@@ -85,12 +87,13 @@ class AdaptiveUpgradeProposer:
                         candidates.append((f"coherence:{key}={val}", p))
 
         if "accuracy" in bottlenecks:
-            for key, prefer in [
+            acc_prefs: list[tuple[str, list[Any]]] = [
                 ("aug_noise_std", [0.03, 0.04, 0.02]),
                 ("joint_steps", [12000, 16000, 8000]),
                 ("num_candidates", [8, 16]),
                 ("num_steps", [4, 2]),
-            ]:
+            ]
+            for key, prefer in acc_prefs:
                 for val in prefer:
                     if key in space and val in space[key]:
                         p = dict(base)

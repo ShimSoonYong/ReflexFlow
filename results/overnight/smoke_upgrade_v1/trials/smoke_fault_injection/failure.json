@@ -4,7 +4,7 @@
   "executor": "synthetic_smoke",
   "origin": "declarative",
   "error": "RuntimeError: Injected fault-isolation test failure",
-  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\ttaaa\\workspace\\robot_intel\\src\\robot_intel\\overnight\\runner.py\", line 426, in _run_single\n    result = exec_fn(trial, trial_dir)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ttaaa\\workspace\\robot_intel\\src\\robot_intel\\overnight\\runner.py\", line 50, in _exec_synthetic_smoke\n    raise RuntimeError(\"Injected fault-isolation test failure\")\nRuntimeError: Injected fault-isolation test failure\n",
+  "traceback": "Traceback (most recent call last):\n  File \"src\\robot_intel\\overnight\\runner.py\", line 426, in _run_single\n    result = exec_fn(trial, trial_dir)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"src\\robot_intel\\overnight\\runner.py\", line 50, in _exec_synthetic_smoke\n    raise RuntimeError(\"Injected fault-isolation test failure\")\nRuntimeError: Injected fault-isolation test failure\n",
   "provenance": {
     "timestamp_utc": "2026-12-07T11:25:25.299265+00:00",
     "git_sha": "a7707907ea207186684dd00530912ec1080adaf2",
@@ -14,7 +14,7 @@
     "git_tag_head": null,
     "uv_lock_sha256": "ada0dbbebc53758fce16b51ada0c62456bbddfcffd28dbeeaab125058a7a39ac",
     "config_sha256": "58a3a52e7bcad2166af5c6ffe2c1c24164317b28f35871efde1295c31b471c5f",
-    "hostname": "Ultra6soonyong",
+    "hostname": "workstation",
     "os_platform": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.9",
     "cpu_count": 16,

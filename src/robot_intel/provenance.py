@@ -84,6 +84,7 @@ def capture_provenance(
     except Exception:
         pass
 
+    hostname_val = socket.gethostname() if os.environ.get("ROBOT_INTEL_LOG_HOSTNAME") == "1" else "workstation"
     prov: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "git_sha": git_sha if rc_sha == 0 else None,
@@ -93,7 +94,7 @@ def capture_provenance(
         "git_tag_head": git_tag or None,
         "uv_lock_sha256": sha256_file(repo / "uv.lock"),
         "config_sha256": sha256_json(config_obj) if config_obj is not None else None,
-        "hostname": socket.gethostname(),
+        "hostname": hostname_val,
         "os_platform": platform.platform(),
         "python_version": platform.python_version(),
         "cpu_count": os.cpu_count(),

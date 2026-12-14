@@ -3,6 +3,16 @@ name = "robot-intel"
 version = "0.2.0"
 description = "Heterogeneous CPU-compressor and GPU-policy visuomotor manipulation and VLA research platform"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "ShimSoonYong", email = "simsoonyong@yonsei.ac.kr" },
+]
+keywords = ["robotics", "visuomotor-control", "flow-matching", "openvino", "manipulation"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "av>=14.0",
@@ -49,6 +59,11 @@ cpu = [
 
 [project.scripts]
 robot-intel = "robot_intel.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ShimSoonYong/robot_intel"
+Repository = "https://github.com/ShimSoonYong/robot_intel"
+Issues = "https://github.com/ShimSoonYong/robot_intel/issues"
 
 [tool.uv]
 default-groups = ["dev", "cu128", "openvino"]

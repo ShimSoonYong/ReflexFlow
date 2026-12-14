@@ -45,4 +45,6 @@ paper/*.toc
 paper/*.vrb
 paper/missfont.log
 paper/page_*.png
+paper/*.tar.gz
+paper/arxiv_staging/
 paper_ieee/

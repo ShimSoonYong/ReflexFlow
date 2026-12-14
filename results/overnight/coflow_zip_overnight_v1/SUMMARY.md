@@ -17,4 +17,4 @@
 
 ## Failures (Dead-Letter Ledger)
 
-- `phase2_study4_aloha_480p`: `TimeoutExpired: Command '['C:\\Users\\ttaaa\\workspace\\robot_intel\\.venv\\Scripts\\python.exe', 'C:\\Users\\ttaaa\\workspace\\robot_intel\\scripts\\run_cpu_compressor_ablation.py', '--study', '4']' timed out after 12600 seconds`
+- `phase2_study4_aloha_480p`: `TimeoutExpired: Command '['.venv\\Scripts\\python.exe', 'scripts\\run_cpu_compressor_ablation.py', '--study', '4']' timed out after 12600 seconds`

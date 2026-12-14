@@ -596,7 +596,7 @@ def evaluate_coflow_fs_env(
     max_steps = int(env.call("_max_episode_steps")[0])
 
     seed_runs: list[SeedEvalMetrics] = []
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
     n_obs = head.config.n_obs_steps
 
     try:
@@ -718,9 +718,13 @@ def evaluate_coflow_fs_env(
                             v = fi.get("is_success", False)
                             if bool(v[0]) if hasattr(v, "__len__") else bool(v):
                                 succ = True
-                        elif isinstance(fi, (list, tuple, np.ndarray)) and len(fi) > 0 and isinstance(fi[0], dict):
-                            if bool(fi[0].get("is_success", False)):
-                                succ = True
+                        elif (
+                            isinstance(fi, (list, tuple, np.ndarray))
+                            and len(fi) > 0
+                            and isinstance(fi[0], dict)
+                            and bool(fi[0].get("is_success", False))
+                        ):
+                            succ = True
                     elif "is_success" in info:
                         v = info["is_success"]
                         if bool(v[0]) if hasattr(v, "__len__") else bool(v):
@@ -791,7 +795,7 @@ def evaluate_coflow_fs_env(
                 peak_vram_mb=profiler.peak_vram_mb(),
                 device_name=device_name,
                 eval_wall_seconds=wall_s,
-                timestamp_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                timestamp_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 failure_episodes=[e.episode_idx for e in ep_results if not e.success],
                 episodes=ep_results,
                 policy_overrides={

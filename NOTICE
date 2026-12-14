@@ -1,0 +1,11 @@
+robot-intel
+Copyright 2026 ShimSoonYong
+
+This product builds upon and integrates third-party open-source frameworks and
+simulation benchmarks, each governed by its own upstream license terms:
+- Hugging Face LeRobot (Apache-2.0): https://github.com/huggingface/lerobot
+- OpenVINO Toolkit & NNCF (Apache-2.0): https://github.com/openvinotoolkit/openvino
+- MuJoCo Physics Engine (Apache-2.0): https://github.com/google-deepmind/mujoco
+- Meta-World (MIT): https://github.com/Farama-Foundation/Metaworld
+- LIBERO (MIT): https://github.com/Lifelong-Robot-Learning/LIBERO
+- PyTorch (BSD-3-Clause): https://github.com/pytorch/pytorch

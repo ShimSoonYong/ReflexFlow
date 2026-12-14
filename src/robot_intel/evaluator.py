@@ -201,7 +201,7 @@ def evaluate_experiment(
         else nullcontext()
     )
 
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
     group_dir = Path(cfg.tracking.output_root) / f"{cfg.name}_{mode}_{stamp}"
     group_dir.mkdir(parents=True, exist_ok=True)
     save_config(cfg, group_dir / "config_resolved.yaml")
@@ -284,15 +284,14 @@ def evaluate_experiment(
                             prepared["task"] = _get_task_list(env)
                             prepared = env_preprocessor(prepared)
 
-                            with torch.inference_mode(), autocast_ctx:
-                                with profiler:
-                                    pre_obs = preprocessor(prepared)
-                                    action = transition_to_policy_action(
-                                        policy_output_to_transition(
-                                            policy.select_action(pre_obs)
-                                        )
+                            with torch.inference_mode(), autocast_ctx, profiler:
+                                pre_obs = preprocessor(prepared)
+                                action = transition_to_policy_action(
+                                    policy_output_to_transition(
+                                        policy.select_action(pre_obs)
                                     )
-                                    action = postprocessor(action)
+                                )
+                                action = postprocessor(action)
 
                             action_transition = env_postprocessor({ACTION: action})
                             action_np = action_transition[ACTION].to("cpu").numpy()
@@ -422,7 +421,7 @@ def evaluate_experiment(
                 peak_vram_mb=peak_vram,
                 device_name=device_name,
                 eval_wall_seconds=wall_s,
-                timestamp_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                timestamp_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 failure_episodes=failures,
                 episodes=episode_results,
                 per_task_metrics=per_seed_tasks[seed],

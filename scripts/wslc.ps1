@@ -52,23 +52,7 @@ switch ($Action.ToLowerInvariant()) {
         Invoke-WslcRun -Entrypoint "pytest" -CmdArgs $pytestArgs
     }
     "lint" {
-        $lintTargets = @(
-            "src/robot_intel/cli.py",
-            "src/robot_intel/env_paths.py",
-            "src/robot_intel/provenance.py",
-            "src/robot_intel/campaigns",
-            "src/robot_intel/benchmarks",
-            "src/robot_intel/paper",
-            "src/robot_intel/coflow/core",
-            "src/robot_intel/coflow/codecs",
-            "src/robot_intel/coflow/compressors",
-            "src/robot_intel/coflow/policies",
-            "src/robot_intel/coflow/runtimes",
-            "src/robot_intel/coflow/trainers",
-            "scripts",
-            "tests"
-        )
-        Invoke-WslcRun -Entrypoint "ruff" -CmdArgs (@("check") + $lintTargets)
+        Invoke-WslcRun -Entrypoint "ruff" -CmdArgs @("check", "src", "scripts", "tests")
     }
     "shell" {
         & wslc run --rm -it --gpus all -v "${RepoRoot}:/workspace" -w /workspace --entrypoint bash $ImageTag

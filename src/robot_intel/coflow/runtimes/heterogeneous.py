@@ -91,7 +91,7 @@ class HeterogeneousCoFlowController(ControlRuntime):
                     wires.append(self.delta_codec.make_skip_wire(pin_memory=pin))
                 else:
                     if hasattr(self.cpu_encoder, "encode_flat"):
-                        flat_z = self.cpu_encoder.encode_flat(f)  # type: ignore[attr-defined]
+                        flat_z = self.cpu_encoder.encode_flat(f)
                     else:
                         flat_z = self.cpu_encoder.encode(f, apply_transport_quant=False).to_flat()
                     wires.append(self.delta_codec.encode_latent(flat_z, img_cpu=f, pin_memory=pin))
@@ -351,7 +351,7 @@ def _extract_raw_img_and_state(obs: dict[str, Any], resize_hw: tuple[int, int] |
     if resize_hw is not None and (raw_hwc.shape[0] != resize_hw[0] or raw_hwc.shape[1] != resize_hw[1]):
         raw_hwc = cv2.resize(raw_hwc, (resize_hw[1], resize_hw[0]), interpolation=cv2.INTER_AREA)
 
-    raw_state = obs.get("observation.state", obs.get("agent_pos"))
+    raw_state = obs["observation.state"] if "observation.state" in obs else obs["agent_pos"]
     return raw_hwc, np.asarray(raw_state[0], dtype=np.float32)
 
 
@@ -441,7 +441,7 @@ def evaluate_heterogeneous_env(
 
                 raw_hwc, state_np = _extract_raw_img_and_state(obs, resize_hw)
                 next_pair: tuple[torch.Tensor, torch.Tensor] | None = _prep_obs_tensors(raw_hwc, state_np)
-                if mode == "async_pipelined":
+                if mode == "async_pipelined" and next_pair is not None:
                     controller.submit_async_frame(next_pair[0])
 
                 while not done and step < max_steps:

@@ -354,16 +354,20 @@ def run_dense_suite_eval(
             k: round(float(np.mean([r["telemetry"][k] for r in seed_rows])), 3)
             for k in seed_rows[0]["telemetry"]
         }
+        sr_mean = float(np.mean([r["success_rate"] for r in seed_rows]))
+        sr_std = float(np.std([r["success_rate"] for r in seed_rows]))
+        rew_mean = float(np.mean([r["mean_max_reward"] for r in seed_rows]))
+        vram_max = float(np.max([r["peak_gpu_vram_mb"] for r in seed_rows]))
         agg = {
             "suite": suite,
             "profile": prof_name,
             "runtime": runtime,
             "seeds": seeds,
             "n_episodes": len(all_eps),
-            "success_rate": float(np.mean([r["success_rate"] for r in seed_rows])),
-            "success_rate_std": float(np.std([r["success_rate"] for r in seed_rows])),
-            "mean_max_reward": float(np.mean([r["mean_max_reward"] for r in seed_rows])),
-            "peak_gpu_vram_mb": float(np.max([r["peak_gpu_vram_mb"] for r in seed_rows])),
+            "success_rate": sr_mean,
+            "success_rate_std": sr_std,
+            "mean_max_reward": rew_mean,
+            "peak_gpu_vram_mb": vram_max,
             "telemetry": tel_agg,
             "episodes": all_eps,
             "provenance": capture_provenance(),
@@ -371,11 +375,11 @@ def run_dense_suite_eval(
         agg_name = "aggregate.json" if not run_hil else f"hil__{prof_name}.json"
         (out_dir / agg_name).write_text(json.dumps(agg, indent=2) + "\n", encoding="utf-8")
         all_summaries[prof_name] = {
-            "sr_pct": round(agg["success_rate"] * 100.0, 2),
-            "sr_std_pct": round(agg["success_rate_std"] * 100.0, 2),
-            "max_reward": round(agg["mean_max_reward"], 4),
+            "sr_pct": round(sr_mean * 100.0, 2),
+            "sr_std_pct": round(sr_std * 100.0, 2),
+            "max_reward": round(rew_mean, 4),
             "hz": tel_agg["control_hz"],
             "p95_ms": tel_agg["e2e_p95_ms"],
-            "vram_mb": agg["peak_gpu_vram_mb"],
+            "vram_mb": vram_max,
         }
     return all_summaries

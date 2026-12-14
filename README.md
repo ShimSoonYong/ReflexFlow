@@ -1,44 +1,44 @@
 # robot-intel
 
-Heterogeneous **CPU-based visual compressor** and **GPU-based robot intelligence** (`CoFlow`, `DA-CoFlow-Infer`, `CoFlow-Zip`, and training-free VLA token compression) research platform built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot), engineered for reproducible local training, closed-loop simulation, overnight Champion--Challenger upgrading, and formal LaTeX publication on a single consumer GPU (**NVIDIA GeForce RTX 5070 Laptop, 8 GB VRAM**).
+Heterogeneous **off-GPU visual compression** (`CoFlow-Zip`, `OmniRepDW`, `DenseResNet18`) and **GPU rectified-flow manipulation** (`CoFlow`, `AnchorFlow`, `DA-CoFlow-Infer`, `MeanFlow-EX`, training-free VLA compression) research platform built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot), engineered for reproducible local training, closed-loop simulation (`PushT-v0`, `Meta-World MT10`, `AlohaTransferCube-v0`, `AlohaInsertion-v0`, `LIBERO-40`), Champion--Challenger campaigns, OpenVINO~2026 CPU/iGPU/NPU acceleration, and arXiv/IEEE LaTeX publication under an 8 GB consumer VRAM envelope.
 
 ---
 
 ## Core Architecture
 
-1. **CPU Visual Compression (`CoFlow-Zip` & Training-Free Encoders)** (`src/robot_intel/coflow/cpu_compressor.py`):
-   - Compresses raw RGB observations ($96\text{p}\text{--}480\text{p}$) strictly on the host CPU ($0\,\text{MB}$ GPU vision VRAM) into compact packed `fp16` / `int8` wire packets ($256\,\text{B}\text{--}4.6\,\text{KB}$/frame; up to $202.8\times$ GPU VRAM reduction and $686\times$ PCIe payload reduction).
-   - Supports training-free spectral/wavelet encoders (`tf_dct`, `tf_haar`, `tf_frozen_r18`), learned asymmetric depthwise-separable encoders (`coflow_zip`, `coflow_zip_kd`), and Stage-AB end-to-end joint alignment (`train_joint_coflow_zip`) with photometric/spatial-jitter augmentation.
-2. **GPU Rectified-Flow & VLA Policies** (`src/robot_intel/coflow/latent_policy.py`, `model.py`, `perceiver_flow.py`, `vla_cpu_compress.py`):
-   - `CoFlow` ($22.1\text{M}$) & `CoFlow-PP` ($5.68\text{M}$) coordinate-aware rectified-flow policies with hybrid $0.8\,\mathrm{LN}{+}0.2\,\mathcal{U}$ boundary-safe schedules and $1$-NFE inference ($\sim 500\,\text{Hz}$ GPU / $719.5\,\text{Hz}$ CPU-edge).
-   - `LatentCoFlowPolicy`: zero-vision-VRAM GPU AdaLN-Zero DiT-1D flow policy consuming packed CPU latent packets, coupled with lazy/async pipelined execution (`async_runtime.py`) and normalized $[-1, 1]$ dispersion-adaptive coherence sampling (`DA-CoFlow-Infer`).
-   - `SmolVLACPUCompressorPatch`: context-managed, zero-retraining position-preserving SVD + `int8`/`int4` nibble-packed compression and optional CPU vision-tower offload for $450\text{M}$ SmolVLA on Full LIBERO-40.
-3. **Overnight Performance Testing & Autonomous Upgrading Loop** (`src/robot_intel/overnight/`):
-   - Declarative YAML campaigns (`configs/overnight/`) + bottleneck-aware adaptive proposer (`AdaptiveUpgradeProposer`), atomic JSON/JSONL persistence, exclusive lockfiles, fault isolation with dead-letter failure ledger, statistical Champion--Challenger promotion gates (10k-iter permutation test, bootstrap 95% CI, Holm--Bonferroni correction, VRAM/latency/deadline SLA checks), annotated Git champion tags, and automatic paper table sync.
-4. **Unified Formal IEEE Transactions Manuscript** (`paper/main.tex`):
-   - Single canonical `\documentclass[journal]{IEEEtran}` paper unifying empirical consumer-GPU baselines, `CoFlow`/`DA-CoFlow-Infer`, and `CoFlow-Zip` CPU-compressor studies with zero-drift auto-generated LaTeX tables (`paper/generated/`) and vector figures (`paper/figures/`).
+1. **Off-GPU Visual Compression (`CoFlow-Zip`)** (`src/robot_intel/coflow/compressors/`, `codecs/`):
+   - Offloads visual encoding strictly off the discrete GPU ($0\,\text{MB}$ dGPU vision VRAM) onto host CPU, integrated GPU, or NPU via structurally reparameterized depthwise encoders (`RepDW`, `PRISM-RepDW`, `OmniRepDW`, `DenseRepViT`) and ImageNet-1K pretrained `DenseResNet18`.
+   - Emits compact `int8`, hybrid FP16-keypoint/`int8`-grid, or predictive I/P-frame `DeltaCodec-P4` wire packets ($381\text{--}3{,}330\,\text{B}$/frame; up to $202.8\times$ GPU training VRAM reduction and $686\times\text{--}2{,}420\times$ wire compression).
+2. **Rectified-Flow, AnchorFlow, & VLA Policies** (`src/robot_intel/coflow/policies/`, `runtimes/`, `trainers/`):
+   - `CoFlow` ($22.1\text{M}$), `CoFlow-PP` ($5.68\text{M}$), `LatentCoFlowPolicy` ($11\text{M}\text{--}29\text{M}$), and `CoFlowDensePolicy` / `AnchorFlow` ($11.4\text{M}\text{--}162.9\text{M}$) with boundary-safe hybrid $0.8\,\mathrm{LN}{+}0.2\,\mathcal{U}$ scheduling and exact-interval `MeanFlow-EX` ($1$-NFE) distillation.
+   - `DA-CoFlow-Infer`: gradient-free normalized $[-1, 1]$ dispersion-adaptive chunk selection; zero-copy OpenVINO~2026 runtimes (`ov_cpu_*`, `ov_igpu`, `ov_npu`, `full_ov`) and asynchronous C++ `start_async()` overlap.
+   - `SmolVLACPUCompressorPatch`: training-free position-preserving SVD + `int8`/`int4` token transport compression for $450\text{M}$ SmolVLA on Full LIBERO-40.
+3. **Champion--Challenger Experiment Campaigns** (`src/robot_intel/campaigns/`):
+   - Declarative YAML campaigns (`configs/campaigns/`) with bottleneck-aware adaptive proposal (`AdaptiveUpgradeProposer`), atomic JSON/JSONL ledgers, fault isolation, 10k-permutation Holm--Bonferroni significance gates, and provenance capture.
+4. **Canonical LaTeX Manuscript & Zero-Drift Sync** (`paper/main.tex`, `src/robot_intel/paper/`):
+   - Preprint `\documentclass[journal]{IEEEtran}` paper with auto-synced tables (`paper/generated/`), vector figures (`paper/figures/`), font checks, and self-contained arXiv tarball packaging (`scripts/paper.py --arxiv`).
 
 ---
 
-## Quickstart (`uv` + Git + Overnight + Paper)
+## Quickstart (`uv` + Git + `wslc` + Paper)
 
 ### 1. Environment Setup (`uv` with CUDA 12.8 or CPU Fallback)
 ```powershell
-# Consumer NVIDIA GPU (Windows / Linux; cu128 is the default uv group):
+# Consumer NVIDIA GPU (Windows / Linux; cu128, openvino, and dev are default uv groups):
 uv sync
 
 # CPU-only workstation fallback:
 uv sync --no-group cu128 --group cpu
 
 # Install local Git hooks (ruff pre-commit, Conventional Commits, pytest/LaTeX pre-push):
-uv run python scripts/install_git_hooks.py
+uv run python scripts/setup_env.py --install-hooks
 
-# Verify CUDA GPU, PyTorch, MuJoCo, LaTeX, and Git provenance:
+# Verify CUDA GPU, PyTorch, OpenVINO devices, MuJoCo, LaTeX, and Git provenance:
 uv run robot-intel doctor
 uv run robot-intel provenance
 ```
 
-### 1b. WSL Container Workflow (`wslc`)
+### 2. WSL Container Workflow (`wslc`)
 The project ships a `wslc`-ready [Containerfile](Containerfile) (`ubuntu:24.04` + `/opt/venv` + `MUJOCO_GL=egl`) isolated from host `.venv/` bind-mounts:
 ```powershell
 # Build the wslc image:
@@ -52,34 +52,41 @@ The project ships a `wslc`-ready [Containerfile](Containerfile) (`ubuntu:24.04` 
 # Or invoke wslc directly:
 wslc run --rm --gpus all -v "${PWD}:/workspace" -w /workspace robot-intel:latest doctor
 ```
-> **Note on OpenVINO targets under `wslc`:** Discrete CUDA (`RTX 5070 Laptop GPU`), MuJoCo `egl` simulation rendering, and OpenVINO `CPU` run inside `wslc`; Intel `iGPU` OpenCL and `NPU` graph compilation (`GRAPH_COMPILER_DISABLED` in the WSL Level-Zero shim) require running on the native Windows host.
+> **OpenVINO targets under `wslc`:** Discrete CUDA GPU acceleration, MuJoCo `egl` simulation rendering, and OpenVINO `CPU` run inside `wslc`; Intel `iGPU` OpenCL and `NPU` graph compilation (`GRAPH_COMPILER_DISABLED` in the WSL Level-Zero shim) require running on the native Windows host.
 
-### 2. Run Overnight Performance Testing & Upgrading Loops
+### 3. Training, Evaluation, Campaigns & Statistics
 ```powershell
-# Fast (<2 min) smoke campaign verifying fault isolation, gating, and adaptive proposer:
-uv run robot-intel overnight run --campaign configs/overnight/smoke_upgrade.yaml
+# Baseline benchmark evaluation & training:
+uv run robot-intel eval --config configs/benchmarks/pusht_diffusion.yaml --mode fast
+uv run robot-intel train --config configs/benchmarks/pusht_diffusion.yaml --data-fraction 0.10 --steps 2000
 
-# Full multi-hour overnight CPU-compressor + GPU-policy upgrading campaign:
-uv run robot-intel overnight run --campaign configs/overnight/coflow_zip_upgrade.yaml --max-hours 8 --git-tag --sync-paper
+# Unified CoFlow-Dense / AnchorFlow / Baseline training & evaluation CLIs:
+uv run python scripts/train.py --help
+uv run python scripts/evaluate.py --help
 
-# Inspect progress or render Markdown report:
-uv run robot-intel overnight status --campaign-dir results/overnight/coflow_zip_overnight_v1
-uv run robot-intel overnight report --campaign configs/overnight/coflow_zip_upgrade.yaml
+# Fast (<2 min) smoke Champion-Challenger campaign:
+uv run robot-intel campaign run --campaign configs/campaigns/smoke.yaml
+
+# Permutation tests (10k iters), Holm-Bonferroni FWER, and failure forensics:
+uv run python scripts/analyze.py --suite all --failure-forensics --out results/dense_sota/sota_dense_stats.json
 ```
 
-### 3. Synchronize, Build, and Visually Audit the Unified LaTeX Paper
+### 4. Synchronize, Build, Audit, and Package Paper for arXiv
 ```powershell
-uv run robot-intel paper sync
-uv run robot-intel paper figures
-uv run robot-intel paper build --check --audit-pages
+uv run python scripts/paper.py --all --arxiv
 ```
+This regenerates figures (`paper/figures/`), syncs tables/provenance macros (`paper/generated/`), builds and checks `paper/main.pdf` (`0` undefined refs/cites, `<= 6pt` overfull limit), audits `pdffonts` (zero Type-3 fonts), renders `page_*.png` previews, and produces a verified self-contained `paper/arxiv_submission.tar.gz` (compiling it cleanly in an isolated temp directory without `bibtex`).
 
-### 4. Baseline Evaluation, Training, and Tests
+### 5. Lint, Type Check, and Automated Tests
 ```powershell
-uv run robot-intel eval --config configs/pusht_diffusion.yaml --mode fast
-uv run robot-intel train --config configs/pusht_diffusion.yaml --data-fraction 0.10 --steps 2000
 uv run ruff check src scripts tests
+uv run mypy src/robot_intel/cli.py src/robot_intel/env_paths.py src/robot_intel/provenance.py src/robot_intel/campaigns src/robot_intel/paper src/robot_intel/coflow/runtimes src/robot_intel/coflow/core src/robot_intel/coflow/codecs
 uv run pytest -v
 ```
+
+---
+
+## License & Citation
+Released under the [Apache-2.0 License](LICENSE) (see [NOTICE](NOTICE) for third-party component notices). Citation metadata is provided in [CITATION.cff](CITATION.cff).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the local Git branching model, Conventional Commits specification, and experiment tagging conventions.

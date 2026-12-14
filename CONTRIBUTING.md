@@ -4,9 +4,9 @@ This repository enforces a structured local Git and `uv` research workflow so th
 
 ## 1. Branching Model
 - `master`: Always green (`ruff check`, `pytest`, and `paper/main.pdf` build cleanly).
-- `feat/<topic>`: New model/runtime capabilities or overnight tooling.
+- `feat/<topic>`: New model/runtime capabilities or campaign tooling.
 - `fix/<topic>`: Bug fixes and numerical/runtime regressions.
-- `exp/<campaign>`: Overnight campaign definitions and verified result summaries.
+- `exp/<campaign>`: Experiment campaign definitions and verified result summaries.
 - `paper/<section>`: Manuscript updates and auto-synced figure/table refreshes.
 
 ## 2. Conventional Commits
@@ -19,11 +19,11 @@ Allowed types: `feat`, `fix`, `perf`, `exp`, `paper`, `refactor`, `test`, `docs`
 Examples:
 - `fix(async-runtime): normalize DA-CoFlow candidate scoring into [-1, 1]`
 - `perf(cpu-compressor): pack fp16/int8 wire transport with GPU dequantization`
-- `exp(overnight): promote CoFlow-Zip-Joint PushT champion (54.7% SR)`
+- `exp(campaign): promote CoFlow-Zip-Joint PushT champion (54.7% SR)`
 - `paper(main): unify IEEEtran journal manuscript with auto-synced tables`
 
 ## 3. Experiment & Champion Tagging
-- Overnight campaigns record `git_sha`, `git_dirty`, `uv_lock_sha256`, and `config_sha256` inside every JSON artifact via `robot_intel.provenance.capture_provenance()`.
+- Campaigns record `git_sha`, `git_dirty`, `uv_lock_sha256`, and `config_sha256` inside every JSON artifact via `robot_intel.provenance.capture_provenance()`.
 - Promoted champions can be tagged with annotated Git tags:
   - `exp/<campaign>/<trial_id>`
   - `champion/<benchmark>/<trial_id>`
@@ -31,7 +31,7 @@ Examples:
 ## 4. Installing Local Git Hooks & `uv` Environment
 ```powershell
 uv sync
-uv run python scripts/install_git_hooks.py
+uv run python scripts/setup_env.py --install-hooks
 uv run robot-intel doctor
 uv run robot-intel provenance
 ```

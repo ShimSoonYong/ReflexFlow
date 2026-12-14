@@ -42,7 +42,7 @@
     "git_tag_head": null,
     "uv_lock_sha256": "ada0dbbebc53758fce16b51ada0c62456bbddfcffd28dbeeaab125058a7a39ac",
     "config_sha256": "48249b6e821e0a00223a11b486d1e1cdffd90ca139ebb0109c15f72000b2a33e",
-    "hostname": "Ultra6soonyong",
+    "hostname": "workstation",
     "os_platform": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.9",
     "cpu_count": 16,

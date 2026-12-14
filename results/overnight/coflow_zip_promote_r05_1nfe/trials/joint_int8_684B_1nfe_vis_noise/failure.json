@@ -4,7 +4,7 @@
   "executor": "cpu_zip_eval",
   "origin": "declarative",
   "error": "TypeError: list indices must be integers or slices, not str",
-  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\ttaaa\\workspace\\robot_intel\\src\\robot_intel\\overnight\\runner.py\", line 426, in _run_single\n    result = exec_fn(trial, trial_dir)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ttaaa\\workspace\\robot_intel\\src\\robot_intel\\overnight\\runner.py\", line 161, in _exec_cpu_zip_eval\n    stress_cfg = None if stress_name == \"clean_nominal\" else STRESS_PROFILES[stress_name]\n                                                             ~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nTypeError: list indices must be integers or slices, not str\n",
+  "traceback": "Traceback (most recent call last):\n  File \"src\\robot_intel\\overnight\\runner.py\", line 426, in _run_single\n    result = exec_fn(trial, trial_dir)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"src\\robot_intel\\overnight\\runner.py\", line 161, in _exec_cpu_zip_eval\n    stress_cfg = None if stress_name == \"clean_nominal\" else STRESS_PROFILES[stress_name]\n                                                             ~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nTypeError: list indices must be integers or slices, not str\n",
   "provenance": {
     "timestamp_utc": "2026-12-07T17:21:18.114379+00:00",
     "git_sha": "a7707907ea207186684dd00530912ec1080adaf2",
@@ -14,7 +14,7 @@
     "git_tag_head": null,
     "uv_lock_sha256": "ada0dbbebc53758fce16b51ada0c62456bbddfcffd28dbeeaab125058a7a39ac",
     "config_sha256": "cc070927d78968f55717eda870eaba92a048e18179f0197b65f5c519ec2c5f37",
-    "hostname": "Ultra6soonyong",
+    "hostname": "workstation",
     "os_platform": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.9",
     "cpu_count": 16,

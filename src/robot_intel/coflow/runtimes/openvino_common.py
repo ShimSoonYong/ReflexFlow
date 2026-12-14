@@ -125,7 +125,7 @@ def collect_keypoint_ignored_scope(ov_model: Any, *, protect_bottleneck: bool = 
     """Protect SpatialSoftmax and bottleneck readout projections in FP32 during NNCF INT8 PTQ."""
     import nncf
 
-    head_markers = ("kp_head", "spatial_softmax", "bottleneck", "ssm_hi", "ssm_fine", "ssm_coarse")
+    head_markers: tuple[str, ...] = ("kp_head", "spatial_softmax", "bottleneck", "ssm_hi", "ssm_fine", "ssm_coarse")
     if protect_bottleneck:
         head_markers = head_markers + ("tok_attn", "tok_val", "glob_proj", "tok_norm")
 

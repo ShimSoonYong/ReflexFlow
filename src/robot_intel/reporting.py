@@ -7,7 +7,6 @@ from typing import Any
 
 from robot_intel.metrics import SeedEvalMetrics
 
-
 SUMMARY_FIELDS = [
     "timestamp_utc",
     "run_id",
@@ -118,7 +117,7 @@ def render_markdown_summary(csv_path: Path, md_path: Path | None = None) -> str:
     ]
     for row in rows:
         vals: list[str] = []
-        for label, key in cols:
+        for _label, key in cols:
             val = row.get(key, "")
             if key == "data_fraction" and val:
                 val = f"{float(val) * 100:.0f}%"

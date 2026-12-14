@@ -23,17 +23,20 @@ import json
 import math
 import time
 from collections import deque
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 
 from robot_intel.coflow.model import CoFlowConfig, CoFlowPolicy, SinusoidalTimeEmbed
-from robot_intel.coflow.train import TrainCoFlowConfig, _extract_success, _sample_window_batch, load_ram_dataset
+from robot_intel.coflow.train import (
+    TrainCoFlowConfig,
+    _extract_success,
+    _sample_window_batch,
+    load_ram_dataset,
+)
 from robot_intel.data_subsets import select_episode_indices
 from robot_intel.metrics import EpisodeResult, InferenceProfiler, SeedEvalMetrics
 
@@ -405,7 +408,7 @@ def evaluate_fast_baseline_env(
     max_steps = int(env.call("_max_episode_steps")[0])
 
     n_obs = policy.config.n_obs_steps
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
     results: list[SeedEvalMetrics] = []
 
     try:
@@ -442,30 +445,35 @@ def evaluate_fast_baseline_env(
                     raw_st = obs.get("observation.state", obs.get("agent_pos"))
                     st_t = torch.from_numpy(np.asarray(raw_st[0], dtype=np.float32)).unsqueeze(0).to(device)
 
-                    with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                        with profiler:
-                            if not img_q:
-                                for _ in range(n_obs):
-                                    img_q.append(img_t)
-                                    st_q.append(st_t)
-                            else:
-                                img_q.popleft(); img_q.append(img_t)
-                                st_q.popleft(); st_q.append(st_t)
-                            if not act_q:
-                                imgs_seq = torch.stack(list(img_q), dim=1)
-                                st_seq = torch.stack(list(st_q), dim=1)
-                                chunk = policy.sample_baseline(imgs_seq, st_seq, num_steps=num_steps, num_candidates=1)[0]
-                                c_norm = policy.normalize_action(chunk)
-                                if prev_ov is not None:
-                                    l_ov = min(prev_ov.shape[0], c_norm.shape[0])
-                                    ov_list.append(float(torch.sqrt((c_norm[:l_ov] - prev_ov[:l_ov]).pow(2).mean().clamp_min(1e-12)).item()))
-                                if h_exec >= 3:
-                                    acc = c_norm[2:h_exec] - 2.0 * c_norm[1 : h_exec - 1] + c_norm[: h_exec - 2]
-                                    jk_list.append(float(torch.sqrt(acc.pow(2).mean().clamp_min(1e-12)).item()))
-                                prev_ov = c_norm[h_exec:].detach().clone() if h_exec < c_norm.shape[0] else None
-                                for k in range(h_exec):
-                                    act_q.append(chunk[k : k + 1])
-                            act_t = act_q.popleft()
+                    with (
+                        torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")),
+                        profiler,
+                    ):
+                        if not img_q:
+                            for _ in range(n_obs):
+                                img_q.append(img_t)
+                                st_q.append(st_t)
+                        else:
+                            img_q.popleft()
+                            img_q.append(img_t)
+                            st_q.popleft()
+                            st_q.append(st_t)
+                        if not act_q:
+                            imgs_seq = torch.stack(list(img_q), dim=1)
+                            st_seq = torch.stack(list(st_q), dim=1)
+                            chunk = policy.sample_baseline(imgs_seq, st_seq, num_steps=num_steps, num_candidates=1)[0]
+                            c_norm = policy.normalize_action(chunk)
+                            if prev_ov is not None:
+                                l_ov = min(prev_ov.shape[0], c_norm.shape[0])
+                                ov_list.append(float(torch.sqrt((c_norm[:l_ov] - prev_ov[:l_ov]).pow(2).mean().clamp_min(1e-12)).item()))
+                            if h_exec >= 3:
+                                acc = c_norm[2:h_exec] - 2.0 * c_norm[1 : h_exec - 1] + c_norm[: h_exec - 2]
+                                jk_list.append(float(torch.sqrt(acc.pow(2).mean().clamp_min(1e-12)).item()))
+                            prev_ov = c_norm[h_exec:].detach().clone() if h_exec < c_norm.shape[0] else None
+                            for k in range(h_exec):
+                                act_q.append(chunk[k : k + 1])
+                        act_np = act_q.popleft()
+                        act_t = act_np
 
                     obs, reward, terminated, truncated, info = env.step(act_t.to("cpu", dtype=torch.float32).numpy())
                     rv = float(reward[0])
@@ -514,7 +522,7 @@ def evaluate_fast_baseline_env(
                 peak_vram_mb=profiler.peak_vram_mb(),
                 device_name=device_name,
                 eval_wall_seconds=wall_s,
-                timestamp_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                timestamp_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 failure_episodes=[e.episode_idx for e in ep_results if not e.success],
                 episodes=ep_results,
                 policy_overrides={

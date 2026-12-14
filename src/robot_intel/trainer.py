@@ -68,9 +68,6 @@ def build_train_command(
     batch_size = (
         batch_size_override if batch_size_override is not None else cfg.training.batch_size
     )
-    wandb_enabled = (
-        wandb_override if wandb_override is not None else cfg.tracking.wandb_enabled
-    )
 
     train_bin = Path(sys.executable).parent / "lerobot-train"
     cmd_prefix = [str(train_bin)] if train_bin.exists() else [
@@ -130,7 +127,7 @@ def run_training(
     if data_fraction_override is not None:
         cfg.dataset.data_fraction = data_fraction_override
 
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
     frac_pct = int(round(cfg.dataset.data_fraction * 100))
     run_dir = (
         Path(cfg.tracking.output_root)

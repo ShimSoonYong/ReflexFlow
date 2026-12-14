@@ -175,8 +175,9 @@ def export_to_openvino_ir(
 
     enc_copy = copy.deepcopy(deployed_encoder.encoder).to("cpu").eval()
     comp_cfg = copy.deepcopy(deployed_encoder.cfg)
-    if hasattr(enc_copy, "fuse_reparam") and not getattr(enc_copy, "deploy", False):
-        enc_copy.fuse_reparam()
+    fuse_fn = getattr(enc_copy, "fuse_reparam", None)
+    if callable(fuse_fn) and not getattr(enc_copy, "deploy", False):
+        fuse_fn()
         comp_cfg.reparam_fused = True
     for p in enc_copy.parameters():
         p.requires_grad_(False)

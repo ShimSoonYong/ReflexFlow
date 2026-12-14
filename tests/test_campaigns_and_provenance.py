@@ -33,6 +33,7 @@ def test_provenance_capture_and_deterministic_config_hash() -> None:
     assert p1["git_sha"] is not None
     assert len(p1["git_sha"]) == 40
     assert p1["uv_lock_sha256"] is not None
+    assert p1["hostname"] == "workstation"
 
 
 def test_env_paths_windows_avoids_egl() -> None:
@@ -64,6 +65,27 @@ def test_ensure_libero_config_regenerates_mismatched_os_paths(tmp_path: Path, mo
     env_paths._ensure_libero_config(cfg_dir)
     updated = cfg_file.read_text(encoding="utf-8")
     assert str(fake_pkg) in updated
+
+
+def test_paper_arxiv_and_bibtex_invariants() -> None:
+    import re
+
+    from robot_intel.env_paths import project_root
+
+    root = project_root()
+    tex_path = root / "paper" / "main.tex"
+    bib_path = root / "paper" / "references.bib"
+    if not tex_path.exists() or not bib_path.exists():
+        pytest.skip("paper sources not present")
+
+    tex = tex_path.read_text(encoding="utf-8")
+    bib = bib_path.read_text(encoding="utf-8")
+    assert r"\pdfoutput=1" in "\n".join(tex.splitlines()[:5])
+
+    cites = {k.strip() for m in re.finditer(r"\\cite\{([^}]+)\}", tex) for k in m.group(1).split(",")}
+    bib_keys = set(re.findall(r"@\w+\{([^,]+),", bib))
+    assert cites - bib_keys == set()
+    assert bib_keys - cites == set()
 
 
 def test_atomic_io_and_file_lock(tmp_path: Path) -> None:

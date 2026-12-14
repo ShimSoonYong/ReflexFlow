@@ -537,7 +537,7 @@ def evaluate_coflow_env(
 
     controller = CoFlowWrapper(policy, infer_cfg)
     seed_metrics_list: list[SeedEvalMetrics] = []
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d_%H%M%S")
 
     try:
         for seed in seeds:
@@ -606,9 +606,11 @@ def evaluate_coflow_env(
                     raw_state = obs.get("observation.state", obs.get("agent_pos"))
                     state_t = torch.from_numpy(np.asarray(raw_state[0], dtype=np.float32)).unsqueeze(0).to(device)
 
-                    with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                        with profiler:
-                            act_t = controller.select_action(img_t, state=state_t)
+                    with (
+                        torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")),
+                        profiler,
+                    ):
+                        act_t = controller.select_action(img_t, state=state_t)
 
                     act_np = act_t.to("cpu", dtype=torch.float32).numpy()
                     obs, reward, terminated, truncated, info = env.step(act_np)
@@ -687,7 +689,7 @@ def evaluate_coflow_env(
                 peak_vram_mb=peak_vram,
                 device_name=device_name,
                 eval_wall_seconds=wall_s,
-                timestamp_utc=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                timestamp_utc=dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 failure_episodes=[e.episode_idx for e in ep_results if not e.success],
                 episodes=ep_results,
                 policy_overrides={

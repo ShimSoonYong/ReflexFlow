@@ -474,7 +474,7 @@ def _plot_multi_benchmark_anchorflow(root: Path, fig_dir: Path) -> None:
         sfiles = sorted(p.glob("seed_*.json"))
         if not sfiles:
             return 0.0, 0.0
-        vals = [float(_read_json(f)["success_rate"]) * 100.0 for f in sfiles if _read_json(f) is not None]
+        vals = [float(sd["success_rate"]) * 100.0 for f in sfiles if (sd := _read_json(f)) is not None]
         return float(np.mean(vals)), float(np.std(vals))
 
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(7.15, 2.55), constrained_layout=True)

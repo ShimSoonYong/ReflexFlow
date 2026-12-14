@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or manuscript artifacts, please cite it as below."
+title: "robot-intel: Decoupled Host Visual Compression and Rectified-Flow Policies for Real-Time Visuomotor Manipulation"
+type: software
+authors:
+  - name: "ShimSoonYong"
+    affiliation: "Sungkyunkwan University"
+    email: "simsoonyong@yonsei.ac.kr"
+repository-code: "https://github.com/ShimSoonYong/robot_intel"
+license: "Apache-2.0"
+keywords:
+  - visuomotor-policy
+  - rectified-flow
+  - visual-compression
+  - openvino
+  - robot-manipulation
+  - vla
