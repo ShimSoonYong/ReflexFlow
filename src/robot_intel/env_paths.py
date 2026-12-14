@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -56,11 +57,22 @@ def configure_local_env(root: Path | None = None) -> dict[str, str]:
     return {k: os.environ[k] for k in env_defaults}
 
 
+def is_wsl_container() -> bool:
+    """Return True when running inside a Linux WSL2 / wslc container environment."""
+    if not sys.platform.startswith("linux"):
+        return False
+    return Path("/dev/dxg").exists() and (Path("/.dockerenv").exists() or Path("/run/.containerenv").exists())
+
+
 def _ensure_libero_config(libero_cfg_dir: Path) -> None:
     """Create non-interactive LIBERO config.yaml inside local cache so imports never block on stdin."""
     cfg_file = libero_cfg_dir / "config.yaml"
     if cfg_file.exists():
-        return
+        # If cache is shared between Windows host and Linux container, regenerate mismatched OS paths.
+        existing = cfg_file.read_text(encoding="utf-8", errors="ignore")
+        has_win_paths = bool(re.search(r"[A-Za-z]:[\\/]", existing))
+        if (os.name == "nt" and has_win_paths) or (os.name != "nt" and not has_win_paths):
+            return
     import importlib.util
 
     spec = importlib.util.find_spec("libero")

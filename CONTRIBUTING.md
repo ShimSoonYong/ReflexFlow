@@ -40,3 +40,10 @@ For CPU-only machines:
 ```powershell
 uv sync --no-group cu128 --group cpu
 ```
+
+For containerized runs via `wslc`:
+```powershell
+.\scripts\wslc.ps1 build
+.\scripts\wslc.ps1 doctor
+.\scripts\wslc.ps1 test
+```

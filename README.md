@@ -38,6 +38,22 @@ uv run robot-intel doctor
 uv run robot-intel provenance
 ```
 
+### 1b. WSL Container Workflow (`wslc`)
+The project ships a `wslc`-ready [Containerfile](Containerfile) (`ubuntu:24.04` + `/opt/venv` + `MUJOCO_GL=egl`) isolated from host `.venv/` bind-mounts:
+```powershell
+# Build the wslc image:
+.\scripts\wslc.ps1 build
+
+# Verify CUDA GPU, EGL rendering, OpenVINO CPU, and bind-mounted workspace:
+.\scripts\wslc.ps1 doctor
+.\scripts\wslc.ps1 test
+.\scripts\wslc.ps1 lint
+
+# Or invoke wslc directly:
+wslc run --rm --gpus all -v "${PWD}:/workspace" -w /workspace robot-intel:latest doctor
+```
+> **Note on OpenVINO targets under `wslc`:** Discrete CUDA (`RTX 5070 Laptop GPU`), MuJoCo `egl` simulation rendering, and OpenVINO `CPU` run inside `wslc`; Intel `iGPU` OpenCL and `NPU` graph compilation (`GRAPH_COMPILER_DISABLED` in the WSL Level-Zero shim) require running on the native Windows host.
+
 ### 2. Run Overnight Performance Testing & Upgrading Loops
 ```powershell
 # Fast (<2 min) smoke campaign verifying fault isolation, gating, and adaptive proposer:

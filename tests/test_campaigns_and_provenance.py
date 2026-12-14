@@ -42,6 +42,30 @@ def test_env_paths_windows_avoids_egl() -> None:
         assert os.environ.get("MUJOCO_GL") != "egl"
 
 
+def test_ensure_libero_config_regenerates_mismatched_os_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from robot_intel import env_paths
+
+    cfg_dir = tmp_path / "libero"
+    cfg_dir.mkdir(parents=True)
+    cfg_file = cfg_dir / "config.yaml"
+    if os.name == "nt":
+        cfg_file.write_text("benchmark_root: /workspace/.venv/lib/python3.12/site-packages/libero/libero\n", encoding="utf-8")
+    else:
+        cfg_file.write_text("benchmark_root: C:\\Users\\example\\libero\\libero\n", encoding="utf-8")
+
+    fake_pkg = tmp_path / "site_pkg" / "libero" / "libero"
+    fake_pkg.mkdir(parents=True)
+    (fake_pkg / "assets").mkdir()
+
+    class _DummySpec:
+        submodule_search_locations = [str(tmp_path / "site_pkg" / "libero")]
+
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: _DummySpec() if name == "libero" else None)
+    env_paths._ensure_libero_config(cfg_dir)
+    updated = cfg_file.read_text(encoding="utf-8")
+    assert str(fake_pkg) in updated
+
+
 def test_atomic_io_and_file_lock(tmp_path: Path) -> None:
     target = tmp_path / "nested" / "metrics.json"
     atomic_write_json(target, {"sr": 0.75, "ok": True})

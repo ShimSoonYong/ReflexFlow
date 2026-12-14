@@ -13,7 +13,7 @@ from robot_intel.campaigns.runner import render_campaign_summary, run_campaign
 from robot_intel.campaigns.spec import load_campaign
 from robot_intel.campaigns.storage import read_jsonl
 from robot_intel.config import load_config
-from robot_intel.env_paths import configure_local_env, local_tex_bin, project_root
+from robot_intel.env_paths import configure_local_env, is_wsl_container, local_tex_bin, project_root
 from robot_intel.evaluator import evaluate_experiment
 from robot_intel.provenance import capture_provenance
 from robot_intel.reporting import render_markdown_summary
@@ -28,6 +28,7 @@ def _cmd_doctor() -> int:
         "python": platform.python_version(),
         "torch": torch.__version__,
         "cuda_available": torch.cuda.is_available(),
+        "wsl_container": is_wsl_container(),
         "hf_home": local_env["HF_HOME"],
         "local_tex_bin": str(local_tex_bin()) if local_tex_bin() else None,
     }
@@ -62,6 +63,8 @@ def _cmd_doctor() -> int:
         ov_info = probe_openvino_devices()
         if ov_info.get("openvino_available"):
             info["openvino_devices"] = ov_info.get("devices", {})
+            if ov_info.get("wsl_notes"):
+                info["openvino_wsl_notes"] = ov_info["wsl_notes"]
     except Exception:
         pass
 

@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from robot_intel.env_paths import is_wsl_container
+
 
 def is_openvino_available() -> bool:
     """Return True if the `openvino` Python runtime is importable."""
@@ -42,6 +44,14 @@ def probe_openvino_devices() -> dict[str, Any]:
             except Exception:
                 full_name = dev
             info["devices"][dev] = full_name
+        if is_wsl_container():
+            notes: list[str] = []
+            if "NPU" in info["devices"] and not Path("/dev/accel/accel0").exists():
+                notes.append("NPU detected via WSL Level-Zero shim without graph compiler; use CPU or native Windows host.")
+            if not any(d.startswith("GPU") for d in info["devices"]):
+                notes.append("Intel iGPU OpenCL ICD is unavailable inside WSL2 /dev/dxg containers; use CPU or CUDA GPU.")
+            if notes:
+                info["wsl_notes"] = notes
     except Exception as exc:
         info["openvino_error"] = f"{type(exc).__name__}: {exc}"
 
