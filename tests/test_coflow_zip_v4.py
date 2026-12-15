@@ -7,15 +7,15 @@ from pathlib import Path
 import pytest
 import torch
 
-from robot_intel.coflow.codecs import PredictiveDeltaWireCodec
-from robot_intel.coflow.compressors import (
+from reflex_flow.coflow.codecs import PredictiveDeltaWireCodec
+from reflex_flow.coflow.compressors import (
     CPUCompressorConfig,
     DeployedCPUEncoder,
     OmniRepDWCPUEncoder,
 )
-from robot_intel.coflow.inference import CoFlowInferConfig, select_coherent_chunk
-from robot_intel.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
-from robot_intel.coflow.runtimes import (
+from reflex_flow.coflow.inference import CoFlowInferConfig, select_coherent_chunk
+from reflex_flow.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
+from reflex_flow.coflow.runtimes import (
     HeterogeneousCoFlowController,
     OpenVINOExportConfig,
     export_policy_to_openvino_ir,

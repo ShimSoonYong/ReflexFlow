@@ -1,7 +1,7 @@
 [project]
-name = "robot-intel"
+name = "reflex-flow"
 version = "0.2.0"
-description = "Heterogeneous CPU-compressor and GPU-policy visuomotor manipulation and VLA research platform"
+description = "ReflexFlow: Dual-System CPU-Instinct + Frontier-VLA Manipulation and Asynchronous Control"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -58,12 +58,12 @@ cpu = [
 ]
 
 [project.scripts]
-robot-intel = "robot_intel.cli:main"
+reflex-flow = "reflex_flow.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/ShimSoonYong/robot_intel"
-Repository = "https://github.com/ShimSoonYong/robot_intel"
-Issues = "https://github.com/ShimSoonYong/robot_intel/issues"
+Homepage = "https://github.com/ShimSoonYong/ReflexFlow"
+Repository = "https://github.com/ShimSoonYong/ReflexFlow"
+Issues = "https://github.com/ShimSoonYong/ReflexFlow/issues"
 
 [tool.uv]
 default-groups = ["dev", "cu128", "openvino"]

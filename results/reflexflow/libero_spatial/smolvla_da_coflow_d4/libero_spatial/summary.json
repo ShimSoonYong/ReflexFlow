@@ -1,0 +1,290 @@
+{
+  "benchmark": "dual_system_libero",
+  "timestamp_utc": "2026-12-15T18:04:23+00:00",
+  "config": {
+    "method": "smolvla_da_coflow",
+    "suite": "libero_spatial",
+    "task_ids": null,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_task": 1,
+    "s2_period": 16,
+    "obs_delay_steps": 4,
+    "real_async_thread": false,
+    "use_svd_compress": false,
+    "dynamic_perturb": false,
+    "perturb_step": 20,
+    "perturb_shift_m": 0.04,
+    "hil_sensor_noise": false,
+    "ckpt_root": "/workspace/outputs/reflexflow/libero",
+    "max_steps_override": null,
+    "device": "cuda"
+  },
+  "sr_mean": 63.33,
+  "sr_std": 12.47,
+  "s1_mean_ms": 1710.541,
+  "s1_p95_ms": 2056.542,
+  "s1_hz": 0.6,
+  "s1_deadline_100hz_pct": 0.0,
+  "s2_mean_ms": 1710.54,
+  "peak_vram_mb": 931.04,
+  "jerk_rms_mean": 0.16385,
+  "seeds": [
+    {
+      "seed": 42,
+      "n_episodes": 10,
+      "sr": 60.0,
+      "mean_steps": 168.9,
+      "jerk_rms": 0.16912,
+      "s1_mean_ms": 1705.745,
+      "s1_p95_ms": 2018.804,
+      "s1_hz": 0.6,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 1705.75,
+      "s2_p95_ms": 2018.8,
+      "peak_vram_mb": 931.04,
+      "episodes": [
+        {
+          "task": "libero_spatial_0",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 79
+        },
+        {
+          "task": "libero_spatial_1",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 104
+        },
+        {
+          "task": "libero_spatial_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 94
+        },
+        {
+          "task": "libero_spatial_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 97
+        },
+        {
+          "task": "libero_spatial_4",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_5",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_6",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 101
+        },
+        {
+          "task": "libero_spatial_7",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_8",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 94
+        },
+        {
+          "task": "libero_spatial_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        }
+      ]
+    },
+    {
+      "seed": 100,
+      "n_episodes": 10,
+      "sr": 50.0,
+      "mean_steps": 191.1,
+      "jerk_rms": 0.17169,
+      "s1_mean_ms": 1679.336,
+      "s1_p95_ms": 1990.772,
+      "s1_hz": 0.6,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 1679.34,
+      "s2_p95_ms": 1990.77,
+      "peak_vram_mb": 931.04,
+      "episodes": [
+        {
+          "task": "libero_spatial_0",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_1",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 93
+        },
+        {
+          "task": "libero_spatial_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 85
+        },
+        {
+          "task": "libero_spatial_4",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 119
+        },
+        {
+          "task": "libero_spatial_5",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_6",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 102
+        },
+        {
+          "task": "libero_spatial_7",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 112
+        },
+        {
+          "task": "libero_spatial_8",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        }
+      ]
+    },
+    {
+      "seed": 2026,
+      "n_episodes": 10,
+      "sr": 80.0,
+      "mean_steps": 138.1,
+      "jerk_rms": 0.15074,
+      "s1_mean_ms": 1746.542,
+      "s1_p95_ms": 2160.05,
+      "s1_hz": 0.6,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 1746.54,
+      "s2_p95_ms": 2160.05,
+      "peak_vram_mb": 931.04,
+      "episodes": [
+        {
+          "task": "libero_spatial_0",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 74
+        },
+        {
+          "task": "libero_spatial_1",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 105
+        },
+        {
+          "task": "libero_spatial_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 92
+        },
+        {
+          "task": "libero_spatial_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 83
+        },
+        {
+          "task": "libero_spatial_4",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 144
+        },
+        {
+          "task": "libero_spatial_5",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_6",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 98
+        },
+        {
+          "task": "libero_spatial_7",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 113
+        },
+        {
+          "task": "libero_spatial_8",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 280
+        },
+        {
+          "task": "libero_spatial_9",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 112
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-15T18:04:26.207405+00:00",
+    "git_sha": "e10180b023df45ce6cef99979d7da47604243203",
+    "git_short_sha": "e10180b",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "35d10bd421f1a515b6ea88e4cc0a44ff0ca1a08a920f80ed8d5810657bf8d711",
+    "config_sha256": "db15675fa3c3259f8abd05e345e12e90e8e976e4d2d9e169c500f0c0d3886f96",
+    "hostname": "workstation",
+    "os_platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python_version": "3.12.3",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

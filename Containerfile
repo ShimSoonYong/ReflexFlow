@@ -45,16 +45,16 @@ WORKDIR /workspace
 
 # Install locked dependencies into /opt/venv so host bind-mounts over /workspace never shadow the venv
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --locked --no-install-project
+RUN uv sync --locked --extra libero --no-install-project
 
-# Copy project files and install robot-intel cleanly into /opt/venv
-COPY README.md ./
+# Copy project files and install reflex-flow cleanly into /opt/venv
+COPY README.md LICENSE NOTICE ./
 COPY src ./src
 COPY configs ./configs
 COPY scripts ./scripts
 COPY tests ./tests
 COPY paper ./paper
-RUN uv sync --locked
+RUN uv sync --locked --extra libero
 
-ENTRYPOINT ["robot-intel"]
+ENTRYPOINT ["reflex-flow"]
 CMD ["--help"]

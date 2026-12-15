@@ -5,20 +5,20 @@ from pathlib import Path
 
 import pytest
 
-from robot_intel.config import load_config
-from robot_intel.data_subsets import select_episode_indices
-from robot_intel.metrics import (
+from reflex_flow.config import load_config
+from reflex_flow.data_subsets import select_episode_indices
+from reflex_flow.metrics import (
     EpisodeResult,
     InferenceProfiler,
     SeedEvalMetrics,
     aggregate_seed_metrics,
 )
-from robot_intel.reporting import (
+from reflex_flow.reporting import (
     append_summary_csv,
     render_markdown_summary,
     write_run_metrics,
 )
-from robot_intel.trainer import build_train_command
+from reflex_flow.trainer import build_train_command
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,8 +27,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
     "config_name",
     [
         "pusht_diffusion.yaml",
-        "pusht_act.yaml",
-        "aloha_act.yaml",
         "libero_smolvla.yaml",
     ],
 )

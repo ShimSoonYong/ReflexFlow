@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Helper wrapper for building and running `robot-intel` inside a `wslc` GPU container.
+    Helper wrapper for building and running `reflex-flow` inside a `wslc` GPU container.
 .EXAMPLE
     .\scripts\wslc.ps1 build
     .\scripts\wslc.ps1 doctor
@@ -17,7 +17,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$ImageTag = if ($env:ROBOT_INTEL_IMAGE) { $env:ROBOT_INTEL_IMAGE } else { "robot-intel:latest" }
+$ImageTag = if ($env:REFLEX_FLOW_IMAGE) { $env:REFLEX_FLOW_IMAGE } else { "reflex-flow:latest" }
 
 function Invoke-WslcRun {
     param(

@@ -1,0 +1,344 @@
+{
+  "benchmark": "dual_system_libero",
+  "timestamp_utc": "2026-12-15T21:37:46+00:00",
+  "config": {
+    "method": "smolvla_naive",
+    "suite": "libero_10",
+    "task_ids": null,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_task": 1,
+    "s2_period": 16,
+    "obs_delay_steps": 0,
+    "real_async_thread": false,
+    "use_svd_compress": true,
+    "dynamic_perturb": false,
+    "perturb_step": 20,
+    "perturb_shift_m": 0.04,
+    "hil_sensor_noise": false,
+    "ckpt_root": "/workspace/outputs/reflexflow/libero",
+    "max_steps_override": null,
+    "device": "cuda"
+  },
+  "sr_mean": 63.33,
+  "sr_std": 9.43,
+  "s1_mean_ms": 2387.479,
+  "s1_p95_ms": 3492.044,
+  "s1_hz": 0.4,
+  "s1_deadline_100hz_pct": 0.0,
+  "s2_mean_ms": 2387.48,
+  "peak_vram_mb": 721.75,
+  "jerk_rms_mean": 0.14277,
+  "seeds": [
+    {
+      "seed": 42,
+      "n_episodes": 10,
+      "sr": 70.0,
+      "mean_steps": 345.8,
+      "jerk_rms": 0.14632,
+      "s1_mean_ms": 2809.44,
+      "s1_p95_ms": 4299.819,
+      "s1_hz": 0.4,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 2809.44,
+      "s2_p95_ms": 4299.82,
+      "peak_vram_mb": 721.75,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 271
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 232
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 247
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 168
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 373
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 367
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 240
+        }
+      ],
+      "vla_compress": {
+        "offload_vision_to_cpu": true,
+        "method": "svd_r8",
+        "keep_ratio": 1.0,
+        "cpu_precision": "bf16",
+        "cpu_threads": 8,
+        "transport_dtype": "int8",
+        "int8_transport": false,
+        "profile_sync": false,
+        "vision_mean_ms": 1169.45,
+        "compress_mean_ms": 34.791,
+        "h2d_mean_ms": 0.492,
+        "tokens_in_per_cam": 64.0,
+        "tokens_out_per_cam": 64.0,
+        "token_compression_ratio": 1.0,
+        "payload_compression_ratio": 94.34,
+        "tx_bytes_per_cam": 8336
+      }
+    },
+    {
+      "seed": 100,
+      "n_episodes": 10,
+      "sr": 50.0,
+      "mean_steps": 391.9,
+      "jerk_rms": 0.13314,
+      "s1_mean_ms": 2225.751,
+      "s1_p95_ms": 3237.226,
+      "s1_hz": 0.4,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 2225.75,
+      "s2_p95_ms": 3237.23,
+      "peak_vram_mb": 721.75,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 270
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 238
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 267
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 157
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 387
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        }
+      ],
+      "vla_compress": {
+        "offload_vision_to_cpu": true,
+        "method": "svd_r8",
+        "keep_ratio": 1.0,
+        "cpu_precision": "bf16",
+        "cpu_threads": 8,
+        "transport_dtype": "int8",
+        "int8_transport": false,
+        "profile_sync": false,
+        "vision_mean_ms": 924.61,
+        "compress_mean_ms": 15.295,
+        "h2d_mean_ms": 0.483,
+        "tokens_in_per_cam": 64.0,
+        "tokens_out_per_cam": 64.0,
+        "token_compression_ratio": 1.0,
+        "payload_compression_ratio": 94.34,
+        "tx_bytes_per_cam": 8336
+      }
+    },
+    {
+      "seed": 2026,
+      "n_episodes": 10,
+      "sr": 70.0,
+      "mean_steps": 352.5,
+      "jerk_rms": 0.14886,
+      "s1_mean_ms": 2127.246,
+      "s1_p95_ms": 2939.088,
+      "s1_hz": 0.5,
+      "s1_deadline_100hz_pct": 0.0,
+      "s1_vis_mean_ms": 0.0,
+      "s1_pol_mean_ms": 0.0,
+      "s2_mean_ms": 2127.25,
+      "s2_p95_ms": 2939.09,
+      "peak_vram_mb": 721.75,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 232
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 233
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 276
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 156
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 310
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 310
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 448
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        }
+      ],
+      "vla_compress": {
+        "offload_vision_to_cpu": true,
+        "method": "svd_r8",
+        "keep_ratio": 1.0,
+        "cpu_precision": "bf16",
+        "cpu_threads": 8,
+        "transport_dtype": "int8",
+        "int8_transport": false,
+        "profile_sync": false,
+        "vision_mean_ms": 878.74,
+        "compress_mean_ms": 11.987,
+        "h2d_mean_ms": 0.503,
+        "tokens_in_per_cam": 64.0,
+        "tokens_out_per_cam": 64.0,
+        "token_compression_ratio": 1.0,
+        "payload_compression_ratio": 94.34,
+        "tx_bytes_per_cam": 8336
+      }
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-15T21:37:48.666430+00:00",
+    "git_sha": "e10180b023df45ce6cef99979d7da47604243203",
+    "git_short_sha": "e10180b",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "35d10bd421f1a515b6ea88e4cc0a44ff0ca1a08a920f80ed8d5810657bf8d711",
+    "config_sha256": "46536112ab6b7fb2909d4fb4ded496290e372b3f31de9d33dadcc4b2c40d9497",
+    "hostname": "workstation",
+    "os_platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python_version": "3.12.3",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

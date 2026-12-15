@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robot_intel.campaigns import (
+from reflex_flow.campaigns import (
     AdaptiveUpgradeProposer,
     ExperimentCampaign,
     PromotionGateSpec,
@@ -20,9 +20,9 @@ from robot_intel.campaigns import (
     permutation_test_two_sided,
     run_campaign,
 )
-from robot_intel.campaigns.storage import FileLock, atomic_write_json, read_json_safe, read_jsonl
-from robot_intel.env_paths import configure_local_env
-from robot_intel.provenance import capture_provenance, sha256_json
+from reflex_flow.campaigns.storage import FileLock, atomic_write_json, read_json_safe, read_jsonl
+from reflex_flow.env_paths import configure_local_env
+from reflex_flow.provenance import capture_provenance, sha256_json
 
 
 def test_provenance_capture_and_deterministic_config_hash() -> None:
@@ -44,7 +44,7 @@ def test_env_paths_windows_avoids_egl() -> None:
 
 
 def test_ensure_libero_config_regenerates_mismatched_os_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from robot_intel import env_paths
+    from reflex_flow import env_paths
 
     cfg_dir = tmp_path / "libero"
     cfg_dir.mkdir(parents=True)
@@ -70,7 +70,7 @@ def test_ensure_libero_config_regenerates_mismatched_os_paths(tmp_path: Path, mo
 def test_paper_arxiv_and_bibtex_invariants() -> None:
     import re
 
-    from robot_intel.env_paths import project_root
+    from reflex_flow.env_paths import project_root
 
     root = project_root()
     tex_path = root / "paper" / "main.tex"

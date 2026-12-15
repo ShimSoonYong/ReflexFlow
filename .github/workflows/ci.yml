@@ -25,13 +25,13 @@ jobs:
       - name: Type check core modules
         run: >
           uv run mypy
-          src/robot_intel/cli.py
-          src/robot_intel/env_paths.py
-          src/robot_intel/provenance.py
-          src/robot_intel/campaigns
-          src/robot_intel/paper
-          src/robot_intel/coflow/runtimes
-          src/robot_intel/coflow/core
-          src/robot_intel/coflow/codecs
+          src/reflex_flow/cli.py
+          src/reflex_flow/env_paths.py
+          src/reflex_flow/provenance.py
+          src/reflex_flow/campaigns
+          src/reflex_flow/paper
+          src/reflex_flow/coflow/runtimes
+          src/reflex_flow/coflow/core
+          src/reflex_flow/coflow/codecs
       - name: Run unit tests
         run: uv run pytest -q

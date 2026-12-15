@@ -11,20 +11,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-import robot_intel  # noqa: F401 - pins caches under <repo>/.cache/
-from robot_intel.env_paths import project_root
+import reflex_flow  # noqa: F401 - pins caches under <repo>/.cache/
+from reflex_flow.env_paths import project_root
 
 PRETRAINED_MODELS = [
     "lerobot/diffusion_pusht",
-    "lerobot/act_aloha_sim_insertion_human",
-    "lerobot/act_aloha_sim_transfer_cube_human",
     "lerobot/smolvla_libero",
 ]
 
 DATASETS = [
     "lerobot/pusht",
-    "lerobot/aloha_sim_insertion_human",
-    "lerobot/aloha_sim_transfer_cube_human",
+]
+
+LIBERO_DATASETS = [
+    "HuggingFaceVLA/libero",
 ]
 
 
@@ -52,7 +52,10 @@ def install_hooks(root: Path | None = None) -> int:
     return 0
 
 
-def prefetch_assets(*, include_libero: bool = False) -> int:
+def prefetch_assets(*, include_libero: bool = False, libero_files_per_task: int = 3) -> int:
+    import glob
+
+    import pandas as pd
     import torchvision.models as tv_models
     from huggingface_hub import snapshot_download
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
@@ -61,12 +64,11 @@ def prefetch_assets(*, include_libero: bool = False) -> int:
     tv_models.resnet18(weights=tv_models.ResNet18_Weights.IMAGENET1K_V1)
 
     if include_libero:
-        print("2/4 Caching LIBERO assets...")
-        import libero.libero as libero_pkg
-
-        local_assets = Path(libero_pkg.__file__).resolve().parent / "assets"
-        if not (local_assets / "scenes" / "libero_tabletop_base_style.xml").exists():
-            snapshot_download(repo_id="lerobot/libero-assets", repo_type="dataset", local_dir=str(local_assets))
+        print("2/4 Caching LIBERO assets into .cache/libero/assets...")
+        assets_dir = project_root() / ".cache" / "libero" / "assets"
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        if not (assets_dir / "scenes" / "libero_tabletop_base_style.xml").exists():
+            snapshot_download(repo_id="lerobot/libero-assets", repo_type="dataset", local_dir=str(assets_dir))
 
     print("3/4 Caching pretrained LeRobot Hub checkpoints...")
     for repo_id in PRETRAINED_MODELS:
@@ -77,6 +79,37 @@ def prefetch_assets(*, include_libero: bool = False) -> int:
     for repo_id in DATASETS:
         ds = LeRobotDataset(repo_id)
         print(f"    {repo_id}: {ds.num_episodes} episodes, {len(ds)} frames")
+
+    if include_libero:
+        for repo_id in LIBERO_DATASETS:
+            # First pull lightweight metadata so we can select a stratified 40-task subset quickly
+            meta_snap = snapshot_download(
+                repo_id=repo_id,
+                repo_type="dataset",
+                allow_patterns=["meta/*", "meta/**/*", "README*"],
+            )
+            ep_files = sorted(glob.glob(f"{meta_snap}/meta/episodes/*/*.parquet"))
+            if ep_files and libero_files_per_task > 0:
+                df = pd.concat([pd.read_parquet(f) for f in ep_files], ignore_index=True)
+                df["t0"] = df["tasks"].apply(
+                    lambda x: x[0]
+                    if isinstance(x, (list, tuple)) or (hasattr(x, "__iter__") and not isinstance(x, str))
+                    else x
+                )
+                grouped = df.groupby("t0")["data/file_index"].unique()
+                sel = sorted({int(fi) for fis in grouped for fi in list(fis)[:libero_files_per_task]})
+                pats = ["meta/*", "meta/**/*", "README*"] + [
+                    f"data/chunk-{fi // 1000:03d}/file-{fi:03d}.parquet" for fi in sel
+                ]
+                sub = df[df["data/file_index"].isin(sel)]
+                print(
+                    f"    {repo_id}: caching {len(sel)} stratified parquet files "
+                    f"({len(sub)} episodes, {int(sub['length'].sum())} frames across {len(grouped)} tasks)..."
+                )
+                snapshot_download(repo_id=repo_id, repo_type="dataset", allow_patterns=pats)
+            else:
+                ds = LeRobotDataset(repo_id)
+                print(f"    {repo_id}: {ds.num_episodes} episodes, {len(ds)} frames")
     return 0
 
 
@@ -92,7 +125,7 @@ def probe_vram_limit() -> int:
     total_gb = props.total_memory / (1024**3)
     print(f"GPU: {props.name} ({total_gb:.2f} GB total)")
 
-    from robot_intel.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
+    from reflex_flow.coflow.policies import LatentCoFlowConfig, LatentCoFlowPolicy
 
     profiles = [
         ("compact_11m", 256, 6, 8, 64),

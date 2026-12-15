@@ -45,4 +45,4 @@ tracking:
   summary_csv: results/benchmark_summary.csv
   tensorboard: true
   wandb_enabled: false
-  wandb_project: robot-intel
+  wandb_project: reflex-flow

@@ -1,92 +1,71 @@
-# robot-intel
+# ReflexFlow
 
-Heterogeneous **off-GPU visual compression** (`CoFlow-Zip`, `OmniRepDW`, `DenseResNet18`) and **GPU rectified-flow manipulation** (`CoFlow`, `AnchorFlow`, `DA-CoFlow-Infer`, `MeanFlow-EX`, training-free VLA compression) research platform built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot), engineered for reproducible local training, closed-loop simulation (`PushT-v0`, `Meta-World MT10`, `AlohaTransferCube-v0`, `AlohaInsertion-v0`, `LIBERO-40`), Champion--Challenger campaigns, OpenVINO~2026 CPU/iGPU/NPU acceleration, and arXiv/IEEE LaTeX publication under an 8 GB consumer VRAM envelope.
+**A Zero-GPU-Vision, $\ge 100\,\text{Hz}$ CPU Instinct Layer for Asynchronous Frontier Vision-Language-Action Models.**
 
----
-
-## Core Architecture
-
-1. **Off-GPU Visual Compression (`CoFlow-Zip`)** (`src/robot_intel/coflow/compressors/`, `codecs/`):
-   - Offloads visual encoding strictly off the discrete GPU ($0\,\text{MB}$ dGPU vision VRAM) onto host CPU, integrated GPU, or NPU via structurally reparameterized depthwise encoders (`RepDW`, `PRISM-RepDW`, `OmniRepDW`, `DenseRepViT`) and ImageNet-1K pretrained `DenseResNet18`.
-   - Emits compact `int8`, hybrid FP16-keypoint/`int8`-grid, or predictive I/P-frame `DeltaCodec-P4` wire packets ($381\text{--}3{,}330\,\text{B}$/frame; up to $202.8\times$ GPU training VRAM reduction and $686\times\text{--}2{,}420\times$ wire compression).
-2. **Rectified-Flow, AnchorFlow, & VLA Policies** (`src/robot_intel/coflow/policies/`, `runtimes/`, `trainers/`):
-   - `CoFlow` ($22.1\text{M}$), `CoFlow-PP` ($5.68\text{M}$), `LatentCoFlowPolicy` ($11\text{M}\text{--}29\text{M}$), and `CoFlowDensePolicy` / `AnchorFlow` ($11.4\text{M}\text{--}162.9\text{M}$) with boundary-safe hybrid $0.8\,\mathrm{LN}{+}0.2\,\mathcal{U}$ scheduling and exact-interval `MeanFlow-EX` ($1$-NFE) distillation.
-   - `DA-CoFlow-Infer`: gradient-free normalized $[-1, 1]$ dispersion-adaptive chunk selection; zero-copy OpenVINO~2026 runtimes (`ov_cpu_*`, `ov_igpu`, `ov_npu`, `full_ov`) and asynchronous C++ `start_async()` overlap.
-   - `SmolVLACPUCompressorPatch`: training-free position-preserving SVD + `int8`/`int4` token transport compression for $450\text{M}$ SmolVLA on Full LIBERO-40.
-3. **Champion--Challenger Experiment Campaigns** (`src/robot_intel/campaigns/`):
-   - Declarative YAML campaigns (`configs/campaigns/`) with bottleneck-aware adaptive proposal (`AdaptiveUpgradeProposer`), atomic JSON/JSONL ledgers, fault isolation, 10k-permutation Holm--Bonferroni significance gates, and provenance capture.
-4. **Canonical LaTeX Manuscript & Zero-Drift Sync** (`paper/main.tex`, `src/robot_intel/paper/`):
-   - Preprint `\documentclass[journal]{IEEEtran}` paper with auto-synced tables (`paper/generated/`), vector figures (`paper/figures/`), font checks, and self-contained arXiv tarball packaging (`scripts/paper.py --arxiv`).
+`ReflexFlow` decouples slow semantic Vision-Language-Action reasoning on GPU (frozen `450M SmolVLA`) from a fast, lightweight (`4.23M`-parameter) OpenVINO CPU visual-motor instinct layer running at `246.7 Hz` (`4.05 ms`, `100%` `<=10 ms` compliance inside containerized Linux; `350.3 Hz` / `2.85 ms` on native host) with `+0.0 MB` discrete GPU visual memory overhead. Built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot) and reproducible inside a `wslc` GPU/EGL container.
 
 ---
 
-## Quickstart (`uv` + Git + `wslc` + Paper)
+## Key Empirical Results (`4,680` Closed-Loop Episodes)
 
-### 1. Environment Setup (`uv` with CUDA 12.8 or CPU Fallback)
+| Benchmark / Metric | SmolVLA Naive | SmolVLA + RTC | SmolVLA + VLASH | SmolVLA + A2C2 (GPU) | **SmolVLA + ReflexFlow (CPU OV)** |
+|---|---:|---:|---:|---:|---:|
+| **LIBERO-40 Macro SR** ($N{=}120$/arm) | 79.2% | -- | -- | 82.5% | **75.8%** (vs. `1.7%` Alone, $p_{\text{Holm}}{=}0.0048$) |
+| **LIBERO-Spatial Lag ($d{=}8$ / $d{=}16$)** | 3.3% / 0.0% | 73.3% / 56.7% | 20.0% / 6.7% | 70.0% / 56.7% | **70.0% / 66.7%** ($p_{\text{Holm}}{=}0.0048$ vs. Naive) |
+| **Real Two-Thread Async (Spatial / LIBERO-10)** | 73.3% / 70.0% | -- | -- | 83.3% / 60.0% | **83.3% / 80.0%** (**81.7%** macro) |
+| **LIBERO-Dynamic (`4 cm` Shift + HIL, Macro)** | 1.7% | 20.0% | 20.0% | 33.3% | **36.7%** (lowest jerk `0.1946`) |
+| **System-1 Rate / 100 Hz Compliance** | 2.8 Hz / 0.0% | 1.3 Hz / 0.0% | 1.6 Hz / 0.0% | 80.6 Hz / 42.5% | **246.7 Hz / 100.0%** (`4.05 ms`) |
+| **Added dGPU VRAM ($\Delta$ vs. SmolVLA)** | `+0.0 MB` | `+459.2 MB` | `+0.0 MB` | `+58.0 MB` (`+74.4 MB` async) | **`+0.0 MB`** (`-200.1 MB` w/ SVD+INT8) |
+
+---
+
+## Architecture Highlights
+
+1. **Off-GPU Stereo Visual Compression (`OmniRepDW`)** (`src/reflex_flow/coflow/compressors/`):
+   - Structurally reparameterized depthwise encoder ($169\text{K}$ fused parameters) extracting Spread-Aware `SpatialSoftmax2D` keypoints, spatial attention tokens, and global scene summaries strictly on OpenVINO CPU (`+0.0 MB` dGPU VRAM).
+2. **$1$-NFE Staleness-Gated Anchored Residual Rectified Flow (`ReflexFlow`)** (`src/reflex_flow/system1/`):
+   - Compact $4.06\text{M}$ AdaLN-Zero DiT-1D jointly fine-tuned end-to-end with `OmniRepDW`, conditioned on compressed stereo history, temporal motion tokens, time-aligned System-2 reference slice $\tilde{\mathbf{a}}^{\mathrm{S2}}_t$, and staleness age $\tilde{d}_t$ with a dedicated unconditional head for `ReflexFlow-Alone` ablation.
+   - Compiled to static FP32 OpenVINO IR (`compress_to_fp16=False`, 2 CPU threads) achieving `4.05 ms` (`246.7 Hz`, `100%` $\le 10\,\text{ms}$ compliance) in containerized Linux and `2.85 ms` (`350.3 Hz`) on native Windows host.
+3. **Training-Free System-2 Token Compression & Coherence** (`src/reflex_flow/coflow/vla_cpu_compress.py`, `inference.py`):
+   - Position-preserving truncated SVD + `int8` transport cuts `SmolVLA` vision payload by `47.5x–94.3x` and reduces dGPU peak VRAM by `200.1 MB` (`921.9 -> 721.8 MB`) while preserving VLM RoPE positions; `DA-CoFlow-Infer` provides scale-invariant candidate chunk selection.
+4. **Synchronized Collaborative Dual-System Benchmarks** (`src/reflex_flow/benchmarks/`):
+   - Unified 3-seed evaluation across **Full LIBERO-40**, **Asynchronous Observation Delays ($d \in \{0,4,8,12,16\}$)**, **Two-Thread Real-Time GPU/CPU Async Execution**, **`LIBERO-Dynamic` Mid-Episode Physical Object Displacements (`4 cm` at `t=20`)**, **GPU `A2C2` Residual Co-Tenancy**, **`ReflexFlow-Alone` Grounding Ablation**, and **5-Profile PushT HIL Stress**.
+
+---
+
+## Quickstart (`uv` + `wslc` + OpenVINO + LaTeX)
+
+### 1. Host Environment Setup
 ```powershell
-# Consumer NVIDIA GPU (Windows / Linux; cu128, openvino, and dev are default uv groups):
 uv sync
-
-# CPU-only workstation fallback:
-uv sync --no-group cu128 --group cpu
-
-# Install local Git hooks (ruff pre-commit, Conventional Commits, pytest/LaTeX pre-push):
 uv run python scripts/setup_env.py --install-hooks
-
-# Verify CUDA GPU, PyTorch, OpenVINO devices, MuJoCo, LaTeX, and Git provenance:
-uv run robot-intel doctor
-uv run robot-intel provenance
+uv run reflex-flow doctor
+uv run reflex-flow provenance
 ```
 
-### 2. WSL Container Workflow (`wslc`)
-The project ships a `wslc`-ready [Containerfile](Containerfile) (`ubuntu:24.04` + `/opt/venv` + `MUJOCO_GL=egl`) isolated from host `.venv/` bind-mounts:
+### 2. WSL GPU/EGL Container Workflow (`wslc`)
+`LIBERO` MuJoCo EGL rendering and System-2 + System-1 collaborative evaluations run reproducibly in `reflex-flow:latest` ([Containerfile](Containerfile)):
 ```powershell
-# Build the wslc image:
 .\scripts\wslc.ps1 build
-
-# Verify CUDA GPU, EGL rendering, OpenVINO CPU, and bind-mounted workspace:
 .\scripts\wslc.ps1 doctor
 .\scripts\wslc.ps1 test
-.\scripts\wslc.ps1 lint
-
-# Or invoke wslc directly:
-wslc run --rm --gpus all -v "${PWD}:/workspace" -w /workspace robot-intel:latest doctor
-```
-> **OpenVINO targets under `wslc`:** Discrete CUDA GPU acceleration, MuJoCo `egl` simulation rendering, and OpenVINO `CPU` run inside `wslc`; Intel `iGPU` OpenCL and `NPU` graph compilation (`GRAPH_COMPILER_DISABLED` in the WSL Level-Zero shim) require running on the native Windows host.
-
-### 3. Training, Evaluation, Campaigns & Statistics
-```powershell
-# Baseline benchmark evaluation & training:
-uv run robot-intel eval --config configs/benchmarks/pusht_diffusion.yaml --mode fast
-uv run robot-intel train --config configs/benchmarks/pusht_diffusion.yaml --data-fraction 0.10 --steps 2000
-
-# Unified CoFlow-Dense / AnchorFlow / Baseline training & evaluation CLIs:
-uv run python scripts/train.py --help
-uv run python scripts/evaluate.py --help
-
-# Fast (<2 min) smoke Champion-Challenger campaign:
-uv run robot-intel campaign run --campaign configs/campaigns/smoke.yaml
-
-# Permutation tests (10k iters), Holm-Bonferroni FWER, and failure forensics:
-uv run python scripts/analyze.py --suite all --failure-forensics --out results/dense_sota/sota_dense_stats.json
+uv run python scripts/setup_env.py --prefetch --include-libero
 ```
 
-### 4. Synchronize, Build, Audit, and Package Paper for arXiv
+### 3. Training, Collaborative Evaluation, Stats & Paper Sync
 ```powershell
+# Train 3-seed System-1 ReflexFlow + GPU A2C2 comparator inside wslc:
+.\scripts\wslc.ps1 run --entrypoint python reflex-flow:latest scripts/train.py --suite libero
+
+# Evaluate Dual-System collaborative arms (delay sweep, dynamic perturbations, LIBERO-40):
+uv run python scripts/evaluate.py --mode libero --suite libero_spatial --method smolvla_reflexflow --obs-delay 8 --ckpt-root outputs/reflexflow/libero
+
+# Compute 10k-permutation Holm-Bonferroni stats and rebuild IEEEtran LaTeX PDF + arXiv tarball:
+uv run python scripts/analyze.py --suite all
 uv run python scripts/paper.py --all --arxiv
-```
-This regenerates figures (`paper/figures/`), syncs tables/provenance macros (`paper/generated/`), builds and checks `paper/main.pdf` (`0` undefined refs/cites, `<= 6pt` overfull limit), audits `pdffonts` (zero Type-3 fonts), renders `page_*.png` previews, and produces a verified self-contained `paper/arxiv_submission.tar.gz` (compiling it cleanly in an isolated temp directory without `bibtex`).
-
-### 5. Lint, Type Check, and Automated Tests
-```powershell
-uv run ruff check src scripts tests
-uv run mypy src/robot_intel/cli.py src/robot_intel/env_paths.py src/robot_intel/provenance.py src/robot_intel/campaigns src/robot_intel/paper src/robot_intel/coflow/runtimes src/robot_intel/coflow/core src/robot_intel/coflow/codecs
-uv run pytest -v
 ```
 
 ---
 
-## License & Citation
-Released under the [Apache-2.0 License](LICENSE) (see [NOTICE](NOTICE) for third-party component notices). Citation metadata is provided in [CITATION.cff](CITATION.cff).
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the local Git branching model, Conventional Commits specification, and experiment tagging conventions.
+## Citation & License
+Licensed under **Apache-2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)). See [CITATION.cff](CITATION.cff) for BibTeX metadata.

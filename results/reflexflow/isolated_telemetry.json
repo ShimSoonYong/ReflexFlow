@@ -1,0 +1,158 @@
+{
+  "reflexflow_alone": {
+    "s1_mean_ms": 3.912,
+    "s1_p95_ms": 4.821,
+    "s1_hz": 255.6,
+    "s1_deadline_100hz_pct": 100.0,
+    "s2_mean_ms": 0.0,
+    "peak_vram_mb": 0.0,
+    "s1_vis_mean_ms": 2.412,
+    "s1_pol_mean_ms": 1.5
+  },
+  "smolvla_naive": {
+    "s1_mean_ms": 360.815,
+    "s1_p95_ms": 403.506,
+    "s1_hz": 2.8,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 360.82,
+    "peak_vram_mb": 921.9,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_naive_async": {
+    "s1_mean_ms": 772.185,
+    "s1_p95_ms": 371.799,
+    "s1_hz": 1.3,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 772.18,
+    "peak_vram_mb": 921.9,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_naive_svd": {
+    "s1_mean_ms": 1543.928,
+    "s1_p95_ms": 2430.369,
+    "s1_hz": 0.6,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 1543.93,
+    "peak_vram_mb": 721.75,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0,
+    "vla_compress": {
+      "offload_vision_to_cpu": true,
+      "method": "svd_r8",
+      "keep_ratio": 1.0,
+      "cpu_precision": "bf16",
+      "cpu_threads": 8,
+      "transport_dtype": "int8",
+      "int8_transport": false,
+      "profile_sync": false,
+      "vision_mean_ms": 467.53,
+      "compress_mean_ms": 4.245,
+      "h2d_mean_ms": 33.524,
+      "tokens_in_per_cam": 64.0,
+      "tokens_out_per_cam": 64.0,
+      "token_compression_ratio": 1.0,
+      "payload_compression_ratio": 94.34,
+      "tx_bytes_per_cam": 8336
+    }
+  },
+  "smolvla_rtc": {
+    "s1_mean_ms": 767.464,
+    "s1_p95_ms": 1487.235,
+    "s1_hz": 1.3,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 767.46,
+    "peak_vram_mb": 1381.11,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_vlash": {
+    "s1_mean_ms": 617.604,
+    "s1_p95_ms": 1386.939,
+    "s1_hz": 1.6,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 617.6,
+    "peak_vram_mb": 921.9,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_da_coflow": {
+    "s1_mean_ms": 1476.991,
+    "s1_p95_ms": 2462.486,
+    "s1_hz": 0.7,
+    "s1_deadline_100hz_pct": 0.0,
+    "s2_mean_ms": 1476.99,
+    "peak_vram_mb": 929.05,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_a2c2": {
+    "s1_mean_ms": 12.411,
+    "s1_p95_ms": 26.535,
+    "s1_hz": 80.6,
+    "s1_deadline_100hz_pct": 42.5,
+    "s2_mean_ms": 367.31,
+    "peak_vram_mb": 979.93,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_a2c2_async": {
+    "s1_mean_ms": 18.155,
+    "s1_p95_ms": 29.037,
+    "s1_hz": 55.1,
+    "s1_deadline_100hz_pct": 7.79,
+    "s2_mean_ms": 353.3,
+    "peak_vram_mb": 996.27,
+    "s1_vis_mean_ms": 0.0,
+    "s1_pol_mean_ms": 0.0
+  },
+  "smolvla_reflexflow": {
+    "s1_mean_ms": 4.054,
+    "s1_p95_ms": 5.177,
+    "s1_hz": 246.7,
+    "s1_deadline_100hz_pct": 100.0,
+    "s2_mean_ms": 662.06,
+    "peak_vram_mb": 921.9,
+    "s1_vis_mean_ms": 2.445,
+    "s1_pol_mean_ms": 1.609
+  },
+  "smolvla_reflexflow_async": {
+    "s1_mean_ms": 12.087,
+    "s1_p95_ms": 36.247,
+    "s1_hz": 82.7,
+    "s1_deadline_100hz_pct": 58.23,
+    "s2_mean_ms": 449.4,
+    "peak_vram_mb": 921.9,
+    "s1_vis_mean_ms": 7.903,
+    "s1_pol_mean_ms": 4.184
+  },
+  "smolvla_reflexflow_svd": {
+    "s1_mean_ms": 4.014,
+    "s1_p95_ms": 4.68,
+    "s1_hz": 249.1,
+    "s1_deadline_100hz_pct": 100.0,
+    "s2_mean_ms": 1534.03,
+    "peak_vram_mb": 721.75,
+    "s1_vis_mean_ms": 2.393,
+    "s1_pol_mean_ms": 1.621,
+    "vla_compress": {
+      "offload_vision_to_cpu": true,
+      "method": "svd_r8",
+      "keep_ratio": 1.0,
+      "cpu_precision": "bf16",
+      "cpu_threads": 8,
+      "transport_dtype": "int8",
+      "int8_transport": false,
+      "profile_sync": false,
+      "vision_mean_ms": 465.58,
+      "compress_mean_ms": 2.794,
+      "h2d_mean_ms": 34.333,
+      "tokens_in_per_cam": 64.0,
+      "tokens_out_per_cam": 64.0,
+      "token_compression_ratio": 1.0,
+      "payload_compression_ratio": 94.34,
+      "tx_bytes_per_cam": 8336
+    }
+  }
+}

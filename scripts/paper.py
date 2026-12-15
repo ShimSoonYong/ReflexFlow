@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from robot_intel.env_paths import project_root
-from robot_intel.paper import (
+from reflex_flow.env_paths import project_root
+from reflex_flow.paper import (
     audit_pdf_pages,
     build_paper,
     generate_figures,
