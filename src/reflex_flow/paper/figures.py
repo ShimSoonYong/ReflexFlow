@@ -179,10 +179,12 @@ def _plot_dynamic_and_hil(root: Path, fig_dir: Path) -> None:
         ("smolvla_naive", "Naive"),
         ("smolvla_rtc", "RTC"),
         ("smolvla_vlash", "VLASH"),
-        ("smolvla_da_coflow", "DA-CoFlow"),
-        ("smolvla_a2c2", "A2C2 (GPU)"),
-        ("reflexflow_alone", "RF-Alone"),
-        ("smolvla_reflexflow", "ReflexFlow\n(CPU OV)"),
+        ("smolvla_da_coflow", "DA-CF"),
+        ("smolvla_a2c2", "A2C2"),
+        ("reflexflow_alone", "Alone"),
+        ("smolvla_reflexflow", "+RF"),
+        ("smolvla_rtc_reflexflow", "RTC+RF"),
+        ("smolvla_da_coflow_reflexflow", "DA+RF"),
     ]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.65), constrained_layout=True)
 

@@ -154,5 +154,25 @@
       "payload_compression_ratio": 94.34,
       "tx_bytes_per_cam": 8336
     }
+  },
+  "smolvla_rtc_reflexflow": {
+    "s1_mean_ms": 3.905,
+    "s1_p95_ms": 4.757,
+    "s1_hz": 256.1,
+    "s1_deadline_100hz_pct": 100.0,
+    "s2_mean_ms": 3737.88,
+    "peak_vram_mb": 1381.11,
+    "s1_vis_mean_ms": 2.363,
+    "s1_pol_mean_ms": 1.542
+  },
+  "smolvla_da_coflow_reflexflow": {
+    "s1_mean_ms": 4.212,
+    "s1_p95_ms": 4.865,
+    "s1_hz": 237.4,
+    "s1_deadline_100hz_pct": 100.0,
+    "s2_mean_ms": 1293.34,
+    "peak_vram_mb": 928.59,
+    "s1_vis_mean_ms": 2.473,
+    "s1_pol_mean_ms": 1.739
   }
 }

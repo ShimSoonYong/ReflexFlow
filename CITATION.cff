@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or manuscript artifacts, please cite it as below."
-title: "ReflexFlow: A Zero-GPU-Vision, >=100 Hz CPU Instinct Layer for Asynchronous Frontier Vision-Language-Action Models"
+title: "ReflexFlow: Off-GPU Reactive Residual Control for Asynchronous Vision-Language-Action Models"
 type: software
 authors:
   - name: "ShimSoonYong"

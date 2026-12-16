@@ -142,6 +142,24 @@ def run_suite_stats(root: Path, suite: str, out_path: Path | None) -> int:
                         "sr",
                     )
                 )
+            comparisons.extend(
+                [
+                    (
+                        f"{su}_dyn_rtc_rf_vs_rtc",
+                        f"{su} Dynamic Plug-and-Play: RTC+ReflexFlow vs RTC",
+                        dyn_root / "smolvla_rtc_reflexflow_d8_dyn",
+                        dyn_root / "smolvla_rtc_d8_dyn",
+                        "sr",
+                    ),
+                    (
+                        f"{su}_dyn_da_rf_vs_da",
+                        f"{su} Dynamic Plug-and-Play: DA-CoFlow+ReflexFlow vs DA-CoFlow",
+                        dyn_root / "smolvla_da_coflow_reflexflow_d8_dyn",
+                        dyn_root / "smolvla_da_coflow_d8_dyn",
+                        "sr",
+                    ),
+                ]
+            )
 
     if suite in ("all", "pusht"):
         v4_p = root / "results/cpu_zip/v4_sota/pusht_scaled_t2/v4_full_ov_s1_mid2_h4"

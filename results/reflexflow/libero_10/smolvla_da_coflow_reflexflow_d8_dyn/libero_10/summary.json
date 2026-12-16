@@ -1,0 +1,290 @@
+{
+  "benchmark": "dual_system_libero",
+  "timestamp_utc": "2026-12-16T10:45:45+00:00",
+  "config": {
+    "method": "smolvla_da_coflow_reflexflow",
+    "suite": "libero_10",
+    "task_ids": null,
+    "seeds": [
+      42,
+      100,
+      2026
+    ],
+    "episodes_per_task": 1,
+    "s2_period": 16,
+    "obs_delay_steps": 8,
+    "real_async_thread": false,
+    "use_svd_compress": false,
+    "dynamic_perturb": true,
+    "perturb_step": 20,
+    "perturb_shift_m": 0.04,
+    "hil_sensor_noise": true,
+    "ckpt_root": "outputs/reflexflow/libero",
+    "max_steps_override": null,
+    "device": "cuda"
+  },
+  "sr_mean": 36.67,
+  "sr_std": 4.71,
+  "s1_mean_ms": 7.169,
+  "s1_p95_ms": 14.167,
+  "s1_hz": 146.3,
+  "s1_deadline_100hz_pct": 75.44,
+  "s2_mean_ms": 1193.06,
+  "peak_vram_mb": 929.05,
+  "jerk_rms_mean": 0.18838,
+  "seeds": [
+    {
+      "seed": 42,
+      "n_episodes": 10,
+      "sr": 40.0,
+      "mean_steps": 395.6,
+      "jerk_rms": 0.16695,
+      "s1_mean_ms": 8.39,
+      "s1_p95_ms": 15.792,
+      "s1_hz": 119.2,
+      "s1_deadline_100hz_pct": 65.93,
+      "s1_vis_mean_ms": 5.094,
+      "s1_pol_mean_ms": 3.297,
+      "s2_mean_ms": 1225.71,
+      "s2_p95_ms": 1431.87,
+      "peak_vram_mb": 929.05,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 225
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 219
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 231
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 161
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        }
+      ]
+    },
+    {
+      "seed": 100,
+      "n_episodes": 10,
+      "sr": 30.0,
+      "mean_steps": 427.5,
+      "jerk_rms": 0.19945,
+      "s1_mean_ms": 7.967,
+      "s1_p95_ms": 14.478,
+      "s1_hz": 125.5,
+      "s1_deadline_100hz_pct": 67.95,
+      "s1_vis_mean_ms": 4.856,
+      "s1_pol_mean_ms": 3.111,
+      "s2_mean_ms": 1151.15,
+      "s2_p95_ms": 1314.82,
+      "peak_vram_mb": 929.05,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 250
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 219
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 166
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        }
+      ]
+    },
+    {
+      "seed": 2026,
+      "n_episodes": 10,
+      "sr": 40.0,
+      "mean_steps": 404.6,
+      "jerk_rms": 0.19874,
+      "s1_mean_ms": 5.151,
+      "s1_p95_ms": 12.231,
+      "s1_hz": 194.1,
+      "s1_deadline_100hz_pct": 92.44,
+      "s1_vis_mean_ms": 3.086,
+      "s1_pol_mean_ms": 2.065,
+      "s2_mean_ms": 1202.31,
+      "s2_p95_ms": 1328.19,
+      "peak_vram_mb": 929.05,
+      "episodes": [
+        {
+          "task": "libero_10_0",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_1",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_2",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 239
+        },
+        {
+          "task": "libero_10_3",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 281
+        },
+        {
+          "task": "libero_10_4",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_5",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 152
+        },
+        {
+          "task": "libero_10_6",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_7",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_8",
+          "ep_idx": 0,
+          "success": false,
+          "steps": 520
+        },
+        {
+          "task": "libero_10_9",
+          "ep_idx": 0,
+          "success": true,
+          "steps": 254
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "timestamp_utc": "2026-12-16T10:45:48.008036+00:00",
+    "git_sha": "3bcff90ed18c192aec8b7c34a60465afacb5aedf",
+    "git_short_sha": "3bcff90",
+    "git_branch": "master",
+    "git_dirty": true,
+    "git_tag_head": null,
+    "uv_lock_sha256": "35d10bd421f1a515b6ea88e4cc0a44ff0ca1a08a920f80ed8d5810657bf8d711",
+    "config_sha256": "cb881fc263bfbb262dac138e4d0ee6908ed6d69dc1bbcd3b83babd9c795e18c1",
+    "hostname": "workstation",
+    "os_platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python_version": "3.12.3",
+    "cpu_count": 16,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "gpu_vram_gb": 7.93
+  }
+}

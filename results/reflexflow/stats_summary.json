@@ -1,6 +1,6 @@
 {
   "suite": "all",
-  "n_comparisons": 48,
+  "n_comparisons": 52,
   "comparisons": [
     {
       "id": "l40_rf_vs_naive",
@@ -29,7 +29,7 @@
       "ci95_low": 65.83,
       "ci95_high": 81.67,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -59,7 +59,7 @@
       "ci95_low": 50.0,
       "ci95_high": 83.33,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -89,7 +89,7 @@
       "ci95_low": 26.67,
       "ci95_high": 70.0,
       "p_raw": 0.0002,
-      "p_holm": 0.0076,
+      "p_holm": 0.0084,
       "significant_005": true
     },
     {
@@ -134,7 +134,7 @@
       "ci95_low": 40.0,
       "ci95_high": 76.67,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -164,7 +164,7 @@
       "ci95_low": 33.33,
       "ci95_high": 73.33,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -209,7 +209,7 @@
       "ci95_low": 50.0,
       "ci95_high": 83.33,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -239,7 +239,7 @@
       "ci95_low": 40.0,
       "ci95_high": 80.0,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -299,7 +299,7 @@
       "ci95_low": 36.67,
       "ci95_high": 70.0,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -374,7 +374,7 @@
       "ci95_low": 23.33,
       "ci95_high": 60.0,
       "p_raw": 0.0007,
-      "p_holm": 0.0259,
+      "p_holm": 0.0287,
       "significant_005": true
     },
     {
@@ -449,7 +449,7 @@
       "ci95_low": 16.67,
       "ci95_high": 50.0,
       "p_raw": 0.0008,
-      "p_holm": 0.0288,
+      "p_holm": 0.032,
       "significant_005": true
     },
     {
@@ -539,7 +539,7 @@
       "ci95_low": 23.33,
       "ci95_high": 56.67,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     },
     {
@@ -614,8 +614,38 @@
       "ci95_low": 23.33,
       "ci95_high": 56.67,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
+    },
+    {
+      "id": "libero_spatial_dyn_rtc_rf_vs_rtc",
+      "description": "libero_spatial Dynamic Plug-and-Play: RTC+ReflexFlow vs RTC",
+      "metric": "sr",
+      "n_a": 30,
+      "n_b": 30,
+      "mean_a": 23.33,
+      "mean_b": 16.67,
+      "delta": 6.67,
+      "ci95_low": -13.33,
+      "ci95_high": 26.67,
+      "p_raw": 0.739026,
+      "p_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "id": "libero_spatial_dyn_da_rf_vs_da",
+      "description": "libero_spatial Dynamic Plug-and-Play: DA-CoFlow+ReflexFlow vs DA-CoFlow",
+      "metric": "sr",
+      "n_a": 30,
+      "n_b": 30,
+      "mean_a": 40.0,
+      "mean_b": 33.33,
+      "delta": 6.67,
+      "ci95_low": -16.67,
+      "ci95_high": 30.0,
+      "p_raw": 0.791021,
+      "p_holm": 1.0,
+      "significant_005": false
     },
     {
       "id": "libero_10_dyn_rf_vs_smolvla_naive",
@@ -628,8 +658,8 @@
       "delta": 30.0,
       "ci95_low": 13.33,
       "ci95_high": 50.0,
-      "p_raw": 0.005299,
-      "p_holm": 0.180166,
+      "p_raw": 0.006399,
+      "p_holm": 0.243162,
       "significant_005": false
     },
     {
@@ -643,7 +673,7 @@
       "delta": 10.0,
       "ci95_low": -13.33,
       "ci95_high": 33.33,
-      "p_raw": 0.565643,
+      "p_raw": 0.571443,
       "p_holm": 1.0,
       "significant_005": false
     },
@@ -658,7 +688,7 @@
       "delta": 6.67,
       "ci95_low": -16.67,
       "ci95_high": 30.0,
-      "p_raw": 0.778722,
+      "p_raw": 0.782822,
       "p_holm": 1.0,
       "significant_005": false
     },
@@ -673,7 +703,7 @@
       "delta": 6.67,
       "ci95_low": -16.67,
       "ci95_high": 30.0,
-      "p_raw": 0.781522,
+      "p_raw": 0.778322,
       "p_holm": 1.0,
       "significant_005": false
     },
@@ -688,7 +718,7 @@
       "delta": -6.67,
       "ci95_low": -30.0,
       "ci95_high": 16.67,
-      "p_raw": 0.79632,
+      "p_raw": 0.793521,
       "p_holm": 1.0,
       "significant_005": false
     },
@@ -704,8 +734,38 @@
       "ci95_low": 16.67,
       "ci95_high": 50.0,
       "p_raw": 0.0008,
-      "p_holm": 0.0288,
+      "p_holm": 0.032,
       "significant_005": true
+    },
+    {
+      "id": "libero_10_dyn_rtc_rf_vs_rtc",
+      "description": "libero_10 Dynamic Plug-and-Play: RTC+ReflexFlow vs RTC",
+      "metric": "sr",
+      "n_a": 30,
+      "n_b": 30,
+      "mean_a": 40.0,
+      "mean_b": 23.33,
+      "delta": 16.67,
+      "ci95_low": -6.67,
+      "ci95_high": 40.0,
+      "p_raw": 0.272673,
+      "p_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "id": "libero_10_dyn_da_rf_vs_da",
+      "description": "libero_10 Dynamic Plug-and-Play: DA-CoFlow+ReflexFlow vs DA-CoFlow",
+      "metric": "sr",
+      "n_a": 30,
+      "n_b": 30,
+      "mean_a": 36.67,
+      "mean_b": 26.67,
+      "delta": 10.0,
+      "ci95_low": -13.33,
+      "ci95_high": 33.33,
+      "p_raw": 0.581842,
+      "p_holm": 1.0,
+      "significant_005": false
     },
     {
       "id": "pusht_full_ov_vs_frozen",
@@ -719,14 +779,14 @@
       "ci95_low": 50.67,
       "ci95_high": 68.67,
       "p_raw": 0.0001,
-      "p_holm": 0.0048,
+      "p_holm": 0.0052,
       "significant_005": true
     }
   ],
   "provenance": {
-    "timestamp_utc": "2026-12-15T23:09:19.859278+00:00",
-    "git_sha": "e10180b023df45ce6cef99979d7da47604243203",
-    "git_short_sha": "e10180b",
+    "timestamp_utc": "2026-12-16T10:47:25.061004+00:00",
+    "git_sha": "3bcff90ed18c192aec8b7c34a60465afacb5aedf",
+    "git_short_sha": "3bcff90",
     "git_branch": "master",
     "git_dirty": true,
     "git_tag_head": null,

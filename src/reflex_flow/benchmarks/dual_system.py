@@ -35,6 +35,8 @@ SUPPORTED_METHODS = (
     "smolvla_a2c2",
     "reflexflow_alone",
     "smolvla_reflexflow",
+    "smolvla_rtc_reflexflow",
+    "smolvla_da_coflow_reflexflow",
 )
 
 
@@ -330,7 +332,14 @@ def evaluate_dual_system_libero(
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     needs_s2 = cfg.method != "reflexflow_alone"
-    use_rtc = cfg.method == "smolvla_rtc"
+    use_rtc = cfg.method in ("smolvla_rtc", "smolvla_rtc_reflexflow")
+    use_da = cfg.method in ("smolvla_da_coflow", "smolvla_da_coflow_reflexflow")
+    use_reflexflow = cfg.method in (
+        "smolvla_reflexflow",
+        "reflexflow_alone",
+        "smolvla_rtc_reflexflow",
+        "smolvla_da_coflow_reflexflow",
+    )
 
     # Measure baseline VRAM with only SmolVLA vs SmolVLA + S1 so "+Delta VRAM MB" is exact
     if torch.cuda.is_available():
@@ -387,7 +396,7 @@ def evaluate_dual_system_libero(
             ov_rt: OpenVINOReflexFlowRuntime | None = None
             a2c2_pol: A2C2ResidualPolicy | None = None
 
-            if cfg.method in ("smolvla_reflexflow", "reflexflow_alone"):
+            if use_reflexflow:
                 if not cfg.ckpt_root:
                     raise ValueError(f"--ckpt-root required for {cfg.method}")
                 seed_dir = Path(cfg.ckpt_root) / f"seed_{seed}" / "openvino_bundle"
@@ -516,7 +525,7 @@ def evaluate_dual_system_libero(
                                             "execution_horizon": min(10, len(leftover)),
                                         }
 
-                                n_cand = 4 if cfg.method == "smolvla_da_coflow" else 1
+                                n_cand = 4 if use_da else 1
                                 ts2 = time.perf_counter()
                                 chunks, raw_norm = _run_smolvla_chunk(
                                     s2_policy,
@@ -529,7 +538,7 @@ def evaluate_dual_system_libero(
                                     rtc_kwargs=rtc_kw,
                                 )
                                 s2_ms_list.append((time.perf_counter() - ts2) * 1000.0)
-                                if cfg.method == "smolvla_da_coflow" and len(chunks) > 1:
+                                if use_da and len(chunks) > 1:
                                     cand_t = torch.from_numpy(chunks)
                                     prev_ov = (
                                         torch.from_numpy(s2_chunk[max(0, step - s2_ref_step) :])
@@ -548,6 +557,8 @@ def evaluate_dual_system_libero(
                                     "smolvla_da_coflow",
                                     "smolvla_a2c2",
                                     "smolvla_reflexflow",
+                                    "smolvla_rtc_reflexflow",
+                                    "smolvla_da_coflow_reflexflow",
                                 )
                                 actual_obs_age = max(0, len(obs_ring) - 1)
                                 s2_ref_step = step - (actual_obs_age if cfg.method in aligned_methods else 0)
@@ -556,7 +567,7 @@ def evaluate_dual_system_libero(
                             plan_offset = max(0, step - s2_ref_step)
                             delay_norm = min(1.0, float(plan_offset) / 16.0)
 
-                            if cfg.method in ("smolvla_reflexflow", "reflexflow_alone"):
+                            if use_reflexflow:
                                 assert ov_rt is not None
                                 c1 = _prep_resized_cam(obs_live["observation.images.image"][0], (96, 96))
                                 c2 = _prep_resized_cam(obs_live["observation.images.image2"][0], (96, 96))

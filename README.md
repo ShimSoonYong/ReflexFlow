@@ -1,19 +1,19 @@
 # ReflexFlow
 
-**A Zero-GPU-Vision, $\ge 100\,\text{Hz}$ CPU Instinct Layer for Asynchronous Frontier Vision-Language-Action Models.**
+**Off-GPU Reactive Residual Control for Asynchronous Vision-Language-Action Models.**
 
-`ReflexFlow` decouples slow semantic Vision-Language-Action reasoning on GPU (frozen `450M SmolVLA`) from a fast, lightweight (`4.23M`-parameter) OpenVINO CPU visual-motor instinct layer running at `246.7 Hz` (`4.05 ms`, `100%` `<=10 ms` compliance inside containerized Linux; `350.3 Hz` / `2.85 ms` on native host) with `+0.0 MB` discrete GPU visual memory overhead. Built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot) and reproducible inside a `wslc` GPU/EGL container.
+`ReflexFlow` is an orthogonal, `4.23M`-parameter CPU-resident reactive residual layer that harvests two idle host CPU threads (OpenVINO FP32 IR, no NPU/iGPU drivers required) alongside frozen GPU Vision-Language-Action (VLA) models (`450M SmolVLA`) at `246.7 Hz` (`4.05 ms`, `100%` `<=10 ms` compliance inside containerized Linux; `350.3 Hz` / `2.85 ms` on native host) with `+0.0 MB` discrete GPU VRAM overhead. It attaches zero-shot to existing async VLA schedulers (`RTC`, `DA-CoFlow`), supports lightweight per-backbone CPU adapter fine-tuning (`1,500` steps, ~3 min), and runs standalone on CPU-only embedded platforms (`PushT` HIL, `0.0 MB` dGPU). Built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot) and reproducible inside a `wslc` GPU/EGL container.
 
 ---
 
-## Key Empirical Results (`4,680` Closed-Loop Episodes)
+## Key Empirical Results (`4,800` Closed-Loop Episodes)
 
 | Benchmark / Metric | SmolVLA Naive | SmolVLA + RTC | SmolVLA + VLASH | SmolVLA + A2C2 (GPU) | **SmolVLA + ReflexFlow (CPU OV)** |
 |---|---:|---:|---:|---:|---:|
-| **LIBERO-40 Macro SR** ($N{=}120$/arm) | 79.2% | -- | -- | 82.5% | **75.8%** (vs. `1.7%` Alone, $p_{\text{Holm}}{=}0.0048$) |
-| **LIBERO-Spatial Lag ($d{=}8$ / $d{=}16$)** | 3.3% / 0.0% | 73.3% / 56.7% | 20.0% / 6.7% | 70.0% / 56.7% | **70.0% / 66.7%** ($p_{\text{Holm}}{=}0.0048$ vs. Naive) |
+| **LIBERO-40 Macro SR** ($N{=}120$/arm) | 79.2% | -- | -- | 82.5% | **75.8%** (vs. `1.7%` Alone, $p_{\text{Holm}}{=}0.0052$) |
+| **LIBERO-Spatial Lag ($d{=}8$ / $d{=}16$)** | 3.3% / 0.0% | 73.3% / 56.7% | 20.0% / 6.7% | 70.0% / 56.7% | **70.0% / 66.7%** ($p_{\text{Holm}}{=}0.0052$ vs. Naive) |
 | **Real Two-Thread Async (Spatial / LIBERO-10)** | 73.3% / 70.0% | -- | -- | 83.3% / 60.0% | **83.3% / 80.0%** (**81.7%** macro) |
-| **LIBERO-Dynamic (`4 cm` Shift + HIL, Macro)** | 1.7% | 20.0% | 20.0% | 33.3% | **36.7%** (lowest jerk `0.1946`) |
+| **LIBERO-Dynamic (`4 cm` Shift + HIL, Macro)** | 1.7% | 20.0% | 20.0% | 33.3% | **36.7%** (`RTC+RF`: **31.7%**, `DA+RF`: **38.3%** `#1`) |
 | **System-1 Rate / 100 Hz Compliance** | 2.8 Hz / 0.0% | 1.3 Hz / 0.0% | 1.6 Hz / 0.0% | 80.6 Hz / 42.5% | **246.7 Hz / 100.0%** (`4.05 ms`) |
 | **Added dGPU VRAM ($\Delta$ vs. SmolVLA)** | `+0.0 MB` | `+459.2 MB` | `+0.0 MB` | `+58.0 MB` (`+74.4 MB` async) | **`+0.0 MB`** (`-200.1 MB` w/ SVD+INT8) |
 
