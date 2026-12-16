@@ -1,4 +1,4 @@
-"""System-1 ReflexFlow: <=10M CPU-instinct anchored residual rectified-flow policy."""
+"""System-1 ReflexFlow: off-GPU CPU reactive residual rectified-flow policy."""
 
 from __future__ import annotations
 
@@ -70,14 +70,14 @@ class ReflexFlowConfig:
 
 
 class ReflexFlowPolicy(ActionChunkModule):
-    """Lightweight CPU instinct policy interpolating & correcting delayed System-2 VLA chunks.
+    """Off-GPU CPU reactive residual policy correcting delayed System-2 VLA action chunks.
 
     Conditions on:
-      - Off-GPU OmniRepDW visual latent packets (keypoints, tokens, global) + motion deltas;
-      - Proprioceptive history and velocity;
-      - Delayed aligned System-2 reference slice `s2_plan`, gated by `plan_mask` and `delay_age`.
+      - Off-GPU OmniRepDW stereo visual latent packets (keypoints, spatial features, global summary) + motion deltas;
+      - Proprioceptive history and first-order state velocity;
+      - Time-aligned System-2 reference slice `s2_plan`, gated by `plan_mask` and normalized `delay_age`.
 
-    Predicts a 1-NFE anchored rectified-flow action chunk (zero-GPU-vision, OpenVINO FP32 compatible).
+    Predicts a 1-NFE anchored rectified-flow action chunk in FP32 OpenVINO IR (+0.0 MB dGPU VRAM).
     """
 
     def __init__(self, config: ReflexFlowConfig) -> None:

@@ -1,4 +1,4 @@
-"""System-1 ReflexFlow: <=10M CPU-instinct anchored residual policy, OpenVINO runtime, and trainer."""
+"""System-1 ReflexFlow: off-GPU CPU reactive residual policy, OpenVINO runtime, and trainer."""
 
 from reflex_flow.system1.openvino_runtime import (
     OpenVINOReflexFlowRuntime,

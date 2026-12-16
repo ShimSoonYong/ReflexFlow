@@ -40,6 +40,92 @@ SUPPORTED_METHODS = (
 )
 
 
+@dataclass(frozen=True)
+class MethodSpec:
+    """Typed capability flags resolved from a canonical benchmark method identifier."""
+
+    name: str
+    needs_s2: bool
+    use_rtc: bool
+    use_da: bool
+    use_reflexflow: bool
+    use_a2c2: bool
+    delay_aligned: bool
+
+
+def resolve_method_spec(method: str) -> MethodSpec:
+    """Validate `method` and return its structured execution flags."""
+    if method not in SUPPORTED_METHODS:
+        raise ValueError(f"Unsupported method {method!r}; expected one of {SUPPORTED_METHODS}")
+    return MethodSpec(
+        name=method,
+        needs_s2=method != "reflexflow_alone",
+        use_rtc=method in ("smolvla_rtc", "smolvla_rtc_reflexflow"),
+        use_da=method in ("smolvla_da_coflow", "smolvla_da_coflow_reflexflow"),
+        use_reflexflow=method
+        in (
+            "smolvla_reflexflow",
+            "reflexflow_alone",
+            "smolvla_rtc_reflexflow",
+            "smolvla_da_coflow_reflexflow",
+        ),
+        use_a2c2=method == "smolvla_a2c2",
+        delay_aligned=method
+        in (
+            "smolvla_rtc",
+            "smolvla_vlash",
+            "smolvla_da_coflow",
+            "smolvla_a2c2",
+            "smolvla_reflexflow",
+            "smolvla_rtc_reflexflow",
+            "smolvla_da_coflow_reflexflow",
+        ),
+    )
+
+
+def _compute_action_jerk_rms(action_hist: list[np.ndarray]) -> float | None:
+    """Compute discrete second-difference RMS jerk over an episode action trajectory."""
+    if len(action_hist) < 3:
+        return None
+    a_arr = np.stack(action_hist, axis=0)
+    acc = a_arr[2:] - 2.0 * a_arr[1:-1] + a_arr[:-2]
+    return float(np.sqrt(np.mean(acc**2)))
+
+
+def _summarize_seed_metrics(
+    *,
+    seed: int,
+    ep_records: list[dict[str, Any]],
+    s1_total_ms: list[float],
+    s1_vis_ms: list[float],
+    s1_pol_ms: list[float],
+    s2_ms_list: list[float],
+    jerk_list: list[float],
+    peak_vram_mb: float,
+) -> dict[str, Any]:
+    """Aggregate per-episode outcomes and latency telemetry into a seed summary record."""
+    sr = float(np.mean([1.0 if r["success"] else 0.0 for r in ep_records]) * 100.0) if ep_records else 0.0
+    s1_arr = np.array(s1_total_ms, dtype=float) if s1_total_ms else np.array(s2_ms_list, dtype=float)
+    s2_arr = np.array(s2_ms_list, dtype=float) if s2_ms_list else np.array([0.0])
+    return {
+        "seed": seed,
+        "n_episodes": len(ep_records),
+        "sr": round(sr, 2),
+        "mean_steps": round(float(np.mean([r["steps"] for r in ep_records])), 2) if ep_records else 0.0,
+        "jerk_rms": round(float(np.mean(jerk_list)) if jerk_list else 0.0, 5),
+        "s1_mean_ms": round(float(np.mean(s1_arr)), 3),
+        "s1_p95_ms": round(float(np.percentile(s1_arr, 95)), 3),
+        "s1_hz": round(float(1000.0 / max(1e-6, float(np.mean(s1_arr)))), 1),
+        "s1_deadline_100hz_pct": round(float((s1_arr <= 10.0).mean() * 100.0), 2),
+        "s1_vis_mean_ms": round(float(np.mean(s1_vis_ms)) if s1_vis_ms else 0.0, 3),
+        "s1_pol_mean_ms": round(float(np.mean(s1_pol_ms)) if s1_pol_ms else 0.0, 3),
+        "s2_mean_ms": round(float(np.mean(s2_arr)), 2),
+        "s2_p95_ms": round(float(np.percentile(s2_arr, 95)), 2),
+        "peak_vram_mb": round(peak_vram_mb, 2),
+        "episodes": ep_records,
+    }
+
+
 @dataclass
 class DualSystemEvalConfig:
     method: str = "smolvla_reflexflow"
@@ -323,23 +409,17 @@ def evaluate_dual_system_libero(
 ) -> dict[str, Any]:
     """Execute unified 3-seed collaborative evaluation on LIBERO suites."""
     configure_local_env()
-    if cfg.method not in SUPPORTED_METHODS:
-        raise ValueError(f"Unsupported method {cfg.method!r}; expected one of {SUPPORTED_METHODS}")
+    spec = resolve_method_spec(cfg.method)
 
     from lerobot.envs import close_envs, make_env, make_env_config
     from lerobot.utils.random_utils import set_seed
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    needs_s2 = cfg.method != "reflexflow_alone"
-    use_rtc = cfg.method in ("smolvla_rtc", "smolvla_rtc_reflexflow")
-    use_da = cfg.method in ("smolvla_da_coflow", "smolvla_da_coflow_reflexflow")
-    use_reflexflow = cfg.method in (
-        "smolvla_reflexflow",
-        "reflexflow_alone",
-        "smolvla_rtc_reflexflow",
-        "smolvla_da_coflow_reflexflow",
-    )
+    needs_s2 = spec.needs_s2
+    use_rtc = spec.use_rtc
+    use_da = spec.use_da
+    use_reflexflow = spec.use_reflexflow
 
     # Measure baseline VRAM with only SmolVLA vs SmolVLA + S1 so "+Delta VRAM MB" is exact
     if torch.cuda.is_available():
@@ -550,18 +630,9 @@ def evaluate_dual_system_libero(
                                 else:
                                     s2_chunk = chunks[0]
                                 s2_chunk_raw_norm = raw_norm
-                                # Naive executes delayed chunk uncompensated; delay-aware baselines & System-1 align to delayed_obs timestamp.
-                                aligned_methods = (
-                                    "smolvla_rtc",
-                                    "smolvla_vlash",
-                                    "smolvla_da_coflow",
-                                    "smolvla_a2c2",
-                                    "smolvla_reflexflow",
-                                    "smolvla_rtc_reflexflow",
-                                    "smolvla_da_coflow_reflexflow",
-                                )
+                                # Naive executes delayed chunk uncompensated; delay-aware schedulers & System-1 align to delayed_obs timestamp.
                                 actual_obs_age = max(0, len(obs_ring) - 1)
-                                s2_ref_step = step - (actual_obs_age if cfg.method in aligned_methods else 0)
+                                s2_ref_step = step - (actual_obs_age if spec.delay_aligned else 0)
 
                             # Fast Step Execution (System-1 CPU OpenVINO / GPU A2C2 / Open-Loop S2)
                             plan_offset = max(0, step - s2_ref_step)
@@ -628,10 +699,9 @@ def evaluate_dual_system_libero(
                             done = bool(terminated[0] or truncated[0])
                             step += 1
 
-                        if len(action_hist) >= 3:
-                            a_arr = np.stack(action_hist, axis=0)
-                            acc = a_arr[2:] - 2.0 * a_arr[1:-1] + a_arr[:-2]
-                            jerk_list.append(float(np.sqrt(np.mean(acc**2))))
+                        jerk_val = _compute_action_jerk_rms(action_hist)
+                        if jerk_val is not None:
+                            jerk_list.append(jerk_val)
 
                         ep_records.append(
                             {
@@ -645,27 +715,16 @@ def evaluate_dual_system_libero(
                 peak_vram_mb = (
                     float(torch.cuda.max_memory_allocated() / (1024**2)) if torch.cuda.is_available() else 0.0
                 )
-                sr = float(np.mean([1.0 if r["success"] else 0.0 for r in ep_records]) * 100.0) if ep_records else 0.0
-                s1_arr = np.array(s1_total_ms, dtype=float) if s1_total_ms else np.array(s2_ms_list, dtype=float)
-                s2_arr = np.array(s2_ms_list, dtype=float) if s2_ms_list else np.array([0.0])
-
-                seed_rec = {
-                    "seed": seed,
-                    "n_episodes": len(ep_records),
-                    "sr": round(sr, 2),
-                    "mean_steps": round(float(np.mean([r["steps"] for r in ep_records])), 2),
-                    "jerk_rms": round(float(np.mean(jerk_list)) if jerk_list else 0.0, 5),
-                    "s1_mean_ms": round(float(np.mean(s1_arr)), 3),
-                    "s1_p95_ms": round(float(np.percentile(s1_arr, 95)), 3),
-                    "s1_hz": round(float(1000.0 / max(1e-6, float(np.mean(s1_arr)))), 1),
-                    "s1_deadline_100hz_pct": round(float((s1_arr <= 10.0).mean() * 100.0), 2),
-                    "s1_vis_mean_ms": round(float(np.mean(s1_vis_ms)) if s1_vis_ms else 0.0, 3),
-                    "s1_pol_mean_ms": round(float(np.mean(s1_pol_ms)) if s1_pol_ms else 0.0, 3),
-                    "s2_mean_ms": round(float(np.mean(s2_arr)), 2),
-                    "s2_p95_ms": round(float(np.percentile(s2_arr, 95)), 2),
-                    "peak_vram_mb": round(peak_vram_mb, 2),
-                    "episodes": ep_records,
-                }
+                seed_rec = _summarize_seed_metrics(
+                    seed=seed,
+                    ep_records=ep_records,
+                    s1_total_ms=s1_total_ms,
+                    s1_vis_ms=s1_vis_ms,
+                    s1_pol_ms=s1_pol_ms,
+                    s2_ms_list=s2_ms_list,
+                    jerk_list=jerk_list,
+                    peak_vram_mb=peak_vram_mb,
+                )
                 if s2_patch is not None:
                     seed_rec["vla_compress"] = s2_patch.telemetry_summary()
                     s2_patch.clear_telemetry()

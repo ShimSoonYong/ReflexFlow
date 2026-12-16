@@ -619,7 +619,7 @@
     },
     {
       "id": "libero_spatial_dyn_rtc_rf_vs_rtc",
-      "description": "libero_spatial Dynamic Plug-and-Play: RTC+ReflexFlow vs RTC",
+      "description": "libero_spatial Dynamic Composed: RTC+ReflexFlow vs RTC",
       "metric": "sr",
       "n_a": 30,
       "n_b": 30,
@@ -634,7 +634,7 @@
     },
     {
       "id": "libero_spatial_dyn_da_rf_vs_da",
-      "description": "libero_spatial Dynamic Plug-and-Play: DA-CoFlow+ReflexFlow vs DA-CoFlow",
+      "description": "libero_spatial Dynamic Composed: DA-CoFlow+ReflexFlow vs DA-CoFlow",
       "metric": "sr",
       "n_a": 30,
       "n_b": 30,
@@ -739,7 +739,7 @@
     },
     {
       "id": "libero_10_dyn_rtc_rf_vs_rtc",
-      "description": "libero_10 Dynamic Plug-and-Play: RTC+ReflexFlow vs RTC",
+      "description": "libero_10 Dynamic Composed: RTC+ReflexFlow vs RTC",
       "metric": "sr",
       "n_a": 30,
       "n_b": 30,
@@ -754,7 +754,7 @@
     },
     {
       "id": "libero_10_dyn_da_rf_vs_da",
-      "description": "libero_10 Dynamic Plug-and-Play: DA-CoFlow+ReflexFlow vs DA-CoFlow",
+      "description": "libero_10 Dynamic Composed: DA-CoFlow+ReflexFlow vs DA-CoFlow",
       "metric": "sr",
       "n_a": 30,
       "n_b": 30,
@@ -784,9 +784,9 @@
     }
   ],
   "provenance": {
-    "timestamp_utc": "2026-12-16T10:47:25.061004+00:00",
-    "git_sha": "3bcff90ed18c192aec8b7c34a60465afacb5aedf",
-    "git_short_sha": "3bcff90",
+    "timestamp_utc": "2026-12-16T14:11:40.541509+00:00",
+    "git_sha": "6bfe22f11b5afd8c641c28febcaaa117733cbd0b",
+    "git_short_sha": "6bfe22f",
     "git_branch": "master",
     "git_dirty": true,
     "git_tag_head": null,

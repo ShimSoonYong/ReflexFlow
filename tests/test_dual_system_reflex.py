@@ -122,3 +122,34 @@ def test_reflexflow_openvino_export_parity_and_100hz(tmp_path: Path) -> None:
     times = [rt.step_profiled(imgs, lat_prev, st, s2, 1.0, 0.25)[2:] for _ in range(15)]
     mean_total_ms = float(np.mean([v + p for v, p in times]))
     assert mean_total_ms < 10.0, f"Expected <10ms (>=100Hz), got {mean_total_ms:.2f}ms"
+
+
+def test_method_spec_resolution_and_action_jerk_metric() -> None:
+    """Verify canonical method flag resolution (including composed schedulers) and jerk RMS."""
+    import pytest
+
+    from reflex_flow.benchmarks.dual_system import (
+        SUPPORTED_METHODS,
+        _compute_action_jerk_rms,
+        resolve_method_spec,
+    )
+
+    for method in SUPPORTED_METHODS:
+        spec = resolve_method_spec(method)
+        assert spec.name == method
+
+    rtc_rf = resolve_method_spec("smolvla_rtc_reflexflow")
+    assert rtc_rf.needs_s2 and rtc_rf.use_rtc and rtc_rf.use_reflexflow and not rtc_rf.use_da and rtc_rf.delay_aligned
+
+    da_rf = resolve_method_spec("smolvla_da_coflow_reflexflow")
+    assert da_rf.needs_s2 and da_rf.use_da and da_rf.use_reflexflow and not da_rf.use_rtc and da_rf.delay_aligned
+
+    alone = resolve_method_spec("reflexflow_alone")
+    assert not alone.needs_s2 and alone.use_reflexflow and not alone.delay_aligned
+
+    with pytest.raises(ValueError, match="Unsupported method"):
+        resolve_method_spec("unknown_method")
+
+    assert _compute_action_jerk_rms([np.zeros(7), np.ones(7)]) is None
+    linear_traj = [np.full(7, float(k), dtype=np.float32) for k in range(5)]
+    assert _compute_action_jerk_rms(linear_traj) == pytest.approx(0.0, abs=1e-6)

@@ -66,9 +66,9 @@ def _plot_architecture(fig_dir: Path) -> None:
     _box(22.5, 22.0, 27.0, 11.5, "System 2: Frozen SmolVLA (GPU)", "450M VLA (BF16) + Opt. SVD+INT8\nSlow Async Chunk A_S2 (50x7)", "#FDEDEC", "#C0392B")
     _box(54.5, 22.0, 19.0, 11.5, "Async Plan Buffer", "Aligned Future Slice\n~a_S2[d : d+H] + Age d", "#FEF9E7", "#D68910")
 
-    # System 1 bottom branch (CPU OpenVINO >=100Hz Instinct)
+    # System 1 bottom branch (CPU OpenVINO >=100Hz reactive residual)
     _box(22.5, 3.0, 22.0, 11.5, "CPU Vision: OmniRepDW", "169K Fused RepDW (OV FP32)\n0.0 MB dGPU VRAM (2.4 ms)", "#E8F8F5", "#117A65")
-    _box(49.0, 3.0, 25.5, 11.5, "System 1: ReflexFlow (CPU OV)", "4.06M 1-NFE Anchored DiT\nMotion Tokens + ~a_S2 Residual", "#E8F8F5", "#0E6655")
+    _box(49.0, 3.0, 25.5, 11.5, "System 1: ReflexFlow (CPU OV)", "4.06M 1-NFE Anchored DiT\nMotion Features + ~a_S2 Residual", "#E8F8F5", "#0E6655")
 
     # Closed-loop summation / output on right
     _box(79.5, 11.0, 19.5, 14.0, "Closed-Loop Robot", "a_t = ~a_S2 + Gate*Res\n4.05 ms (246.7 Hz CPU)", "#EAEDED", "#2C3E50")
@@ -243,7 +243,7 @@ def _plot_dynamic_and_hil(root: Path, fig_dir: Path) -> None:
 
 
 def _plot_libero40_and_vla_compress(root: Path, fig_dir: Path) -> None:
-    """Plot (a) LIBERO-40 System-2 Grounding vs ReflexFlow and (b) SVD+INT8 Token Compression."""
+    """Plot (a) LIBERO-40 System-2 Grounding vs ReflexFlow and (b) System-2 ViT Visual Feature Compression."""
     rf40 = root / "results" / "reflexflow" / "libero_40"
     suites = ("libero_spatial", "libero_object", "libero_goal", "libero_10")
     s_lbls = ["Spatial", "Object", "Goal", "LIBERO-10"]
@@ -278,7 +278,7 @@ def _plot_libero40_and_vla_compress(root: Path, fig_dir: Path) -> None:
     ax1.set_ylabel("Closed-Loop SR (%)")
     ax1.grid(axis="y", alpha=0.25)
 
-    # Panel (b): SmolVLA CPU token compression (Pos-Preserving SVD vs Seq-Dropping ToMe/Salience)
+    # Panel (b): SmolVLA CPU ViT visual feature compression (Pos-Preserving SVD vs Seq-Dropping ToMe/Salience)
     s6 = root / "results" / "cpu_zip" / "study6_vla_tf_compress"
     vla_arms = [
         ("INT8", "vla_tf_pos_int8__libero_spatial", "#2471A3"),
