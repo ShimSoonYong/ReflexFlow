@@ -310,6 +310,151 @@ def _plot_libero40_and_vla_compress(root: Path, fig_dir: Path) -> None:
     plt.close(fig)
 
 
+def _plot_qualitative_dynamic_rollout(root: Path, fig_dir: Path) -> None:
+    """Fig. 5: Real MuJoCo LIBERO-Dynamic 3-row qualitative rollout filmstrip (4 cm object shift at t=20)."""
+    qdir = root / "results" / "reflexflow" / "qualitative_rollout"
+    if not (qdir / "metadata.json").exists():
+        return
+
+    rows = [
+        (
+            "smolvla_naive",
+            "SmolVLA Naive\n2.8 Hz (Blind)\n+0.0 MB VRAM",
+            "#C0392B",
+            ["agent_t020.png", "agent_t021.png", "agent_t045.png", "agent_t070.png", "agent_t095.png"],
+            [None, None, "Overshoots bowl", "Empty grasp", "FAIL (t=95)"],
+            False,
+        ),
+        (
+            "smolvla_a2c2",
+            "SmolVLA + A2C2\nGPU, 80.6 Hz\n+58.0 MB VRAM",
+            "#2980B9",
+            ["agent_t020.png", "agent_t021.png", "agent_t045.png", "agent_t070.png", "agent_t095.png"],
+            [None, None, "Clips shifted rim", "Empty fingers", "FAIL (t=95)"],
+            False,
+        ),
+        (
+            "smolvla_reflexflow",
+            "SmolVLA + ReflexFlow\nCPU, 246.7 Hz\n+0.0 MB VRAM",
+            "#117A65",
+            ["agent_t020.png", "agent_t021.png", "agent_t045.png", "agent_t070.png", "agent_final_t093.png"],
+            [None, None, "Re-centers & grasps", "Clean lift & carry", "SUCCESS (t=93)"],
+            True,
+        ),
+    ]
+    col_titles = [
+        "(a) t=20: Pre-Shift",
+        "(b) t=21: 4 cm Shift!",
+        "(c) t=45: Approach",
+        "(d) t=70: Transport",
+        "(e) Final Outcome",
+    ]
+
+    fig, axes = plt.subplots(
+        3,
+        5,
+        figsize=(7.15, 3.55),
+        gridspec_kw={"wspace": 0.055, "hspace": 0.070, "left": 0.190, "right": 0.990, "top": 0.920, "bottom": 0.020},
+    )
+
+    for r_idx, (method, row_lbl, col_hex, fnames, badges, is_success) in enumerate(rows):
+        for c_idx, fname in enumerate(fnames):
+            ax = axes[r_idx, c_idx]
+            img = plt.imread(qdir / method / fname)
+            ax.imshow(img)
+            ax.set_xticks([])
+            ax.set_yticks([])
+
+            # Subtle border; bold green/red border on final outcome column
+            edge_col = "#CBD5E1"
+            edge_lw = 0.7
+            if c_idx == 4:
+                edge_col = "#117A65" if is_success else "#C0392B"
+                edge_lw = 1.9
+            for sp in ax.spines.values():
+                sp.set_visible(True)
+                sp.set_edgecolor(edge_col)
+                sp.set_linewidth(edge_lw)
+
+            if r_idx == 0:
+                ax.set_title(col_titles[c_idx], fontsize=6.7, fontweight="bold", pad=4)
+
+            if c_idx == 0:
+                ax.set_ylabel(
+                    row_lbl,
+                    fontsize=6.5,
+                    fontweight="bold",
+                    color=col_hex,
+                    rotation=0,
+                    ha="right",
+                    va="center",
+                    labelpad=6,
+                )
+                if r_idx == 0:
+                    # Highlight the target black bowl on the initial pre-shift reference frame
+                    circ0 = patches.Circle((124.0, 146.0), 21.0, fill=False, edgecolor="#F1C40F", linestyle="--", lw=1.3)
+                    ax.add_patch(circ0)
+                    ax.text(
+                        124.0,
+                        180.0,
+                        "Target bowl",
+                        color="#FFF9DB",
+                        fontsize=5.8,
+                        fontweight="bold",
+                        ha="center",
+                        va="top",
+                        bbox={"boxstyle": "round,pad=0.16", "facecolor": "#1F2937", "edgecolor": "none", "alpha": 0.78},
+                    )
+
+            elif c_idx == 1:
+                # Show pre-shift ghost ring & post-shift ring + callout for exact 4 cm physical displacement
+                ghost = patches.Circle((124.0, 146.0), 19.0, fill=False, edgecolor="#FFFFFF", linestyle=":", lw=1.1, alpha=0.9)
+                shifted = patches.Circle((121.4, 139.2), 19.0, fill=False, edgecolor="#F39C12", linestyle="-", lw=1.4)
+                ax.add_patch(ghost)
+                ax.add_patch(shifted)
+                ax.annotate(
+                    "",
+                    xy=(121.4, 133.0),
+                    xytext=(124.0, 151.0),
+                    arrowprops={"arrowstyle": "->,head_width=0.22,head_length=0.25", "color": "#F39C12", "lw": 1.3},
+                )
+                if r_idx == 0:
+                    ax.text(
+                        246,
+                        12,
+                        "4 cm jump",
+                        color="#FFF9DB",
+                        fontsize=5.8,
+                        fontweight="bold",
+                        ha="right",
+                        va="top",
+                        bbox={"boxstyle": "round,pad=0.18", "facecolor": "#D35400", "edgecolor": "none", "alpha": 0.88},
+                    )
+
+            badge = badges[c_idx]
+            if badge:
+                if c_idx == 4:
+                    bg = "#117A65" if is_success else "#C0392B"
+                    fsize = 6.2
+                else:
+                    bg = "#117A65" if is_success else "#374151"
+                    fsize = 5.6
+                ax.text(
+                    128,
+                    244,
+                    badge,
+                    color="white",
+                    fontsize=fsize,
+                    fontweight="bold",
+                    ha="center",
+                    va="bottom",
+                    bbox={"boxstyle": "round,pad=0.20", "facecolor": bg, "edgecolor": "none", "alpha": 0.88},
+                )
+
+    fig.savefig(fig_dir / "fig_dynamic_qualitative_rollout.pdf", dpi=240)
+    plt.close(fig)
+
+
 def main() -> int:
     root = project_root()
     fig_dir = root / "paper" / "figures"
@@ -318,6 +463,7 @@ def main() -> int:
     _plot_delay_and_pareto(root, fig_dir)
     _plot_dynamic_and_hil(root, fig_dir)
     _plot_libero40_and_vla_compress(root, fig_dir)
+    _plot_qualitative_dynamic_rollout(root, fig_dir)
     print(f"Generated publication figures under {fig_dir}")
     return 0
 
