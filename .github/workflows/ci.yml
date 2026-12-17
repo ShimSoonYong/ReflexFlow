@@ -25,8 +25,8 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.12"
-      - name: Sync CPU environment
-        run: uv sync --locked --no-group cu128 --group cpu
+      - name: Sync portable CPU CI environment (exclude CUDA and Intel OpenVINO plugins)
+        run: uv sync --locked --no-group cu128 --no-group openvino --group cpu
       - name: Ruff lint
         run: uv run --no-sync ruff check src scripts tests
       - name: Type check core modules
