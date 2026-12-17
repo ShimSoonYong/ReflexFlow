@@ -10,6 +10,11 @@
 \usepackage{multirow}
 \usepackage{microtype}
 \usepackage{placeins}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
@@ -105,30 +110,6 @@ Let $\mathcal{B}_3, \mathcal{B}_1, \mathcal{B}_{\mathrm{id}}$ be parallel depthw
 
 A PANet stride-$8/16$ feature pyramid feeds a spread-aware \texttt{SpatialSoftmax2D} head ($K{=}48$ keypoints), $M{=}8$ learned spatial attention features ($D{=}64$), and a $64$-D global summary, emitting a $672$-D latent packet $\bz_t^{(c)} \in \R^{672}$ per camera. Maintaining a $T_o{=}2$ rolling CPU ring buffer yields first-order keypoint, spatial-feature, and proprioceptive velocity descriptors ($\Delta \mathbf{k}_t, \Delta \mathbf{f}_t, \Delta \bs_t$) that immediately signal slipping contacts or unexpected object motion between slow VLA ticks.
 
-\subsection{\texorpdfstring{$1$}{1}-NFE Anchored Residual Rectified Flow (\reflexflow{})}
-\label{sec:anchored_flow}
-
-Sampling trajectories from an uninformative isotropic Gaussian $\mathcal{N}(0, \bI)$ forces iterative ODE solvers ($4\text{--}10$ NFEs) or multi-step consistency distillation, wasting CPU cycles on coarse global structure already supplied by System 2. Instead, \reflexflow{} constructs an \emph{anchored transport bridge} initialized at the masked System-2 slice $\bx_0^{\mathrm{anc}} = m\,\tilde{\ba}^{\mathrm{S2}}_t \in [-1, 1]^{h \times d_a}$ (after min-max normalization), where $m \in \{0, 1\}$ gates whether a valid System-2 plan is present.
-
-During joint end-to-end training of \texttt{OmniRepDW} ($169\text{K}$) and \reflexflow{} ($4.06\text{M}$ AdaLN-Zero DiT-1D~\cite{peebles2023dit}, $d{=}192$, $4$ layers), conditioning $\bC_t$ concatenates $\bz_{t-1:t}^{(1:2)}$, temporal motion descriptors, projected System-2 slice embeddings, and $(\tilde{d}_t, m)$. To prevent unconditional ($m{=}0$) full-range action regression from polluting surgical anchored residuals, \reflexflow{} splits the final projection into a zero-initialized residual head $\bv_\theta^{\mathrm{res}}$ ($m{=}1$) and an auxiliary unconditional head $\bv_\theta^{\mathrm{unc}}$ ($m{=}0$). We optimize a hybrid anchored rectified-flow objective mixing continuous time $t \sim 0.7\,\mathrm{LN}(0,1){+}0.3\,\mathcal{U}(0,1)$ ($\lambda_{\mathrm{flow}}{=}0.15$) with a primary $t{=}0$ $1$-NFE endpoint anchor ($\lambda_{\mathrm{1step}}{=}2.0$), temporal velocity consistency ($\lambda_{\mathrm{vel}}{=}0.30$), and anchored L2 residual regularization ($\lambda_{\mathrm{reg}}{=}0.05$):
-\begin{equation}
-\begin{aligned}
-    \mathcal{L}_{\mathrm{RF}}(\theta) &= \E\Big[\lambda_{\mathrm{flow}}\|\bv_\theta(\bx_t, t, \bC_t) - (\ba_1 - \bx_0)\|_2^2 \\
-    &\quad + \lambda_{\mathrm{1step}}\,\mathrm{SmoothL1}\!\big(\hat{\ba}_{1\text{-NFE}}(\bC_t), \ba_1\big) \\
-    &\quad + \lambda_{\mathrm{vel}}\,\|\Delta_\tau \bv_\theta - \Delta_\tau \bv^*\|_2^2 \\
-    &\quad + \lambda_{\mathrm{reg}}\,m\|\hat{\ba}_{1\text{-NFE}} - \tilde{\ba}^{\mathrm{S2}}_t\|_2^2\Big],
-\end{aligned}
-\label{eq:rf_loss}
-\end{equation}
-where $\bx_0 = m\,\tilde{\ba}^{\mathrm{S2}}_t + (1{-}m)\boldsymbol{\epsilon}$ and $\hat{\ba}_{1\text{-NFE}}(\bC_t) = m\,\tilde{\ba}^{\mathrm{S2}}_t + m\,g(\tilde{d}_t)\,r_{\max}\tanh\!\big(\bv_\theta^{\mathrm{res}}(m\,\tilde{\ba}^{\mathrm{S2}}_t, 0, \bC_t) / r_{\max}\big) + (1{-}m)\bv_\theta^{\mathrm{unc}}(\mathbf{0}, 0, \bC_t)$, with smooth staleness gate $g(\tilde{d}_t){=}0.10{+}0.90\,\mathrm{clip}(\tilde{d}_t,0,1)$ and residual bound $r_{\max}{=}0.18$. Unconditional dropout ($p_m{=}0.10$) trains the standalone \reflexflow{}-Alone head without degrading anchored fidelity. Zero-initializing $\bv_\theta^{\mathrm{res}}$ guarantees $\hat{\ba}_{1\text{-NFE}} \equiv \tilde{\ba}^{\mathrm{S2}}_t$ at initialization. Both jointly fine-tuned \texttt{OmniRepDW} and $1$-NFE \reflexflow{} compile to static FP32 IR via the OpenVINO toolkit (\texttt{compress\_to\_fp16=False}, $2$ Intel CPU threads), guaranteeing exact numerical parity ($\le 5{\times}10^{-4}$ max abs error) with PyTorch.
-
-\textbf{System-2 ViT Visual Feature Compression \& \dacoflow{}.} For memory-constrained GPUs running frozen SmolVLA, each camera passes through the SigLIP Vision Transformer (ViT) encoder to emit a matrix $\mathbf{H} \in \R^{64 \times 768}$ of $64$ spatial visual patch embeddings (ViT tokens) consumed by the VLM language backbone. Position-preserving truncated SVD ($\mathbf{H} \approx (\mathbf{U}_r \mathbf{\Sigma}_r)\mathbf{V}_r^\top$, $r \in \{8,16\}$) paired with symmetric \texttt{int8} CPU$\to$GPU transport preserves all $64$ spatial RoPE~\cite{su2024roformer} positions at $47.5\text{--}94.3\times$ payload compression (whereas sequence-dropping token merging~\cite{bolya2023tome} alters sequence length and collapses SR to $0.0\%$). For open-loop candidate coherence, \dacoflow{} evaluates normalized $[-1,1]$ overlap, dispersion-gated consensus, and jerk energies across $N{=}4$ System-2 chunk draws.
-
-\section{Experimental Protocol and Platform}
-\label{sec:protocol}
-
-All training, OpenVINO compilation, headless MuJoCo EGL evaluation~\cite{todorov2012mujoco} ($256{\times}256$ dual-camera rendering matching LIBERO demonstrations), and statistical testing ran locally in an isolated \texttt{wslc} container on the single workstation in Table~\ref{tab:platform}. Stage-A \texttt{OmniRepDW} ($1{,}800$ steps) was pretrained via inverse-dynamics supervision over $55{,}743$ dual-camera frames spanning all $40$ tasks of \texttt{HuggingFaceVLA/libero}; Stage-B jointly fine-tuned \texttt{OmniRepDW} and \reflexflow{} end-to-end in FP32 ($1{,}500$ steps, $B{=}64$) across $3$ independent seeds ($\{42, 100, 2026\}$) using phase-consistent time-aligned chunks ($35\%$ clean $d{=}0$ identity anchors, $65\%$ lag-scaled open-loop drift for $d \in [1, 16]$) with mild photometric/Gaussian augmentation. The GPU \texttt{A2C2} comparator~\cite{sendai2025a2c2} ($14.2\text{M}$ GPU ResNet-18 + residual transformer with identical staleness gating and augmentation) was trained per seed ($1{,}000$ steps, $B{=}32$) on the exact same batch distribution. Closed-loop evaluations cover: (i) Full LIBERO-40 ($4$ suites $\times 10$ tasks $\times 3$ seeds, $N{=}120$ episodes/arm), (ii) synthetic delay sweep ($d \in \{0, 4, 8, 12, 16\}$) and real two-thread GPU/CPU async co-execution on LIBERO-Spatial and LIBERO-10 ($N{=}30$ episodes/cell), (iii) physical \texttt{LIBERO-Dynamic} mid-episode object displacements ($4\,\text{cm}$ target shift at step $20$ under $d{=}8$ + HIL sensor noise), and (iv) PushT 5-profile HIL continuity. Multi-seed rollouts were parallelized across isolated containers while latency and VRAM telemetry were profiled in clean single-robot execution. Significance is assessed via paired 10,000-permutation tests and 10,000-bootstrap $95\%$ CIs with Holm--Bonferroni adjustment across all $52$ familywise comparisons~\cite{holm1979bonferroni}.
-
 \begin{table}[t]
 \centering
 \caption{Execution Environment and System Specifications}
@@ -149,16 +130,31 @@ System-1 Reactive Policy & \texttt{OmniRepDW} (169K) + $1$-NFE \reflexflow{} (4.
 }
 \end{table}
 
-\section{Results and Analysis}
-\label{sec:results}
+\subsection{\texorpdfstring{$1$}{1}-NFE Anchored Residual Rectified Flow (\reflexflow{})}
+\label{sec:anchored_flow}
 
-\subsection{Multi-Task LIBERO-40 \& Necessity of System 2 Grounding}
-\label{sec:res_libero40}
+Sampling trajectories from an uninformative isotropic Gaussian $\mathcal{N}(0, \bI)$ forces iterative ODE solvers ($4\text{--}10$ NFEs) or multi-step consistency distillation, wasting CPU cycles on coarse global structure already supplied by System 2. Instead, \reflexflow{} constructs an \emph{anchored transport bridge} initialized at the masked System-2 slice $\bx_0^{\mathrm{anc}} = m\,\tilde{\ba}^{\mathrm{S2}}_t \in [-1, 1]^{h \times d_a}$ (after min-max normalization), where $m \in \{0, 1\}$ gates whether a valid System-2 plan is present.
 
-Table~\ref{tab:libero_main} and Fig.~\ref{fig:libero40_vla} evaluate full 40-task clean zero-delay ($d{=}0$) LIBERO generalization ($N{=}120$ episodes/arm). Removing System-2 semantic grounding (\reflexflow{}-Alone, $m{=}0$, $0.0\,\text{MB}$ dGPU VRAM) collapses closed-loop success to $1.7\%$ even at $255.6\,\text{Hz}$ ($3.91\,\text{ms}$) because a $4.23\text{M}$ CPU policy lacks language-vision task disambiguation across 40 open-vocabulary instructions ($+74.2\,\text{pp}$ vs.\ \reflexflow{}-Alone, $p_{\mathrm{Holm}}{=}0.0052$). Conversely, pairing frozen SmolVLA on GPU with \reflexflow{} running via the OpenVINO toolkit on Intel CPU preserves multi-task grounding ($75.8\%$ macro SR; $90.0\%$ Object, $86.7\%$ Goal---statistically indistinguishable from Naive $79.2\%$ at $p_{\mathrm{raw}}{=}0.637$ and GPU \texttt{A2C2} $82.5\%$ at $p_{\mathrm{raw}}{=}0.261$). On static $d{=}0$ scenes there is no latency or unexpected shift to correct, so clean accuracy tracks the frozen backbone while establishing a strict latency--VRAM Pareto frontier ($246.7\,\text{Hz}$, $4.05\,\text{ms}$, $100.0\%$ $\le 10\,\text{ms}$ compliance, $+0.0\,\text{MB}$ added dGPU VRAM; Table~\ref{tab:vram_co_tenancy}). Adding System-2 SVD-$r{=}8$+INT8 CPU vision offload further drops peak dGPU VRAM by $200.1\,\text{MB}$ ($921.9 \to 721.8\,\text{MB}$) while retaining $71.7\%$ LIBERO-40 SR and $249.1\,\text{Hz}$ CPU reflex rate.
+During joint end-to-end training of \texttt{OmniRepDW} ($169\text{K}$) and \reflexflow{} ($4.06\text{M}$ AdaLN-Zero DiT-1D~\cite{peebles2023dit}, $d{=}192$, $4$ layers), conditioning $\bC_t$ concatenates $\bz_{t-1:t}^{(1:2)}$, temporal motion descriptors, projected System-2 slice embeddings, and $(\tilde{d}_t, m)$. To prevent unconditional ($m{=}0$) full-range action regression from polluting surgical anchored residuals, \reflexflow{} splits the final projection into a zero-initialized residual head $\bv_\theta^{\mathrm{res}}$ ($m{=}1$) and an auxiliary unconditional head $\bv_\theta^{\mathrm{unc}}$ ($m{=}0$). We optimize a hybrid anchored rectified-flow objective mixing continuous time $t \sim 0.7\,\mathrm{LN}(0,1){+}0.3\,\mathcal{U}(0,1)$ ($\lambda_{\mathrm{flow}}{=}0.15$) with a primary $t{=}0$ $1$-NFE endpoint anchor ($\lambda_{\mathrm{1step}}{=}2.0$), temporal velocity consistency ($\lambda_{\mathrm{vel}}{=}0.30$), and anchored L2 residual regularization ($\lambda_{\mathrm{reg}}{=}0.05$):
+\begin{equation}
+\begin{aligned}
+    \mathcal{L}_{\mathrm{RF}}(\theta) &= \E\Big[\lambda_{\mathrm{flow}}\|\bv_\theta(\bx_t, t, \bC_t) - (\ba_1 - \bx_0)\|_2^2 \\
+    &\quad + \lambda_{\mathrm{1step}}\,\mathrm{SmoothL1}\!\big(\hat{\ba}_{1\text{-NFE}}(\bC_t), \ba_1\big) \\
+    &\quad + \lambda_{\mathrm{vel}}\,\|\Delta_\tau \bv_\theta - \Delta_\tau \bv^*\|_2^2 \\
+    &\quad + \lambda_{\mathrm{reg}}\,m\|\hat{\ba}_{1\text{-NFE}} - \tilde{\ba}^{\mathrm{S2}}_t\|_2^2\Big],
+\end{aligned}
+\label{eq:rf_loss}
+\end{equation}
+where $\bx_0 = m\,\tilde{\ba}^{\mathrm{S2}}_t + (1{-}m)\boldsymbol{\epsilon}$ and $\hat{\ba}_{1\text{-NFE}}(\bC_t) = m\,\tilde{\ba}^{\mathrm{S2}}_t + m\,g(\tilde{d}_t)\,r_{\max}\tanh\!\big(\bv_\theta^{\mathrm{res}}(m\,\tilde{\ba}^{\mathrm{S2}}_t, 0, \bC_t) / r_{\max}\big) + (1{-}m)\bv_\theta^{\mathrm{unc}}(\mathbf{0}, 0, \bC_t)$, with smooth staleness gate $g(\tilde{d}_t){=}0.10{+}0.90\,\mathrm{clip}(\tilde{d}_t,0,1)$ and residual bound $r_{\max}{=}0.18$. Unconditional dropout ($p_m{=}0.10$) trains the standalone \reflexflow{}-Alone head without degrading anchored fidelity. Zero-initializing $\bv_\theta^{\mathrm{res}}$ guarantees $\hat{\ba}_{1\text{-NFE}} \equiv \tilde{\ba}^{\mathrm{S2}}_t$ at initialization. Both jointly fine-tuned \texttt{OmniRepDW} and $1$-NFE \reflexflow{} compile to static FP32 IR via the OpenVINO toolkit (\texttt{compress\_to\_fp16=False}, $2$ Intel CPU threads), guaranteeing exact numerical parity ($\le 5{\times}10^{-4}$ max abs error) with PyTorch.
 
 \input{generated/table_libero_main.tex}
-\input{generated/table_vram_co_tenancy.tex}
+
+\textbf{System-2 ViT Visual Feature Compression \& \dacoflow{}.} For memory-constrained GPUs running frozen SmolVLA, each camera passes through the SigLIP Vision Transformer (ViT) encoder to emit a matrix $\mathbf{H} \in \R^{64 \times 768}$ of $64$ spatial visual patch embeddings (ViT tokens) consumed by the VLM language backbone. Position-preserving truncated SVD ($\mathbf{H} \approx (\mathbf{U}_r \mathbf{\Sigma}_r)\mathbf{V}_r^\top$, $r \in \{8,16\}$) paired with symmetric \texttt{int8} CPU$\to$GPU transport preserves all $64$ spatial RoPE~\cite{su2024roformer} positions at $47.5\text{--}94.3\times$ payload compression (whereas sequence-dropping token merging~\cite{bolya2023tome} alters sequence length and collapses SR to $0.0\%$). For open-loop candidate coherence, \dacoflow{} evaluates normalized $[-1,1]$ overlap, dispersion-gated consensus, and jerk energies across $N{=}4$ System-2 chunk draws.
+
+\section{Experimental Protocol and Platform}
+\label{sec:protocol}
+
+All training, OpenVINO compilation, headless MuJoCo EGL evaluation~\cite{todorov2012mujoco} ($256{\times}256$ dual-camera rendering matching LIBERO demonstrations), and statistical testing ran locally in an isolated \texttt{wslc} container on the single workstation in Table~\ref{tab:platform}. Stage-A \texttt{OmniRepDW} ($1{,}800$ steps) was pretrained via inverse-dynamics supervision over $55{,}743$ dual-camera frames spanning all $40$ tasks of \texttt{HuggingFaceVLA/libero}; Stage-B jointly fine-tuned \texttt{OmniRepDW} and \reflexflow{} end-to-end in FP32 ($1{,}500$ steps, $B{=}64$) across $3$ independent seeds ($\{42, 100, 2026\}$) using phase-consistent time-aligned chunks ($35\%$ clean $d{=}0$ identity anchors, $65\%$ lag-scaled open-loop drift for $d \in [1, 16]$) with mild photometric/Gaussian augmentation. The GPU \texttt{A2C2} comparator~\cite{sendai2025a2c2} ($14.2\text{M}$ GPU ResNet-18 + residual transformer with identical staleness gating and augmentation) was trained per seed ($1{,}000$ steps, $B{=}32$) on the exact same batch distribution. Closed-loop evaluations cover: (i) Full LIBERO-40 ($4$ suites $\times 10$ tasks $\times 3$ seeds, $N{=}120$ episodes/arm), (ii) synthetic delay sweep ($d \in \{0, 4, 8, 12, 16\}$) and real two-thread GPU/CPU async co-execution on LIBERO-Spatial and LIBERO-10 ($N{=}30$ episodes/cell), (iii) physical \texttt{LIBERO-Dynamic} mid-episode object displacements ($4\,\text{cm}$ target shift at step $20$ under $d{=}8$ + HIL sensor noise), and (iv) PushT 5-profile HIL continuity. Multi-seed rollouts were parallelized across isolated containers while latency and VRAM telemetry were profiled in clean single-robot execution. Significance is assessed via paired 10,000-permutation tests and 10,000-bootstrap $95\%$ CIs with Holm--Bonferroni adjustment across all $52$ familywise comparisons~\cite{holm1979bonferroni}.
 
 \begin{figure}[t]
     \centering
@@ -167,12 +163,10 @@ Table~\ref{tab:libero_main} and Fig.~\ref{fig:libero40_vla} evaluate full 40-tas
     \label{fig:libero40_vla}
 \end{figure}
 
-\subsection{Asynchronous Observation Delay Sweep ($d \in \{0,\dots,16\}$)}
-\label{sec:res_delay}
+\input{generated/table_vram_co_tenancy.tex}
 
-Table~\ref{tab:delay_sweep} and Fig.~\ref{fig:delay_frontier} quantify closed-loop degradation as slow System-2 VLA observations age from $d{=}0$ to $d{=}16$ control steps, alongside real two-thread GPU/CPU async co-execution. As lag grows, Naive Async collapses immediately ($83.3\% \to 6.7\%$ at $d{=}4$ and $0.0\%$ at $d{=}16$ on Spatial; $70.0\% \to 0.0\%$ at $d{=}8$ and $d{=}16$ on LIBERO-10), and \texttt{VLASH} degrades sharply ($6.7\%$ Spatial, $13.3\%$ LIBERO-10 at $d{=}16$) because injecting mismatched live proprioception into frozen SmolVLA creates state-vision OOD drift. Official LeRobot \texttt{RTC} recovers lag accuracy ($56.7\%$ Spatial, $43.3\%$ LIBERO-10 at $d{=}16$) but incurs $+459.2\,\text{MB}$ dGPU VRAM ($1{,}381.1\,\text{MB}$) for autograd inpainting at $1.3\,\text{Hz}$. \reflexflow{} achieves statistically significant gains over Naive Async across every lagged horizon ($+60.0$ to $+66.7\,\text{pp}$ on Spatial, $p_{\mathrm{Holm}}{=}0.0052$; $+33.3$ to $+53.3\,\text{pp}$ on LIBERO-10, $p_{\mathrm{Holm}} \le 0.032$) and outperforms \texttt{VLASH} by $+50.0$ to $+60.0\,\text{pp}$ on Spatial ($p_{\mathrm{Holm}} \le 0.0084$). Under real two-thread async co-execution (\textbf{Async Thread}), GPU \texttt{A2C2} suffers GPU compute/VRAM contention ($+74.4\,\text{MB}$ VRAM, dropping to $55.1\,\text{Hz}$ isolated and $60.0\%$ SR on LIBERO-10), whereas \reflexflow{} running via the OpenVINO toolkit on Intel CPU leads at $83.3\%$ (Spatial) and $80.0\%$ (LIBERO-10)—$81.7\%$ macro SR ($+10.0\,\text{pp}$ over both Naive and GPU \texttt{A2C2}) at $+0.0\,\text{MB}$ added dGPU VRAM.
-
-\input{generated/table_delay_sweep.tex}
+\section{Results and Analysis}
+\label{sec:results}
 
 \begin{figure*}[t]
     \centering
@@ -181,12 +175,20 @@ Table~\ref{tab:delay_sweep} and Fig.~\ref{fig:delay_frontier} quantify closed-lo
     \label{fig:delay_frontier}
 \end{figure*}
 
-\subsection{Mid-Episode Dynamic Perturbations (\texttt{LIBERO-Dynamic}) \& PushT HIL}
-\label{sec:res_dynamic}
+\subsection{Multi-Task LIBERO-40 \& Necessity of System 2 Grounding}
+\label{sec:res_libero40}
 
-Table~\ref{tab:dynamic_perturb}, Fig.~\ref{fig:dynamic_hil}, and the closed-loop scene sequence in Fig.~\ref{fig:dynamic_qualitative} isolate physical reactivity during realistic accidental disturbances: a MuJoCo target object is physically displaced by $4\,\text{cm}$ mid-episode ($t{=}20$) under $d{=}8$ observation lag and HIL camera noise. Fig.~\ref{fig:dynamic_qualitative} makes the physical failure mode concrete on \texttt{LIBERO-Spatial} Task~2 (``pick up the black bowl from table center and place it on the plate''): when the center bowl suddenly shifts $4.0\,\text{cm}$ ($\Delta x{=}{-}3.83\,\text{cm}$, $\Delta y{=}{+}1.16\,\text{cm}$) at $t{=}20$, visually blind Naive Async overshoots toward the stale pre-shift pose and closes on empty space ($t{=}45\text{--}70$, \textbf{FAIL}), and GPU \texttt{A2C2} clips the shifted rim and retracts empty-handed (\textbf{FAIL}). In contrast, two-thread CPU \reflexflow{} detects the displaced bowl via live \texttt{OmniRepDW} temporal motion features, re-centers the gripper onto the shifted rim ($t{=}45$), lifts the bowl cleanly ($t{=}70$), and places it onto the plate ($t{=}93$, \textbf{SUCCESS}).
+Table~\ref{tab:libero_main} and Fig.~\ref{fig:libero40_vla} evaluate full 40-task clean zero-delay ($d{=}0$) LIBERO generalization ($N{=}120$ episodes/arm). Removing System-2 semantic grounding (\reflexflow{}-Alone, $m{=}0$, $0.0\,\text{MB}$ dGPU VRAM) collapses closed-loop success to $1.7\%$ even at $255.6\,\text{Hz}$ ($3.91\,\text{ms}$) because a $4.23\text{M}$ CPU policy lacks language-vision task disambiguation across 40 open-vocabulary instructions ($+74.2\,\text{pp}$ vs.\ \reflexflow{}-Alone, $p_{\mathrm{Holm}}{=}0.0052$). Conversely, pairing frozen SmolVLA on GPU with \reflexflow{} running via the OpenVINO toolkit on Intel CPU preserves multi-task grounding ($75.8\%$ macro SR; $90.0\%$ Object, $86.7\%$ Goal---statistically indistinguishable from Naive $79.2\%$ at $p_{\mathrm{raw}}{=}0.637$ and GPU \texttt{A2C2} $82.5\%$ at $p_{\mathrm{raw}}{=}0.261$). On static $d{=}0$ scenes there is no latency or unexpected shift to correct, so clean accuracy tracks the frozen backbone while establishing a strict latency--VRAM Pareto frontier ($246.7\,\text{Hz}$, $4.05\,\text{ms}$, $100.0\%$ $\le 10\,\text{ms}$ compliance, $+0.0\,\text{MB}$ added dGPU VRAM; Table~\ref{tab:vram_co_tenancy}). Adding System-2 SVD-$r{=}8$+INT8 CPU vision offload further drops peak dGPU VRAM by $200.1\,\text{MB}$ ($921.9 \to 721.8\,\text{MB}$) while retaining $71.7\%$ LIBERO-40 SR and $249.1\,\text{Hz}$ CPU reflex rate.
 
-Quantitatively across all $60$ \texttt{LIBERO-Dynamic} episodes per arm, Naive Async collapses to $1.7\%$ macro SR ($0.0\%$ Spatial, $3.3\%$ LIBERO-10), and lag-only schedulers \texttt{RTC} and \texttt{VLASH} stall at $20.0\%$ because they remain visually blind between slow System-2 ticks. Paired with frozen SmolVLA, \reflexflow{} via the OpenVINO toolkit on Intel CPU achieves $36.7\%$ macro SR ($40.0\%$ Spatial, $+40.0\,\text{pp}$ vs.\ Naive at $p_{\mathrm{Holm}}{=}0.0052$; $33.3\%$ LIBERO-10, $+30.0\,\text{pp}$ vs.\ Naive at $p_{\mathrm{raw}}{=}0.0064$), outperforming $14.2\text{M}$ GPU \texttt{A2C2} ($33.3\%$) with the lowest action jerk ($0.1946$), $3.1\times$ higher System-1 control rate ($246.7$ vs.\ $80.6\,\text{Hz}$), and $+0.0\,\text{MB}$ dGPU VRAM overhead. Crucially, attaching the exact same trained CPU \reflexflow{} checkpoint \emph{zero-shot} onto existing async schedulers strictly improves every upstream GPU stack without retraining or GPU memory overhead: \texttt{RTC}+\reflexflow{} jumps $+11.7\,\text{pp}$ ($20.0\% \to 31.7\%$ macro SR, $256.1\,\text{Hz}$, $+0.0\,\text{MB}$) and \dacoflow{}+\reflexflow{} jumps $+8.3\,\text{pp}$ ($30.0\% \to 38.3\%$ macro SR, $237.4\,\text{Hz}$, $+0.0\,\text{MB}$)---the highest recovery across all $9$ configurations. Table~\ref{tab:vla_compress} confirms position-preserving SVD+INT8 retains $72.1\%$ LIBERO-40 macro SR at $47.5\times$ compression (vs.\ $0.0\%$ for RoPE-breaking ToMe/Salience), and Table~\ref{tab:pusht_hil} verifies standalone CPU-only embedded feasibility on PushT across 5 HIL stress profiles ($195.1\text{--}406.6\,\text{Hz}$, $0.0\,\text{MB}$ GPU, $+60.0\,\text{pp}$ over frozen Stage-A at $p_{\mathrm{Holm}}{=}0.0052$). Table~\ref{tab:stats_holm} summarizes representative Holm--Bonferroni tests across all $52$ familywise comparisons.
+\input{generated/table_delay_sweep.tex}
+
+\subsection{Asynchronous Observation Delay Sweep ($d \in \{0,\dots,16\}$)}
+\label{sec:res_delay}
+
+Table~\ref{tab:delay_sweep} and Fig.~\ref{fig:delay_frontier} quantify closed-loop degradation as slow System-2 VLA observations age from $d{=}0$ to $d{=}16$ control steps, alongside real two-thread GPU/CPU async co-execution. As lag grows, Naive Async collapses immediately ($83.3\% \to 6.7\%$ at $d{=}4$ and $0.0\%$ at $d{=}16$ on Spatial; $70.0\% \to 0.0\%$ at $d{=}8$ and $d{=}16$ on LIBERO-10), and \texttt{VLASH} degrades sharply ($6.7\%$ Spatial, $13.3\%$ LIBERO-10 at $d{=}16$) because injecting mismatched live proprioception into frozen SmolVLA creates state-vision OOD drift. Official LeRobot \texttt{RTC} recovers lag accuracy ($56.7\%$ Spatial, $43.3\%$ LIBERO-10 at $d{=}16$) but incurs $+459.2\,\text{MB}$ dGPU VRAM ($1{,}381.1\,\text{MB}$) for autograd inpainting at $1.3\,\text{Hz}$. \reflexflow{} achieves statistically significant gains over Naive Async across every lagged horizon ($+60.0$ to $+66.7\,\text{pp}$ on Spatial, $p_{\mathrm{Holm}}{=}0.0052$; $+33.3$ to $+53.3\,\text{pp}$ on LIBERO-10, $p_{\mathrm{Holm}} \le 0.032$) and outperforms \texttt{VLASH} by $+50.0$ to $+60.0\,\text{pp}$ on Spatial ($p_{\mathrm{Holm}} \le 0.0084$). Under real two-thread async co-execution (\textbf{Async Thread}), GPU \texttt{A2C2} suffers GPU compute/VRAM contention ($+74.4\,\text{MB}$ VRAM, dropping to $55.1\,\text{Hz}$ isolated and $60.0\%$ SR on LIBERO-10), whereas \reflexflow{} running via the OpenVINO toolkit on Intel CPU leads at $83.3\%$ (Spatial) and $80.0\%$ (LIBERO-10)—$81.7\%$ macro SR ($+10.0\,\text{pp}$ over both Naive and GPU \texttt{A2C2}) at $+0.0\,\text{MB}$ added dGPU VRAM.
+
+\input{generated/table_dynamic_perturb.tex}
+\input{generated/table_vla_compress.tex}
 
 \begin{figure*}[t]
     \centering
@@ -195,8 +197,11 @@ Quantitatively across all $60$ \texttt{LIBERO-Dynamic} episodes per arm, Naive A
     \label{fig:dynamic_qualitative}
 \end{figure*}
 
-\input{generated/table_dynamic_perturb.tex}
-\input{generated/table_vla_compress.tex}
+\subsection{Mid-Episode Dynamic Perturbations (\texttt{LIBERO-Dynamic}) \& PushT HIL}
+\label{sec:res_dynamic}
+
+Table~\ref{tab:dynamic_perturb}, Fig.~\ref{fig:dynamic_hil}, and the closed-loop scene sequence in Fig.~\ref{fig:dynamic_qualitative} isolate physical reactivity during realistic accidental disturbances: a MuJoCo target object is physically displaced by $4\,\text{cm}$ mid-episode ($t{=}20$) under $d{=}8$ observation lag and HIL camera noise. Fig.~\ref{fig:dynamic_qualitative} makes the physical failure mode concrete on \texttt{LIBERO-Spatial} Task~2 (``pick up the black bowl from table center and place it on the plate''): when the center bowl suddenly shifts $4.0\,\text{cm}$ ($\Delta x{=}{-}3.83\,\text{cm}$, $\Delta y{=}{+}1.16\,\text{cm}$) at $t{=}20$, visually blind Naive Async overshoots toward the stale pre-shift pose and closes on empty space ($t{=}45\text{--}70$, \textbf{FAIL}), and GPU \texttt{A2C2} clips the shifted rim and retracts empty-handed (\textbf{FAIL}). In contrast, two-thread CPU \reflexflow{} detects the displaced bowl via live \texttt{OmniRepDW} temporal motion features, re-centers the gripper onto the shifted rim ($t{=}45$), lifts the bowl cleanly ($t{=}70$), and places it onto the plate ($t{=}93$, \textbf{SUCCESS}).
+
 \input{generated/table_pusht_hil.tex}
 
 \begin{figure}[t]
@@ -206,6 +211,8 @@ Quantitatively across all $60$ \texttt{LIBERO-Dynamic} episodes per arm, Naive A
     \label{fig:dynamic_hil}
 \end{figure}
 
+Quantitatively across all $60$ \texttt{LIBERO-Dynamic} episodes per arm, Naive Async collapses to $1.7\%$ macro SR ($0.0\%$ Spatial, $3.3\%$ LIBERO-10), and lag-only schedulers \texttt{RTC} and \texttt{VLASH} stall at $20.0\%$ because they remain visually blind between slow System-2 ticks. Paired with frozen SmolVLA, \reflexflow{} via the OpenVINO toolkit on Intel CPU achieves $36.7\%$ macro SR ($40.0\%$ Spatial, $+40.0\,\text{pp}$ vs.\ Naive at $p_{\mathrm{Holm}}{=}0.0052$; $33.3\%$ LIBERO-10, $+30.0\,\text{pp}$ vs.\ Naive at $p_{\mathrm{raw}}{=}0.0064$), outperforming $14.2\text{M}$ GPU \texttt{A2C2} ($33.3\%$) with the lowest action jerk ($0.1946$), $3.1\times$ higher System-1 control rate ($246.7$ vs.\ $80.6\,\text{Hz}$), and $+0.0\,\text{MB}$ dGPU VRAM overhead. Crucially, attaching the exact same trained CPU \reflexflow{} checkpoint \emph{zero-shot} onto existing async schedulers strictly improves every upstream GPU stack without retraining or GPU memory overhead: \texttt{RTC}+\reflexflow{} jumps $+11.7\,\text{pp}$ ($20.0\% \to 31.7\%$ macro SR, $256.1\,\text{Hz}$, $+0.0\,\text{MB}$) and \dacoflow{}+\reflexflow{} jumps $+8.3\,\text{pp}$ ($30.0\% \to 38.3\%$ macro SR, $237.4\,\text{Hz}$, $+0.0\,\text{MB}$)---the highest recovery across all $9$ configurations. Table~\ref{tab:vla_compress} confirms position-preserving SVD+INT8 retains $72.1\%$ LIBERO-40 macro SR at $47.5\times$ compression (vs.\ $0.0\%$ for RoPE-breaking ToMe/Salience), and Table~\ref{tab:pusht_hil} verifies standalone CPU-only embedded feasibility on PushT across 5 HIL stress profiles ($195.1\text{--}406.6\,\text{Hz}$, $0.0\,\text{MB}$ GPU, $+60.0\,\text{pp}$ over frozen Stage-A at $p_{\mathrm{Holm}}{=}0.0052$). Table~\ref{tab:stats_holm} summarizes representative Holm--Bonferroni tests across all $52$ familywise comparisons.
+
 \input{generated/table_stats_holm.tex}
 
 \section{Limitations and Conclusion}
@@ -213,6 +220,7 @@ Quantitatively across all $60$ \texttt{LIBERO-Dynamic} episodes per arm, Naive A
 
 We introduced \reflexflow{}, an off-GPU reactive residual layer that pins a $4.23\text{M}$-parameter OpenVINO toolkit FP32 IR pipeline onto just two Intel CPU threads ($246.7\,\text{Hz}$, $4.05\,\text{ms}$, $100\%$ $\le 10\,\text{ms}$ compliance, $+0.0\,\text{MB}$ added dGPU VRAM) to mask slow GPU VLA latency while leaving remaining host CPU cores available for robotics middleware and low-level control. Across \TotalEvalEpisodes{} closed-loop episodes, our findings support two clear conclusions: (i) on clean static zero-delay tasks ($d{=}0$), accuracy tracks the frozen System-2 backbone ($75.8\%$ vs.\ GPU \texttt{A2C2} $82.5\%$, $p{=}0.261$) while establishing a strict speed--VRAM Pareto frontier; and (ii) under realistic accidental and asynchronous disturbances---observation lag ($+33.3\text{--}66.7\,\text{pp}$ over Naive), live two-thread GPU contention ($81.7\%$ macro SR, $+10.0\,\text{pp}$ over GPU \texttt{A2C2}), and sudden mid-episode physical object displacements (visually demonstrated in Fig.~\ref{fig:dynamic_qualitative}, where \reflexflow{} boosts Naive, \texttt{RTC}, and \dacoflow{} zero-shot up to $38.3\%$ macro SR)---putting two spare host CPU threads to work consistently outperforms leaving them idle or contending on the GPU. Three limitations guide future work: (1) absolute clean $d{=}0$ accuracy is bounded by the frozen $450\text{M}$ System-2 backbone rather than larger $3\text{B}\text{--}7\text{B}$ end-to-end VLAs; (2) while zero-retraining composition transfers across schedulers on the same backbone, deploying onto distinct embodiments or VLA action distributions motivates lightweight per-backbone CPU adapter fine-tuning ($1{,}500$ steps, $\sim 3\,\text{min}$) without altering System-2 weights; and (3) under heavy multi-process CPU load inside virtualized Linux containers, System-1 latency rises from $4.05\,\text{ms}$ (isolated) to $12.09\,\text{ms}$, favoring core-pinned native execution alongside real-time ROS~2 control threads for multi-robot or $>480\text{p}$ deployments.
 
+\clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
