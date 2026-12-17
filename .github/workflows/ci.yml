@@ -8,23 +8,28 @@ on:
 jobs:
   lint-type-test:
     runs-on: ubuntu-24.04
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      OPENVINO_TELEMETRY_OPTOUT: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install system media/GL libs
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libosmesa6-dev ffmpeg
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           python-version: "3.12"
       - name: Sync CPU environment
         run: uv sync --locked --no-group cu128 --group cpu
       - name: Ruff lint
-        run: uv run ruff check src scripts tests
+        run: uv run --no-sync ruff check src scripts tests
       - name: Type check core modules
         run: >
-          uv run mypy
+          uv run --no-sync mypy
           src/reflex_flow/cli.py
           src/reflex_flow/env_paths.py
           src/reflex_flow/provenance.py
@@ -33,5 +38,7 @@ jobs:
           src/reflex_flow/coflow/runtimes
           src/reflex_flow/coflow/core
           src/reflex_flow/coflow/codecs
+          src/reflex_flow/system1
+          src/reflex_flow/benchmarks
       - name: Run unit tests
-        run: uv run pytest -q
+        run: uv run --no-sync python -X faulthandler -m pytest -v

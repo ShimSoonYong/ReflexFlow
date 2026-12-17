@@ -1,8 +1,17 @@
 # ReflexFlow
 
+[![CI](https://github.com/ShimSoonYong/ReflexFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/ShimSoonYong/ReflexFlow/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.11%2B-EE4C2C?logo=pytorch&logoColor=white)](pyproject.toml)
+[![OpenVINO Toolkit](https://img.shields.io/badge/OpenVINO%20Toolkit-Intel%20CPU%202026.5-0068B5?logo=intel&logoColor=white)](https://docs.openvino.ai/)
+[![LeRobot](https://img.shields.io/badge/LeRobot-0.7-FFD21E?logo=huggingface&logoColor=black)](https://github.com/huggingface/lerobot)
+[![uv](https://img.shields.io/badge/uv-managed-DE5FE9?logo=astral&logoColor=white)](https://docs.astral.sh/uv/)
+[![Built with Antigravity CLI](https://img.shields.io/badge/Built%20with-Antigravity%20CLI-4285F4?logo=google&logoColor=white)](https://antigravity.google)
+
 **Off-GPU Reactive Residual Control for Asynchronous Vision-Language-Action Models.**
 
-`ReflexFlow` is a modular, `4.23M`-parameter CPU-resident reactive residual layer pinned to just two host CPU threads (OpenVINO FP32 IR, no NPU/iGPU drivers required) alongside frozen GPU Vision-Language-Action (VLA) models (`450M SmolVLA`) at `246.7 Hz` (`4.05 ms`, `100%` `<=10 ms` compliance inside containerized Linux; `350.3 Hz` / `2.85 ms` on native host) with `+0.0 MB` discrete GPU VRAM overhead—leaving remaining multi-core CPU headroom free for ROS 2 middleware and low-level control. While static zero-delay (`d=0`) accuracy tracks the frozen System-2 backbone (`75.8%` vs. GPU `A2C2` `82.5%`, `p=0.261`), `ReflexFlow` decisively outperforms GPU baselines under realistic asynchronous and accidental disturbances (lag, live GPU contention, and mid-episode `4 cm` physical object shifts), composes without retraining on top of existing asynchronous VLA schedulers (`RTC`, `DA-CoFlow`), supports lightweight per-backbone CPU adapter fine-tuning (`1,500` steps, ~3 min), and runs standalone on CPU-only embedded platforms (`PushT` HIL, `0.0 MB` dGPU). Built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot) and reproducible inside a `wslc` GPU/EGL container.
+`ReflexFlow` is a modular, `4.23M`-parameter CPU-resident reactive residual layer executed via the **OpenVINO toolkit on Intel CPU** (two pinned host CPU threads, FP32 IR, no NPU/iGPU drivers required) alongside frozen GPU Vision-Language-Action (VLA) models (`450M SmolVLA`) at `246.7 Hz` (`4.05 ms`, `100%` `<=10 ms` compliance inside containerized Linux; `350.3 Hz` / `2.85 ms` on native host) with `+0.0 MB` discrete GPU VRAM overhead—leaving remaining multi-core CPU headroom free for ROS 2 middleware and low-level control. While static zero-delay (`d=0`) accuracy tracks the frozen System-2 backbone (`75.8%` vs. GPU `A2C2` `82.5%`, `p=0.261`), `ReflexFlow` decisively outperforms GPU baselines under realistic asynchronous and accidental disturbances (lag, live GPU contention, and mid-episode `4 cm` physical object shifts), composes without retraining on top of existing asynchronous VLA schedulers (`RTC`, `DA-CoFlow`), supports lightweight per-backbone CPU adapter fine-tuning (`1,500` steps, ~3 min), and runs standalone on CPU-only embedded platforms (`PushT` HIL, `0.0 MB` dGPU). Built on [Hugging Face LeRobot](https://github.com/huggingface/lerobot) and reproducible inside a `wslc` GPU/EGL container.
 
 ---
 
@@ -22,10 +31,10 @@
 ## Architecture Highlights
 
 1. **Off-GPU Stereo Visual Compression (`OmniRepDW`)** (`src/reflex_flow/coflow/compressors/`):
-   - Structurally reparameterized depthwise encoder ($169\text{K}$ fused parameters) extracting Spread-Aware `SpatialSoftmax2D` keypoints, spatial attention features, and global scene summaries strictly on OpenVINO CPU (`+0.0 MB` dGPU VRAM).
+   - Structurally reparameterized depthwise encoder ($169\text{K}$ fused parameters) extracting Spread-Aware `SpatialSoftmax2D` keypoints, spatial attention features, and global scene summaries strictly via the OpenVINO toolkit on Intel CPU (`+0.0 MB` dGPU VRAM).
 2. **$1$-NFE Staleness-Gated Anchored Residual Rectified Flow (`ReflexFlow`)** (`src/reflex_flow/system1/`):
    - Compact $4.06\text{M}$ AdaLN-Zero DiT-1D jointly fine-tuned end-to-end with `OmniRepDW`, conditioned on compressed stereo history, temporal motion descriptors, time-aligned System-2 reference slice $\tilde{\mathbf{a}}^{\mathrm{S2}}_t$, and staleness age $\tilde{d}_t$ with a dedicated unconditional head for `ReflexFlow-Alone` ablation.
-   - Compiled to static FP32 OpenVINO IR (`compress_to_fp16=False`, 2 CPU threads) achieving `4.05 ms` (`246.7 Hz`, `100%` $\le 10\,\text{ms}$ compliance) in containerized Linux and `2.85 ms` (`350.3 Hz`) on native Windows host.
+   - Compiled to static FP32 IR via the OpenVINO toolkit (`compress_to_fp16=False`, 2 Intel CPU threads) achieving `4.05 ms` (`246.7 Hz`, `100%` $\le 10\,\text{ms}$ compliance) in containerized Linux and `2.85 ms` (`350.3 Hz`) on native Windows host.
 3. **Training-Free System-2 ViT Visual Feature Compression & Coherence** (`src/reflex_flow/coflow/vla_cpu_compress.py`, `inference.py`):
    - Position-preserving truncated SVD + `int8` transport compresses SmolVLA's `64` SigLIP ViT patch embeddings per camera by `47.5x–94.3x` and reduces dGPU peak VRAM by `200.1 MB` (`921.9 -> 721.8 MB`) while preserving VLM RoPE positions; `DA-CoFlow-Infer` provides scale-invariant candidate chunk selection.
 4. **Synchronized Collaborative Dual-System Benchmarks** (`src/reflex_flow/benchmarks/`):

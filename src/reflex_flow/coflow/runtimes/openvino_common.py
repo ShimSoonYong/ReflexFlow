@@ -101,8 +101,12 @@ def build_compile_config(ov: Any, cfg: OpenVINOExportConfig) -> dict[Any, Any]:
             "ANY_CORE": ov.properties.hint.SchedulingCoreType.ANY_CORE,
             "ECORE_ONLY": ov.properties.hint.SchedulingCoreType.ECORE_ONLY,
         }
-        if cfg.core_type in core_map:
-            config[ov.properties.hint.scheduling_core_type()] = core_map[cfg.core_type]
+        # Avoid Intel-hybrid-only core pinning on generic CI / virtualized non-Intel CPUs.
+        effective_core = "ANY_CORE" if os.environ.get("CI") else cfg.core_type
+        if effective_core in core_map and effective_core != "ANY_CORE":
+            config[ov.properties.hint.scheduling_core_type()] = core_map[effective_core]
+        elif effective_core == "ANY_CORE":
+            config[ov.properties.hint.scheduling_core_type()] = core_map["ANY_CORE"]
         config[ov.properties.hint.enable_hyper_threading()] = bool(cfg.hyper_threading)
         if cfg.num_threads > 0:
             config[ov.properties.inference_num_threads()] = int(cfg.num_threads)

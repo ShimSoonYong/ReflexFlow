@@ -81,10 +81,15 @@ class OpenVINOCPUEncoder:
         )
         self._infer_req = self._compiled.create_infer_request()
         self._async_req = self._compiled.create_infer_request()
-        self._sync_in_data = self._infer_req.get_input_tensor(0).data
-        self._sync_out_data = self._infer_req.get_output_tensor(0).data
-        self._async_in_data = self._async_req.get_input_tensor(0).data
-        self._async_out_data = self._async_req.get_output_tensor(0).data
+        # Keep explicit references to ov.Tensor wrappers so NumPy `.data` views stay memory-safe.
+        self._sync_in_tensor = self._infer_req.get_input_tensor(0)
+        self._sync_out_tensor = self._infer_req.get_output_tensor(0)
+        self._async_in_tensor = self._async_req.get_input_tensor(0)
+        self._async_out_tensor = self._async_req.get_output_tensor(0)
+        self._sync_in_data = self._sync_in_tensor.data
+        self._sync_out_data = self._sync_out_tensor.data
+        self._async_in_data = self._async_in_tensor.data
+        self._async_out_data = self._async_out_tensor.data
         self._async_in_flight = False
 
     def _to_nchw_np(self, img_cpu: torch.Tensor) -> np.ndarray:

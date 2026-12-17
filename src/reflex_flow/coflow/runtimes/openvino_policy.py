@@ -74,10 +74,15 @@ class OpenVINOLatentPolicy:
             self._model, device_name=self.ov_cfg.device, config=build_compile_config(ov, self.ov_cfg)
         )
         self._infer_req = self._compiled.create_infer_request()
-        self._in0 = self._infer_req.get_input_tensor(0).data
-        self._in1 = self._infer_req.get_input_tensor(1).data
-        self._in2 = self._infer_req.get_input_tensor(2).data
-        self._out0 = self._infer_req.get_output_tensor(0).data
+        # Keep explicit references to ov.Tensor wrappers so NumPy `.data` views stay memory-safe.
+        self._in0_tensor = self._infer_req.get_input_tensor(0)
+        self._in1_tensor = self._infer_req.get_input_tensor(1)
+        self._in2_tensor = self._infer_req.get_input_tensor(2)
+        self._out0_tensor = self._infer_req.get_output_tensor(0)
+        self._in0 = self._in0_tensor.data
+        self._in1 = self._in1_tensor.data
+        self._in2 = self._in2_tensor.data
+        self._out0 = self._out0_tensor.data
         self._dummy_param = nn.Parameter(torch.zeros(1), requires_grad=False)
         self._action_min = torch.tensor(self.config.action_min or [0.0] * self.config.action_dim, dtype=torch.float32)
         self._action_max = torch.tensor(self.config.action_max or [1.0] * self.config.action_dim, dtype=torch.float32)
