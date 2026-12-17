@@ -96,18 +96,20 @@ def build_compile_config(ov: Any, cfg: OpenVINOExportConfig) -> dict[Any, Any]:
     if cfg.device == "CPU":
         config[ov.properties.hint.performance_mode()] = ov.properties.hint.PerformanceMode.LATENCY
         config[ov.properties.hint.num_requests()] = 1
-        core_map = {
-            "PCORE_ONLY": ov.properties.hint.SchedulingCoreType.PCORE_ONLY,
-            "ANY_CORE": ov.properties.hint.SchedulingCoreType.ANY_CORE,
-            "ECORE_ONLY": ov.properties.hint.SchedulingCoreType.ECORE_ONLY,
-        }
-        # Avoid Intel-hybrid-only core pinning on generic CI / virtualized non-Intel CPUs.
-        effective_core = "ANY_CORE" if os.environ.get("CI") else cfg.core_type
-        if effective_core in core_map and effective_core != "ANY_CORE":
-            config[ov.properties.hint.scheduling_core_type()] = core_map[effective_core]
-        elif effective_core == "ANY_CORE":
-            config[ov.properties.hint.scheduling_core_type()] = core_map["ANY_CORE"]
-        config[ov.properties.hint.enable_hyper_threading()] = bool(cfg.hyper_threading)
+        if os.environ.get("CI"):
+            # On virtualized cloud CI runners (e.g., Azure AMD EPYC), disable TBB CPU pinning
+            # and skip Intel-hybrid core/HT topology hints that can segfault compile_model().
+            if hasattr(ov.properties.hint, "enable_cpu_pinning"):
+                config[ov.properties.hint.enable_cpu_pinning()] = False
+        else:
+            core_map = {
+                "PCORE_ONLY": ov.properties.hint.SchedulingCoreType.PCORE_ONLY,
+                "ANY_CORE": ov.properties.hint.SchedulingCoreType.ANY_CORE,
+                "ECORE_ONLY": ov.properties.hint.SchedulingCoreType.ECORE_ONLY,
+            }
+            if cfg.core_type in core_map:
+                config[ov.properties.hint.scheduling_core_type()] = core_map[cfg.core_type]
+            config[ov.properties.hint.enable_hyper_threading()] = bool(cfg.hyper_threading)
         if cfg.num_threads > 0:
             config[ov.properties.inference_num_threads()] = int(cfg.num_threads)
         if cfg.precision == "bf16":
@@ -118,7 +120,7 @@ def build_compile_config(ov: Any, cfg: OpenVINOExportConfig) -> dict[Any, Any]:
         config[ov.properties.hint.performance_mode()] = ov.properties.hint.PerformanceMode.LATENCY
         if cfg.precision == "fp16" and cfg.device.startswith("GPU"):
             config[ov.properties.hint.inference_precision()] = ov.Type.f16
-    if cfg.cache_dir:
+    if cfg.cache_dir and not os.environ.get("CI"):
         cdir = Path(cfg.cache_dir)
         cdir.mkdir(parents=True, exist_ok=True)
         config[ov.properties.cache_dir()] = str(cdir)

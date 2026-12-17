@@ -13,6 +13,8 @@ jobs:
       MKL_NUM_THREADS: "2"
       OPENBLAS_NUM_THREADS: "2"
       OPENVINO_TELEMETRY_OPTOUT: "1"
+      ONEDNN_MAX_CPU_ISA: "AVX2"
+      DNNL_MAX_CPU_ISA: "AVX2"
     steps:
       - uses: actions/checkout@v7
       - name: Install system media/GL libs
